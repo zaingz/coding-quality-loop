@@ -1,0 +1,23 @@
+{
+  "goal": "Round the sum once using decimal half-up rounding.",
+  "source": "Walkthrough decision, invoice example revision 1",
+  "authority": "owner",
+  "acceptance_criteria": [
+    {
+      "criterion": "The three invoice lines total 10.00",
+      "kind": "repair",
+      "proving_command": "python3 -m unittest test_invoice",
+      "observations": [
+        {"case": "test_invoice.Invoice.test_multi", "effect": "multi", "was": "10.01", "want": "10.00"}
+      ]
+    },
+    {
+      "criterion": "A single line of 3.335 still rounds up",
+      "kind": "preserve",
+      "proving_command": "python3 -m unittest test_invoice.Invoice.test_single",
+      "observations": [
+        {"case": "test_invoice.Invoice.test_single", "effect": "single", "want": "3.34"}
+      ]
+    }
+  ]
+}
