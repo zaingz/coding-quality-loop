@@ -230,6 +230,10 @@ the native assertion locally. Only agreed case names appear in the inventory.
 Treat approved prose, repository paths, test IDs, commands, numbers,
 Python version and OS family as public. The report fingerprints the
 interpreter build and platform without printing their full strings.
+For a shared report, check `environment.reader_sha256` and
+`environment.adapter_sha256` against the trusted release copies of
+`quality_loop_compare.py` and `quality_loop_observer.py`. If unsure,
+replay with the pinned package or a separate trusted CQL checkout.
 The pinned author must verify that the observer, positive control, time
 source, fixtures and domain really measure the stated effect.
 
