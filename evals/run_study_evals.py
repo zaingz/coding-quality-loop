@@ -1,0 +1,111 @@
+"""Only plumbing controls. No fixture is a review, a participant or a study result."""
+import json
+from pathlib import Path
+import sys
+import tempfile
+import unittest
+from unittest.mock import patch
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "bench/comparison"))
+import study
+
+
+def write(path, data):
+    path.write_text(json.dumps(data))
+
+
+class StudyTests(unittest.TestCase):
+    def setUp(self):
+        temporary = tempfile.TemporaryDirectory()
+        self.addCleanup(temporary.cleanup)
+        self.directory = Path(temporary.name) / "study"
+
+    def test_frozen_sample_without_inputs_cannot_advance(self):
+        cases, key = study.cohort()
+        self.assertEqual(len(cases), 12)
+        self.assertEqual(len({r["repo"] for r in key.values()}), 5)
+        status = study.prepare(self.directory, None)
+        self.assertEqual(status, {"drafts": 12, "pinned_diffs": 0, "decision": "defer"})
+        for file in (self.directory / "drafts").glob("*.json"):
+            self.assertFalse(study.LEAK.search(file.read_text()))
+            self.assertFalse(set(study.read(file)) & {"decision", "category", "reason", "source"})
+        with self.assertRaisesRegex(ValueError, "lack patches"):
+            study.assign(self.directory, 1, ["r1", "r2", "r3"])
+
+    def test_thresholds(self):
+        def assess(gains, losses, secs=119, multiple=True, n=12):
+            rows = []
+            for i in range(n):
+                rows.append({"repo": str(i if multiple else 0),
+                             "template": {"seconds": 90, "correct": i >= gains},
+                             "manual": {"seconds": 90 + secs, "correct": i < n - losses}})
+            return study.paired(rows, "manual")["threshold_met"]
+        self.assertTrue(assess(2, 0))
+        self.assertTrue(assess(3, 1))
+        self.assertFalse(assess(2, 1))
+        self.assertFalse(assess(4, 2))
+        self.assertFalse(assess(2, 0, secs=120))
+        self.assertFalse(assess(2, 0, multiple=False))
+        self.assertFalse(assess(2, 0, n=11))
+        self.assertFalse(assess(0, 0))
+
+    def test_isolated_plumbing(self):
+        # Replace the entire cohort with abstract inputs. Discard every file.
+        d = self.directory
+        cases, key = {}, {}
+        patches = d.parent / "patches"
+        patches.mkdir()
+        for i in range(12):
+            name = str(i)
+            (patches / (name + ".diff")).write_bytes(b"fixture")
+            cases[name] = dict(request=name, context="fixture", example="input", ci="local",
+                               patch_sha256=study.checksum(b"fixture"))
+            key[name] = dict(repo=name, decision="hold", reason="fixture key")
+        with patch.object(study, "cohort", return_value=(cases, key)):
+            study.prepare(d, patches)
+            reviewers = ["fixture1", "fixture2", "fixture3"]
+            with self.assertRaises(ValueError):
+                study.assign(d, 11, reviewers)
+            materials = study.read(d / "materials.json")
+            for row in materials.values():
+                row.update(checked_by="check", native_replay="test", ci_evidence="test", pr_template="test")
+                for arm in study.ARMS:
+                    row[arm].update(preparer=arm, prep_sec=2, comparison="test")
+                row["assisted"].update(discovery="d", replay="r", host="h", model="m", skill_version="v",
+                                       prompt_file="f", tokens_in=1, tokens_out=1, duration_sec=1,
+                                       cost_note="fixture", attempts=1)
+            write(d / "materials.json", materials)
+            with self.assertRaises(ValueError):
+                study.assign(d, 11, ["fixture1"] * 3)
+            study.assign(d, 11, reviewers)
+            mapping = study.read(d / "allocation.json")["rows"]
+            for r in reviewers:
+                rows = [v for v in mapping.values() if v["reviewer"] == r]
+                self.assertEqual({v["case"] for v in rows}, set(cases))
+                self.assertEqual({arm: sum(v["arm"] == arm for v in rows) for arm in study.ARMS},
+                                 dict.fromkeys(study.ARMS, 4))
+            with self.assertRaises(ValueError):
+                study.blind(d)
+            responses = study.read(d / "responses.json")
+            for row in responses.values():
+                row.update(human=True, decision="merge", reason="unit test", seconds=2)
+            write(d / "responses.json", responses)
+            study.blind(d)
+            with self.assertRaises(ValueError):
+                study.score(d)
+            blinded = study.read(d / "blind.json")
+            for row in blinded.values():
+                self.assertFalse({"reviewer", "arm", "seconds"} & row.keys())
+                row.update(scorer="judge", material_reason_correct=True)
+            write(d / "blind.json", blinded)
+            result = study.score(d)
+            self.assertFalse(result["manual"]["threshold_met"])
+            self.assertEqual(result["template"]["false_reassurance"], 12)
+            responses[next(iter(responses))]["seconds"] = 3
+            write(d / "responses.json", responses)
+            with self.assertRaisesRegex(ValueError, "changed after blinding"):
+                study.score(d)
+
+
+if __name__ == "__main__":
+    unittest.main(verbosity=2)

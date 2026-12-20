@@ -33,6 +33,11 @@ jobs:
         run: python3 evals/run_routing_evals.py
       - name: Run control plane eval harness
         run: python3 evals/run_control_evals.py
+      - name: Exercise shadow comparisons, installed delivery and study tooling
+        run: |
+          python3 evals/run_compare_evals.py
+          python3 evals/run_delivery_evals.py
+          python3 evals/run_study_evals.py
       - name: Run benchmark fixture smoke
         run: python3 bench/runner.py --mode fixture --seeds 1 --out /tmp/quality-loop-fixture-smoke.json
       - name: Validate committed bench results (cost fields)
