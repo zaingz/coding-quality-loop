@@ -721,14 +721,15 @@ def cmd_setup_models(args: Any) -> int:
         return 2
     section = config.get("model_routing") if isinstance(config, dict) else None
     errors = validate_model_routing(section)
-    if not errors and config.get("steps"):
-        errors = resolve_heterogeneity(config)["errors"]
+    host_filter = getattr(args, "host", None)
+    if not errors:
+        topo = resolve_routing(config, host_filter)
+        if config.get("steps"):
+            errors = resolve_heterogeneity(config, topo)["errors"]
     if errors:
         for error in errors:
             print(f"error: {error}", file=sys.stderr)
         return 1
-    host_filter = getattr(args, "host", None)
-    topo = resolve_routing(config, host_filter)
     hosts = list(topo["hosts_in_use"])
     if host_filter:
         if host_filter not in HOSTS:
@@ -782,7 +783,7 @@ def cmd_setup_models(args: Any) -> int:
 # Brief integration
 # ---------------------------------------------------------------------------
 
-def resolve_heterogeneity(config: Any) -> dict[str, Any]:
+def resolve_heterogeneity(config: Any, topo: dict[str, Any] | None = None) -> dict[str, Any]:
     """THE reviewer-heterogeneity resolver — one resolution for enforcement and
     display, replacing the three prior implementations (the enforcing check in
     quality_loop, ``heterogeneity_status``, ``_families_heterogeneity``).
@@ -823,7 +824,8 @@ def resolve_heterogeneity(config: Any) -> dict[str, Any]:
             "skipped", "SKIPPED — model_routing not configured", [],
             skip_reason="model_routing not configured",
         )
-    topo = resolve_routing({"model_routing": section})
+    if topo is None:
+        topo = resolve_routing(config)
     host_models = topo["host_models"]
     default_host = topo["default_host"]
     extra = topo["families"]

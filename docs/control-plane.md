@@ -51,7 +51,8 @@ sessions to attribute spend to distinct tasks.
 ![Delegations with recorded session links](images/control-plane-delegations.jpg)
 
 **Metrics** aggregates recorded commands, reviews, findings, repair attempts
-and escalations. A command count alone cannot establish whether the checks
+and escalations. Repair totals sum the `repair_attempts` field on task records.
+Attempts listed in escalations stay separate. A command count alone cannot establish whether the checks
 passed or exercised the intended behavior.
 
 ![Recorded evidence, reviews, findings and usage by role](images/control-plane-metrics.jpg)

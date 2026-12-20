@@ -779,6 +779,8 @@ def case_loop_metrics(tmp: Path) -> tuple[bool, str]:
     r2["independent_review"]["verdict"] = "reject"
     r2["commands_run"] = []  # no evidence for this one
     r2["escalations"] = []
+    r1["repair_attempts"] = 0  # two escalation attempts are not two repairs
+    r2["repair_attempts"] = 3
     (docs / "task-a.json").write_text(json.dumps(r1), encoding="utf-8")
     (docs / "task-b.json").write_text(json.dumps(r2), encoding="utf-8")
     ctl.index_all(repo)
@@ -790,9 +792,9 @@ def case_loop_metrics(tmp: Path) -> tuple[bool, str]:
           and m["verdict_distribution"].get("reject") == 1
           and m["findings_by_severity"].get("high") == 1
           and m["findings_by_severity"].get("low") == 1
-          and m["escalations"] == 1
+          and m["escalations"] == 1 and m["repair_attempts"] == 3
           and m["evidence_rate"] == {"records": 2, "with_evidence": 1, "rate_pct": 50.0})
-    return ok, f"zero_ok={zero_ok}; verdicts={m['verdict_distribution']}; sev={m['findings_by_severity']}; evidence={m['evidence_rate']}"
+    return ok, f"zero_ok={zero_ok}; repairs={m['repair_attempts']}; verdicts={m['verdict_distribution']}; sev={m['findings_by_severity']}; evidence={m['evidence_rate']}"
 
 
 def case_control_report_cli(tmp: Path) -> tuple[bool, str]:

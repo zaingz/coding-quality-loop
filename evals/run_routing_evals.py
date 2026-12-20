@@ -570,6 +570,11 @@ def case_multihost_apply(tmp: Path) -> tuple[bool, str]:
 
 def case_multihost_host_filter(tmp: Path) -> tuple[bool, str]:
     """--host filters a multi-host topology to that host's slice only."""
+    # With one default host, --host retargets both roles. Check the pair
+    # actually rendered, even if the configuration names no default host.
+    status, _, errors = run_cli("setup-models", "--config", str(EXAMPLE_CONFIG), "--host", "codex", "--dry-run")
+    if status != 1 or "same model family" not in errors:
+        return False, f"expected a same-family rejection, got {status}: {errors}"
     target = make_dual_target(tmp)
     routing = json.loads(json.dumps(MULTIHOST_ROUTING))
     routing["agents"]["quality-loop-context-mapper"] = {"host": "droid", "class": "cheap_fast"}

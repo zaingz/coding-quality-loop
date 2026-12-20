@@ -1047,6 +1047,7 @@ def _ingest_record(conn: sqlite3.Connection, path: Path, rel: str, mtime_iso: st
         "status": record.get("status"), "risk_tier": record.get("risk_tier"),
         "task_class": record.get("task_class"), "goal": str(record.get("goal") or "")[:300],
         "commands_run": len(record.get("commands_run") or []),
+        "repair_attempts": max(0, _as_int(record.get("repair_attempts"))),
         "live": rel.startswith(".quality-loop"),
     })
     # Findings are first-class: the finding TEXT + severity + which gate fired
@@ -1722,8 +1723,6 @@ def loop_metrics(conn: sqlite3.Connection, root: Path, prices: dict[str, Any] | 
         by_severity[sev] = by_severity.get(sev, 0) + 1
 
     escalation_arts = list_artifacts(conn, ("escalation",))
-    repair_attempts = sum(int(e["detail"].get("attempts") or 0) for e in escalation_arts
-                          if isinstance(e["detail"].get("attempts"), int))
 
     decisions = list_artifacts(conn, ("decision",))
     rungs: dict[str, int] = {}
@@ -1732,6 +1731,7 @@ def loop_metrics(conn: sqlite3.Connection, root: Path, prices: dict[str, Any] | 
         rungs[rung] = rungs.get(rung, 0) + 1
 
     records = list_artifacts(conn, ("record",))
+    repair_attempts = sum(_as_int(r["detail"].get("repair_attempts")) for r in records)
     with_evidence = sum(1 for r in records if (r["detail"].get("commands_run") or 0) > 0)
     evidence_rate = round(100.0 * with_evidence / len(records), 1) if records else 0.0
 
