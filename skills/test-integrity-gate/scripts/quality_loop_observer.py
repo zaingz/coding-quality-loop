@@ -1,6 +1,7 @@
 """Isolated unittest adapter. No imported test or application code in the reader."""
 from __future__ import annotations
 
+from contextlib import contextmanager
 import json
 import os
 import sys
@@ -22,6 +23,31 @@ class Observations(unittest.TestResult):
             self.cases[name]["state"] = "duplicate"
         else:
             self.cases[name] = {"state": "started"}
+        # Python 3.10 defers addSubTest until after teardown. Observe the
+        # end of each block on this instance, forwarding every exception
+        # to unittest's own context manager for its ordinary verdict.
+        native = test.subTest
+        self.original = test.__dict__.get("subTest")
+
+        @contextmanager
+        def observed(*args, **params):
+            with native(*args, **params) as block:
+                try:
+                    yield block
+                except test.failureException:
+                    self.record(name, params, False)
+                    raise
+                else:
+                    self.record(name, params, True)
+
+        test.subTest = observed
+
+    def record(self, name, params, passed):
+        if "effect" in params and "actual" in params:
+            row = {k: params[k] for k in ("effect", "actual", "control", "drained", "window_ms")
+                   if k in params}
+            row["passed"] = passed
+            print(json.dumps([name, row], allow_nan=False), file=self.output, flush=True)
 
     def addSubTest(self, test, subtest, err):
         super().addSubTest(test, subtest, err)
@@ -29,17 +55,14 @@ class Observations(unittest.TestResult):
         if err and not issubclass(err[0], test.failureException):
             case["state"] = "error"
             return
-        params = dict(subtest.params)
-        if "effect" in params and "actual" in params:
-            row = {k: params[k] for k in ("effect", "actual", "control", "drained", "window_ms")
-                   if k in params}
-            row["passed"] = err is None
-            # Timestamped values must survive later buffer reuse or a timeout.
-            print(json.dumps([test.id(), row], allow_nan=False), file=self.output, flush=True)
         if err and case["state"] == "started":
             case["state"] = "failed"
 
     def stopTest(self, test):
+        if self.original is None:
+            del test.subTest
+        else:
+            test.subTest = self.original
         super().stopTest(test)
         case = self.cases[test.id()]
         if any(t == test for t, _ in self.errors):

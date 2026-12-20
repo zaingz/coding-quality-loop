@@ -231,10 +231,26 @@ class Comparisons(unittest.TestCase):
             commit(repo, "leak", LEAK)
             commit(repo, "clean", SOURCE)
             report = compare(repo, "leak", "clean", extra=("--timeout", "1"))
-            self.assertEqual(states(report)[1], "contradicted")
-            self.assertEqual(states(report, 1)[1], "unknown")
+            self.assertEqual(states(report)[1], "contradicted", suffix)
+            self.assertEqual(states(report, 1)[1], "unknown", suffix)
             row = report["comparisons"][0]["claims"][1]["observations"][0]
             self.assertEqual(row["candidate"]["actual"], [10000])
+            self.assertEqual(row["candidate"]["incomplete"], ["error", "skipped", "timeout"][i])
+
+    def test_receiver_buffer_reused_after_assertion(self):
+        repo = fixture(self.repo, "undo")
+        test = repo / "test_messages.py"
+        line = "self.check(name, times, control=control, drained=drained, window_ms=END)"
+        test.write_text(test.read_text().replace(line, line + "\n        times.clear()\n        control.clear()"))
+        commit(repo, "start", OLD)
+        commit(repo, "leak", LEAK)
+        commit(repo, "fixed", SOURCE)
+        report = compare(repo, "leak", "fixed")
+        self.assertEqual(states(report)[1], "contradicted")
+        self.assertEqual(states(report, 1)[1], "supported")
+        actual = report["comparisons"][0]["claims"][1]["observations"][0]["candidate"]
+        self.assertEqual(actual["actual"], [10000])
+        self.assertEqual(actual["control"], [10000])
 
     def test_required_base_unrelated_failure_in_same_case(self):
         repo = fixture(self.repo, "invoice")
