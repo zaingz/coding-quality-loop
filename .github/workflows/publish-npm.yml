@@ -1,112 +1,93 @@
 name: publish npm
 
-# Publishes packages/npm/ to npm when a GitHub release is created.
-# Requires:
-#   - Repo secret NPM_TOKEN (an "Automation" token from npmjs.com)
-#   - The release tag must match the package.json version (e.g. v2.3.0 -> 2.3.0)
-#   - For manual `workflow_dispatch` non-dry-run publishes, the workflow must be
-#     dispatched from a `v*` tag ref whose value matches package.json.
-
 on:
   release:
     types: [published]
   workflow_dispatch:
     inputs:
       dry_run:
-        description: "Run in dry-run mode (no publish)"
-        required: false
+        description: "Verify npm trusted publishing without uploading a version"
+        type: choice
+        options: ["true", "false"]
+        required: true
         default: "true"
 
+permissions: {}
+
+env:
+  # Includes npm 11.21.3. Recheck the OIDC success marker when updating Node.
+  NODE_VERSION: "24.24.0"
+
 jobs:
-  publish:
+  build:
     runs-on: ubuntu-latest
     permissions:
       contents: read
-      id-token: write
+    outputs:
+      version: ${{ steps.check.outputs.version }}
+      sha256: ${{ steps.pack.outputs.sha256 }}
     defaults:
       run:
         working-directory: packages/npm
+        shell: bash
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          node-version: 20
-          registry-url: "https://registry.npmjs.org"
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          package-manager-cache: false
 
-      # Deterministic gate: any non-dry-run publish must be dispatched from a
-      # `v<version>` tag whose value matches package.json. Applies to both
-      # release-triggered runs and manual workflow_dispatch when dry_run=false.
-      - name: Verify tag matches package.json version
-        if: github.event_name == 'release' || (github.event_name == 'workflow_dispatch' && inputs.dry_run != 'true')
-        shell: bash
-        run: |
-          set -euo pipefail
-          ref="${GITHUB_REF_NAME}"
-          case "$ref" in
-            v*) ;;
-            *)
-              echo "::error::Non-dry-run publish must be dispatched from a v* tag ref (got: $ref)."
-              exit 1
-              ;;
-          esac
-          tag="${ref#v}"
-          pkg_version="$(node -p "require('./package.json').version")"
-          if [ "$tag" != "$pkg_version" ]; then
-            echo "::error::Tag ($tag) does not match package.json version ($pkg_version)"
-            exit 1
-          fi
-          echo "Publishing version $pkg_version from tag $ref"
-
-      # Fail loudly and early if NPM_TOKEN is missing, before we do any packing
-      # work. Otherwise `npm publish` fails cryptically at the very end.
-      - name: NPM_TOKEN preflight
-        if: github.event_name == 'release' || (github.event_name == 'workflow_dispatch' && inputs.dry_run != 'true')
+      - name: Check the release ref before packing
+        id: check
         env:
-          NPM_TOKEN: ${{ secrets.NPM_TOKEN }}
-        shell: bash
+          DRY_RUN: ${{ inputs.dry_run }}
         run: |
           set -euo pipefail
-          if [ -z "${NPM_TOKEN:-}" ]; then
-            echo "::error::Repository secret NPM_TOKEN is not set. Add an npm Automation token before publishing."
-            exit 1
-          fi
-          echo "NPM_TOKEN is present (length: ${#NPM_TOKEN})."
+          version="$(node -p "require('./package.json').version")"
+          [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] ||
+            { echo "::error::Expected a stable npm version for latest."; exit 1; }
+          case "$GITHUB_EVENT_NAME:$DRY_RUN" in
+            workflow_dispatch:true)
+              [[ "$GITHUB_REF" == refs/heads/main || "$GITHUB_REF" == "refs/tags/v$version" ]] ||
+                { echo "::error::Rehearse on main or the matching release tag."; exit 1; }
+              ;;
+            release:|workflow_dispatch:false)
+              [[ "$GITHUB_REF" == "refs/tags/v$version" ]] ||
+                { echo "::error::Publishing requires the tag v$version."; exit 1; }
+              ;;
+            *) echo "::error::Invalid publish request."; exit 1 ;;
+          esac
+          echo "version=$version" >> "$GITHUB_OUTPUT"
 
-      - name: Prepack
-        run: node scripts/prepack.mjs
-
-      # Build the exact tarball we would publish, install it into a scratch
-      # project, and exercise the installed CLI. This proves prepack + `files`
-      # produce a working package, not just that local source files run.
+      # npm pack runs prepack. Hash the bytes before installing and exercising them.
       - name: Smoke test the built tarball
-        shell: bash
+        id: pack
+        env:
+          VERSION: ${{ steps.check.outputs.version }}
         run: |
           set -euo pipefail
-          tarball="$(npm pack --silent | tail -n 1)"
-          echo "Built tarball: $tarball"
-          tarball_abs="$(pwd)/$tarball"
-          test -s "$tarball_abs"
-          echo "CQL_TARBALL=$tarball_abs" >> "$GITHUB_ENV"
+          npm pack --silent --pack-destination "$RUNNER_TEMP"
+          tarball="$RUNNER_TEMP/cql.tgz"
+          mv "$RUNNER_TEMP/coding-quality-loop-$VERSION.tgz" "$tarball"
+          echo "sha256=$(sha256sum "$tarball" | cut -d ' ' -f 1)" >> "$GITHUB_OUTPUT"
 
           scratch="$(mktemp -d)"
           cd "$scratch"
           npm init -y >/dev/null
-          npm install --no-audit --no-fund "$tarball_abs"
-
-          echo "--- installed CLI: --version ---"
-          npx --no-install coding-quality-loop --version
-          echo "--- installed CLI: --help ---"
-          npx --no-install coding-quality-loop --help >/dev/null
-          npx --no-install coding-quality-loop compare --help >/dev/null
-          echo "--- installed CLI: init --dry-run --yes --host claude-code ---"
-          target="$(mktemp -d)"
-          npx --no-install coding-quality-loop init --dry-run --yes --host claude-code --target "$target"
+          npm install --no-audit --no-fund "$tarball"
+          cli="$scratch/node_modules/.bin/cql"
+          [[ "$("$cli" --version)" == "$VERSION" ]]
+          "$cli" --help >/dev/null
+          "$cli" compare --help >/dev/null
+          "$cli" init --dry-run --yes --host claude-code --target "$(mktemp -d)"
 
           # A valid advisory report can exit zero with missing evidence.
           # Require the installed binary to observe the actual merge conflict.
           python3 "$GITHUB_WORKSPACE/examples/comparison/demo.py" --out "$scratch/builds" >/dev/null
           cd "$scratch/builds/queue"
-          "$scratch/node_modules/.bin/cql" compare --base shared --candidate combined --candidate resolved --json > result.json
+          "$cli" compare --base shared --candidate combined --candidate resolved --json > result.json
           python3 - <<'PY'
           import json
           with open("result.json") as report:
@@ -118,12 +99,77 @@ jobs:
           print("Installed comparison caught the disclosure and verified the repair")
           PY
 
-      - name: Publish (dry-run)
-        if: github.event_name == 'workflow_dispatch' && inputs.dry_run == 'true'
-        run: npm publish "$CQL_TARBALL" --dry-run --access public
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          path: ${{ runner.temp }}/cql.tgz
+          archive: false
+          if-no-files-found: error
+          retention-days: 1
+          overwrite: true
 
-      - name: Publish
-        if: github.event_name == 'release' || (github.event_name == 'workflow_dispatch' && inputs.dry_run != 'true')
+  # Only this job may request an identity. No checkout or package scripts here.
+  publish:
+    needs: build
+    if: github.repository == 'zaingz/coding-quality-loop'
+    runs-on: ubuntu-latest
+    environment:
+      name: npm-publish
+      deployment: ${{ github.event_name == 'release' || inputs.dry_run == 'false' }}
+    permissions:
+      id-token: write
+    env:
+      VERSION: ${{ needs.build.outputs.version }}
+      NPM_CONFIG_REGISTRY: https://registry.npmjs.org/
+      NPM_CONFIG_USERCONFIG: /dev/null
+      NPM_CONFIG_LOGS_MAX: "0"
+    steps:
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          package-manager-cache: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: cql.tgz
+          skip-decompress: true
+
+      - name: Verify the installed tarball and package identity
         env:
-          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
-        run: npm publish "$CQL_TARBALL" --access public --provenance
+          EXPECTED_SHA256: ${{ needs.build.outputs.sha256 }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          [[ "$EXPECTED_SHA256" =~ ^[0-9a-f]{64}$ ]]
+          echo "$EXPECTED_SHA256  cql.tgz" | sha256sum -c -
+          tar -xOzf cql.tgz package/package.json | node -e '
+            const pkg = JSON.parse(require("node:fs").readFileSync(0, "utf8"));
+            if (pkg.name !== "coding-quality-loop" || pkg.version !== process.env.VERSION ||
+                pkg.repository?.url !== "git+https://github.com/zaingz/coding-quality-loop.git" ||
+                pkg.publishConfig) throw Error("Unexpected npm package or publishing settings");
+          '
+          npm --version
+
+      - name: Verify npm accepted the GitHub identity (dry run)
+        id: rehearsal
+        if: github.event_name == 'workflow_dispatch' && inputs.dry_run == 'true'
+        shell: bash
+        run: |
+          set -euo pipefail
+          # npm can return zero without credentials. Keep verbose diagnostics private.
+          status=0
+          log="$(npm publish ./cql.tgz --access public --provenance --ignore-scripts \
+            --dry-run --color=false --loglevel=verbose 2>&1)" || status=$?
+          if ! grep -Fxq 'npm verbose oidc Successfully retrieved and set token' <<< "$log"; then
+            echo "::error::npm did not confirm trusted publishing. Check the package, workflow, environment and npm version."
+            exit 1
+          fi
+          echo "npm accepted the GitHub identity for coding-quality-loop."
+          if (( status != 0 )); then
+            # The CLI checks for duplicates after authenticating, even on a dry run.
+            grep -Fxq "npm error You cannot publish over the previously published versions: $VERSION." <<< "$log" ||
+              { echo "::error::npm dry run failed."; exit "$status"; }
+            echo "npm refused to overwrite the existing version $VERSION as expected."
+          fi
+
+      - name: Publish the tested tarball with provenance
+        if: github.ref_type == 'tag' && (github.event_name == 'release' || inputs.dry_run == 'false')
+        run: npm publish ./cql.tgz --access public --provenance --ignore-scripts

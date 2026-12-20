@@ -556,7 +556,8 @@ Read the full manifesto: problem framing, trends, honestly-cited inspirations, a
   and install the packed tarball in a clean project. Check the hosted runs
   on the exact commit. Publish one GitHub release at the matching
   `vX.Y.Z` tag. The [npm workflow](.github/workflows/publish-npm.yml)
-  checks that tag, tests an installed tarball and publishes with provenance.
+  checks that tag, tests an installed tarball and publishes it with provenance
+  using [npm trusted publishing](CONTRIBUTING.md#publishing-to-npm).
   Verify the registry version, provenance and pinned install afterwards.
 - **Enforce the non-negotiables with hooks.** Advisory text drifts; wire the `policy_guard` rules
   (secrets, destructive migrations, auth/billing, diff-size limits) as deterministic host hooks.

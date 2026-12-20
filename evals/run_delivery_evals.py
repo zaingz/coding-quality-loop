@@ -212,6 +212,51 @@ class Delivery(unittest.TestCase):
         self.assertFalse((repo / ".quality-loop/expectations.json").exists())
         self.assertFalse((repo / ".quality-loop/agent-record.json").exists())
 
+    def test_npm_publish_guards(self):
+        workflow = (ROOT / ".github/workflows/publish-npm.yml").read_text()
+        build, publish = workflow.split("\n  publish:\n")
+        self.assertNotIn("id-token: write", build)
+        self.assertIn("id-token: write", publish)
+        self.assertNotIn("actions/checkout", publish)
+        self.assertNotIn("secrets.", workflow)
+
+        def run_step(step, **values):
+            # Run the workflow's Bash with an inert npm. No credentials or network.
+            block = workflow.split(f"        id: {step}\n", 1)[1].split("        run: |\n", 1)[1]
+            script = textwrap.dedent(block.split("\n\n", 1)[0])
+            fixture = '''npm() {
+                [[ "$1 $2" == "publish ./cql.tgz" && " $* " == *" --dry-run "* ]] || return 2
+                echo "$DIAGNOSTIC" >&2
+                return "$STATUS"
+            }
+            '''
+            env = dict(PATH=os.environ["PATH"], HOME=str(self.root), GITHUB_OUTPUT=os.devnull, **values)
+            return subprocess.run(["bash", "-c", fixture + script], cwd=self.root,
+                                  env=env, text=True, capture_output=True, timeout=10)
+
+        (self.root / "package.json").write_text('{"version":"1.2.3"}')
+        for event, dry, ref, ok in [
+                ("release", "", "tags/v1.2.3", True),
+                ("release", "", "tags/v1.2.2", False),
+                ("workflow_dispatch", "false", "tags/v1.2.3", True),
+                ("workflow_dispatch", "false", "heads/v1.2.3", False),
+                ("workflow_dispatch", "false", "heads/main", False),
+                ("workflow_dispatch", "true", "heads/main", True),
+                ("workflow_dispatch", "", "tags/v1.2.3", False)]:
+            with self.subTest(event=event, dry=dry, ref=ref):
+                result = run_step("check", GITHUB_EVENT_NAME=event, DRY_RUN=dry, GITHUB_REF="refs/" + ref)
+                self.assertEqual(result.returncode == 0, ok, result.stderr)
+
+        success = "npm verbose oidc Successfully retrieved and set token"
+        duplicate = "npm error You cannot publish over the previously published versions: 1.2.3."
+        for status, message, ok in [(0, "npm warn publish login required", False), (0, success, True),
+                                    (1, duplicate, False), (1, success + "\n" + duplicate, True),
+                                    (1, success + "\nnpm error unexpected failure", False)]:
+            with self.subTest(status=status, message=message):
+                result = run_step("rehearsal", VERSION="1.2.3", DIAGNOSTIC=message, STATUS=str(status))
+                self.assertEqual(result.returncode == 0, ok, result.stderr)
+                self.assertNotIn(message, result.stdout + result.stderr)
+
     def test_offline_package(self):
         source = self.root / "source"
         # Only tracked distribution roots, no current git metadata or user files.

@@ -57,6 +57,41 @@ the repo stays trustable.
 - [ ] If your change touches docs, you regenerated any affected images or diagrams and
       the alt text is descriptive.
 
+## Publishing to npm
+
+The [release workflow](.github/workflows/publish-npm.yml) installs and tests a
+single tarball. A separate GitHub-hosted job checks its SHA-256 checksum,
+package name, repository and version before publishing those same bytes with
+provenance. Only this job can request a short-lived identity using OpenID
+Connect (OIDC). There is no stored npm publishing token to rotate.
+
+The [trusted publisher](https://docs.npmjs.com/trusted-publishers/) for
+`coding-quality-loop` must match `zaingz/coding-quality-loop`, workflow filename
+`publish-npm.yml` and environment `npm-publish`. Allow direct `npm publish`.
+Separate dist-tag management is unnecessary. Keep the GitHub environment
+restricted to the `main` branch and version tags matching `v*.*.*`. Anyone
+who can change the workflow on those refs can affect publication.
+
+Rehearse on main before a release or after changing Node, npm or the trust
+settings. Run this command from the repository.
+
+```sh
+gh workflow run publish-npm.yml --ref main -f dry_run=true
+```
+
+Check that the installed comparison passes, npm accepts the GitHub identity
+and the upload step is skipped. npm can exit zero without authenticating, so
+the rehearsal requires the pinned CLI's successful exchange message. An
+already published version is expected to fail npm's duplicate check after
+authentication. The rehearsal neither uploads a version nor signs provenance.
+
+Follow the [release checklist](README.md) for an approved release. Publishing
+a GitHub release at the matching `vX.Y.Z` tag triggers the real upload. For
+recovery, first check the registry and rerun the failed job only if the
+version is absent. If the artifact has expired, rerun all jobs on the same
+tag. A manual upload also requires that exact tag and `dry_run=false`.
+Verify the new version, provenance and a clean install from npm afterwards.
+
 ## What we accept eagerly
 
 - **New eval cases** that pin behavior. If you can express a rule as a failing test, we
