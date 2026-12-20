@@ -42,12 +42,14 @@
     {
       "criterion": "Cancel strictly before ten seconds. At ten deliver once.",
       "kind": "invariant",
-      "domain": "Cancellation at 0, 1, 5000, 9998, 9999, 10000 and 10001 ms with retries",
+      "domain": "Check 0, 1, 5000, 9998, 9999, 10000 and 10001 ms and 302 sequences with retries (0 through 11000 ms in steps of 37, three deadline cases and no cancellation).",
       "proving_command": "python3 -m unittest test_messages.Boundaries",
       "observations": [
         {"case": "test_messages.Boundaries.test_cutoff", "effect": "accepted", "want": [true,true,true,true,true,false,false]},
         {"case": "test_messages.Boundaries.test_cutoff", "effect": "late_chat", "want": [10000]},
-        {"case": "test_messages.Boundaries.test_cutoff", "effect": "late_push", "want": [10000]}
+        {"case": "test_messages.Boundaries.test_cutoff", "effect": "late_push", "want": [10000]},
+        {"case": "test_messages.Boundaries.test_generated", "effect": "sequences_passed", "want": 302},
+        {"case": "test_messages.Boundaries.test_generated", "effect": "first_failed_ms", "want": null}
       ]
     },
     {

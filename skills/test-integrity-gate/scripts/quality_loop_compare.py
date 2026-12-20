@@ -30,6 +30,7 @@ UNKNOWN = "unknown"
 CHOICE = "decision needed"
 BAD = "contradicted"
 GOOD = "supported"
+INCOMPLETE = {"skipped", "error", "timeout", "interrupted"}
 
 
 class MissingInput(ValueError):
@@ -114,7 +115,7 @@ def read_run(raw, timed_out):
                 type(result.get("failure_count")) is not int or type(result.get("incomplete")) is not bool):
             raise ValueError("missing failure details")
         for case in result["cases"].values():
-            if case["state"] not in ("passed", "failed", "error", "skipped", "duplicate", "started"):
+            if case["state"] not in ("passed", "failed", "error", "skipped", "interrupted", "duplicate", "started"):
                 raise ValueError("invalid case")
             case["effects"] = []
         fields = ["state", "cases"]
@@ -226,7 +227,7 @@ def evidence(run, check):
     if case["state"] == "duplicate" or len(rows) > 1:
         return {"valid": False, "reason": "use a unique case and effect for each observation",
                 "readings": [row["actual"] for row in rows]}
-    if case["state"] not in ("passed", "failed", "error", "skipped", "timeout"):
+    if case["state"] not in {"passed", "failed"} | INCOMPLETE:
         return {"valid": False, "reason": "case " + case["state"]}
     if not rows:
         return {"valid": False, "reason": "missing observation"}
@@ -235,7 +236,7 @@ def evidence(run, check):
     if row["passed"] is not matched:
         return {"valid": False, "reason": "native assertion and observation disagree"}
     proof = {"valid": True, "actual": row["actual"], "matched": matched}
-    if case["state"] in ("skipped", "error", "timeout"):
+    if case["state"] in INCOMPLETE:
         # Do not lose a completed receiver violation when a later step breaks.
         # An incomplete case can never establish support, including a repair.
         proof["incomplete"] = case["state"]
@@ -285,7 +286,9 @@ def observe(check, kind, before, after, cmd):
         state, reason = UNKNOWN, "base: " + old["reason"]
     elif kind == "preserve" and not old["matched"]:
         state, reason = BAD, "base does not satisfy the agreed rule"
-    elif kind == "repair" and (old.get("incomplete") or old["matched"] or "was" not in check
+    elif kind == "repair" and old.get("incomplete"):
+        state, reason = UNKNOWN, "base: case " + old["incomplete"]
+    elif kind == "repair" and (old["matched"] or "was" not in check
                                or not same(old["actual"], check["was"])):
         state, reason = UNKNOWN, "intended failure absent on base"
     else:

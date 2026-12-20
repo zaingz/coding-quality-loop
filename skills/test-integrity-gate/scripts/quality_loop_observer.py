@@ -48,6 +48,9 @@ class Observations(unittest.TestResult):
                    if k in params}
             row["passed"] = passed
             print(json.dumps([name, row], allow_nan=False), file=self.output, flush=True)
+        elif not passed and self.cases[name]["state"] != "duplicate":
+            # An unlabelled failure cannot be assigned to a sibling effect.
+            self.cases[name]["state"] = "interrupted"
 
     def addSubTest(self, test, subtest, err):
         super().addSubTest(test, subtest, err)
@@ -70,8 +73,12 @@ class Observations(unittest.TestResult):
         elif (any(t == test for t, _ in self.skipped + self.expectedFailures)
               or test in self.unexpectedSuccesses):
             case["state"] = "skipped"
+        elif case["state"] != "duplicate" and any(t is test for t, _ in self.failures):
+            # An assertion in the test itself (including teardown) stopped
+            # the case. A named subtest failure alone leaves siblings valid.
+            case["state"] = "interrupted"
         elif case["state"] == "started":
-            case["state"] = "failed" if any(t == test for t, _ in self.failures) else "passed"
+            case["state"] = "passed"
 
 
 def main():

@@ -261,7 +261,8 @@ class Comparisons(unittest.TestCase):
 
     def test_violation_before_later_error_or_skip(self):
         for i, suffix in enumerate(["raise RuntimeError()", "self.skipTest('late')",
-                                    "import time; time.sleep(3)"]):
+                                    "import time; time.sleep(3)", "self.fail('late')",
+                                    "with self.subTest(step=2): self.fail('late')"]):
             repo = fixture(self.root / str(i), "undo")
             test = repo / "test_messages.py"
             line = 'self.receiver("push", 9_999, "push")'
@@ -274,7 +275,8 @@ class Comparisons(unittest.TestCase):
             self.assertEqual(states(report, 1)[1], "unknown", suffix)
             row = report["comparisons"][0]["claims"][1]["observations"][0]
             self.assertEqual(row["candidate"]["actual"], [10000])
-            self.assertEqual(row["candidate"]["incomplete"], ["error", "skipped", "timeout"][i])
+            self.assertEqual(row["candidate"]["incomplete"],
+                             ["error", "skipped", "timeout", "interrupted", "interrupted"][i])
 
     def test_receiver_buffer_reused_after_assertion(self):
         repo = fixture(self.repo, "undo")
@@ -337,7 +339,11 @@ class Comparisons(unittest.TestCase):
         invoice(repo)
         commit(repo, "done")
         result = compare(repo)["comparisons"][0]
-        self.assertEqual(result["claims"][0]["state"], "supported")
+        repair = result["claims"][0]
+        self.assertEqual(repair["state"], "unknown")
+        self.assertEqual(repair["observations"][0]["base"]["actual"], "10.01")
+        self.assertEqual(repair["observations"][0]["base"]["incomplete"], "interrupted")
+        self.assertEqual(result["claims"][1]["state"], "supported")
         self.assertEqual(result["state"], "unknown")
         self.assertEqual(result["incomplete_base_commands"], [SUITE])
 
@@ -413,7 +419,16 @@ class Comparisons(unittest.TestCase):
         commit(repo, "start")
         invoice(repo)
         commit(repo, "done")
-        self.assertEqual(states(compare(repo)), ["supported", "unknown"])
+        path = repo / "invoice.py"
+        path.write_text(path.read_text().replace("return cents(", "return Decimal('1.00') # cents("))
+        commit(repo, "wrong")
+        interrupted = compare(repo, "done", "wrong")
+        self.assertEqual(states(interrupted), ["unknown", "unknown"])
+        observed, missing = interrupted["comparisons"][0]["claims"]
+        self.assertEqual(observed["observations"][0]["candidate"]["actual"], "10.00")
+        self.assertEqual(observed["reason"], "case interrupted")
+        self.assertEqual(missing["reason"], "missing observation")
+        self.assertEqual(states(interrupted, 1), ["contradicted", "unknown"])
 
         # The very same test sees a different value when selected alone.
         repo = fixture(self.root / "overlap", "invoice")
@@ -428,6 +443,36 @@ class Comparisons(unittest.TestCase):
         self.assertEqual(states(report), ["supported", "unknown"])
         observation = report["comparisons"][0]["claims"][1]["observations"][0]
         self.assertEqual(observation["candidate"]["conflicts"][0]["actual"], "3.35")
+
+    def test_named_failure_does_not_erase_completed_sibling(self):
+        repo = fixture(self.repo, "invoice")
+        record = json.loads((repo / RECORD).read_text())
+        first, second = record["acceptance_criteria"]
+        second["proving_command"] = SUITE
+        second["observations"][0]["case"] = first["observations"][0]["case"]
+        save(repo, record)
+        test = repo / "test_invoice.py"
+        test.write_text(test.read_text().replace("    def test_single(self):", ""))
+        commit(repo, "start")
+        invoice(repo)
+        path = repo / "invoice.py"
+        path.write_text(path.read_text().replace("return cents(sum(",
+                        "if len(lines) == 1: return Decimal('3.35')\n    return cents(sum("))
+        commit(repo, "wrong_single")
+        self.assertEqual(states(compare(repo)), ["supported", "contradicted"])
+
+    def test_generated_range_contributes_to_invariant(self):
+        repo = fixture(self.repo, "undo")
+        commit(repo, "start", OLD)
+        off_grid = SOURCE.replace("if self.now <", "if self.now + UNDO_MS - 37 != self.deadlines[key] and self.now <")
+        commit(repo, "wrong", off_grid)
+        commit(repo, "fixed", SOURCE)
+        data = compare(repo, "wrong", "fixed")
+        self.assertEqual(states(data)[4], "contradicted")
+        self.assertEqual(states(data, 1)[4], "supported")
+        row = next(o for o in data["comparisons"][0]["claims"][4]["observations"]
+                   if o["effect"] == "first_failed_ms")
+        self.assertEqual(row["candidate"]["actual"], [37])
 
     def test_redaction_and_invalid_batch_member(self):
         repo = fixture(self.repo, "invoice")

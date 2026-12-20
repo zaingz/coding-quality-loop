@@ -79,7 +79,9 @@ class Boundaries(Observed):
 
     def test_generated(self):
         # Independently compute the truth table over a bounded event space.
+        passed, first_failure = 0, None
         for when in [*range(0, 11_001, 37), 9_999, 10_000, 10_001, None]:
+            previous = passed
             with self.subTest(when=when):
                 accepted, log, drained = journey(when)
                 allow = when is not None and when < 10_000
@@ -89,3 +91,8 @@ class Boundaries(Observed):
                     self.assertEqual([t for k, t in events if k == "control"], [10_000])
                     self.assertEqual([t for k, t in events if k == "message"],
                                      [] if allow else [10_000], (channel, when))
+                passed += 1
+            if passed == previous and first_failure is None:
+                first_failure = [when]  # [None] means the ordinary, uncancelled send.
+        self.check("sequences_passed", passed)
+        self.check("first_failed_ms", first_failure)

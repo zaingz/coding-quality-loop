@@ -152,8 +152,11 @@ matching `test_*.py` module on the trusted revision. Declare dependent
 test data or helpers in `fixtures` and additional
 mandatory selectors in `required_commands`. Keep unsupported checks in CI.
 Unknown or missing observations cannot pass. A completed observation can
-remain valid even if another case fails. A violation stays visible after a
-later error, skip or timeout. A timed-out command cannot establish support.
+remain valid when another named effect or case fails. A failed assertion
+outside a named observation interrupts that case. Its matching readings
+are still shown but cannot establish support. A violation stays visible
+after a later assertion failure, error, skip or timeout. A timed-out
+command cannot establish support.
 Overlapping observations that disagree are retained as
 conflicts and cannot support a claim. Changed or deleted observers, including
 ones listed only in `required_commands`, flag the comparison for review.
