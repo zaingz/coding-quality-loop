@@ -192,7 +192,7 @@ The existing gates keep their own result.
 
 The runtime entry points are `verify` (the umbrella: record gates + diff audit + evidence re-execution + AC coverage), `verify-gates`, `verify-gates --against-diff`, `check-record`, `diff-audit`, `run-evidence`, `attest-review`, `render-prompt`, and `scan-text --stdin`, pinned by [evals](../evals/). On Claude Code, the Stop hook runs the full `verify` umbrella (evidence re-execution included) at terminal statuses — fabricated pass rows no longer clear the local gate. For medium+ changes with proposed tests, a truthful-but-vacuous proving command is also caught when it passes against old source plus the new tests. The remaining honest caveat: when no test file changed, an allowlisted no-op can still re-execute and pass; >=3 criteria sharing one proving command also remains warn-only.
 
-**Reviewer heterogeneity.** `check-config` now hard-fails when the implementer and fresh_reviewer resolve to the same model on medium+ tasks. **Tool-using evaluator.** The reviewer must execute tests and benchmarks when available, not just read the diff; the verdict records `ran_checks: true|false`. **Communication-bridge rule.** After the reviewer produces findings, the implementer filters them against the contract: in-scope findings become fix tasks, out-of-scope findings become follow-ups. This prevents review loops.
+**Reviewer heterogeneity.** `check-config` rejects a known same-family pairing. A skipped check means independence remains unverified. **Tool-using evaluator.** The reviewer must execute tests and benchmarks when available, not just read the diff; the verdict records `ran_checks: true|false`. **Communication-bridge rule.** After the reviewer produces findings, the implementer filters them against the contract: in-scope findings become fix tasks, out-of-scope findings become follow-ups. This prevents review loops.
 
 ---
 
@@ -233,7 +233,7 @@ Choose your host. Run installer commands in your project. See the [quickstart](q
 Cursor and Pi are no longer offered by the npm installer's host picker: they load the *instructions* but none of the hook runtime, so they get honest advisory-only labels instead of surface parity.
 
 > The [npm installer](https://www.npmjs.com/package/coding-quality-loop) wraps
-> [the Python installer](../scripts/install.py). Check the [release provenance](https://registry.npmjs.org/-/npm/v1/attestations/coding-quality-loop@6.9.0)
+> [the Python installer](../scripts/install.py). Check the [release provenance](https://registry.npmjs.org/-/npm/v1/attestations/coding-quality-loop@7.0.0)
 > for the GitHub Actions build that produced the tarball. See [Release & pinning](#release--pinning).
 
 The matrix rows above are the full per-host install + invoke commands; copy-paste host files live in [`examples/`](../examples/).
@@ -247,7 +247,7 @@ From a CQL checkout, replace `/path/to/project` with your project directory.
 python3 scripts/install.py --host all --target /path/to/project
 ```
 
-This copies the stdlib Quality Loop runtime scripts, host hook shims, `.claude/settings.json`, `.codex/hooks.json`, read-only reviewer agents, pre-commit config, and an example GitHub workflow with backups. Claude Code and Codex hooks remain advisory unless the host trusts/enables them; git hooks and CI are the portable backstop.
+This copies the stdlib Quality Loop runtime scripts, host hook shims, `.claude/settings.json`, `.codex/hooks.json`, read-only reviewer agents, a staged Git check and an example GitHub workflow with backups. Claude Code and Codex hooks remain advisory unless the host trusts/enables them; git hooks and CI are the portable backstop.
 
 The installer wires the hosts you choose.
 
@@ -395,7 +395,7 @@ a separate installation and consent. See [storage, privacy and reporting](contro
 - **Pin for team use.** Install from a tagged release or a pinned tree SHA, not a moving branch.
   The packaged version is in `SKILL.md` frontmatter (`metadata.version`) and [`CHANGELOG.md`](../CHANGELOG.md).
 - **Standalone skill.** With GitHub CLI, use
-  `gh skill install zaingz/coding-quality-loop skills/test-integrity-gate --pin v6.9.0 --agent codex --scope project`.
+  `gh skill install zaingz/coding-quality-loop skills/test-integrity-gate --pin v7.0.0 --agent codex --scope project`.
   Review the files before use. This installs the standalone reader. Use the
   npm or Python installer for project hooks.
 - **Release checklist.** Match the npm version, root skill, marketplace,

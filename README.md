@@ -5,7 +5,7 @@
   <img src="docs/images/brand/readme-hero-light.png" width="830" alt="Coding Quality Loop. Did we deliver the intended behavior and preserve what matters? Each promise gets a verdict.">
 </picture>
 
-[![version](https://img.shields.io/badge/version-6.9.0-2A313B?style=flat-square&labelColor=0B0E13)](CHANGELOG.md)
+[![version](https://img.shields.io/badge/version-7.0.0-2A313B?style=flat-square&labelColor=0B0E13)](CHANGELOG.md)
 [![License: MIT](https://img.shields.io/badge/license-MIT-2A313B?style=flat-square&labelColor=0B0E13)](LICENSE)
 [![evals](https://github.com/zaingz/coding-quality-loop/actions/workflows/evals.yml/badge.svg)](https://github.com/zaingz/coding-quality-loop/actions/workflows/evals.yml)
 
@@ -145,7 +145,8 @@ verification fails.
 
 ## Quickstart
 
-Start in a clean Git project with Node.js 18+ and Python 3.10+.
+Start in a clean Git project with Node.js 22+ and Python 3.10+.
+Upgrading from 6.x? [Read the migration steps](CHANGELOG.md#700) first.
 [Preview the files](docs/quickstart.md#b-install-in-your-project) or run the installer.
 
 ```sh

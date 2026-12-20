@@ -1866,6 +1866,7 @@ def case_check_config_gate_config_only(tmp: Path) -> tuple[bool, str]:
     # (b) A gate-config with a bad type fails loudly (not silently accepted).
     bad = {"version": quality_loop.CONFIG_SCHEMA_VERSION,
            "tests": {"path_markers": ["evals/", 7]},  # non-string marker
+           "enforcement": "requried",                  # typo must fail validation
            "protect_harness": False}                   # retired override
     bad_path = tmp / "bad-gate-config.json"
     bad_path.write_text(json.dumps(bad), encoding="utf-8")
@@ -1873,6 +1874,7 @@ def case_check_config_gate_config_only(tmp: Path) -> tuple[bool, str]:
     bad_ok = (
         code_b == 1
         and "tests.path_markers must be an array of non-empty strings" in err_b
+        and "enforcement must be required or advisory" in err_b
         and "remove protect_harness" in err_b
     )
     # (c) Full config (profiles/steps present) is unchanged: still the full path.

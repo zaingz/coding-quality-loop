@@ -113,7 +113,7 @@ rule unverified.
    hook trust in the host. Both installations include the same
    [on-demand instructions](../assets/prompts/outcomes.md). The CLI also
    works without hooks. From a project with a trusted agreement, use
-   `npx coding-quality-loop@6.9.0 compare --base <commit>` or install the
+   `npx coding-quality-loop@7.0.0 compare --base <commit>` or install the
    pinned package first and use its `cql` binary offline.
 2. Start with the raw request or issue. Ask the host to follow that card.
    Reuse earlier decisions, callers, prior incidents, existing tests and

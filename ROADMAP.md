@@ -6,10 +6,9 @@
 
 ## Current baseline and next decision
 
-The current release is v6.9.0. The subtraction pass, routing
-activation, risk classification and test-integrity replay followed v6.3.
-See the [changelog](CHANGELOG.md). The optional [outcome comparison](docs/outcomes.md)
-runs locally and in the GitHub Action. Its findings remain advisory.
+The current release is v7.0.0. The [local dashboard](docs/control-plane.md)
+can open [outcome comparisons](docs/outcomes.md) from the CLI and GitHub Action.
+Comparison remains advisory. See the [upgrade notes](CHANGELOG.md#700).
 
 1. Complete the [separate feasibility study](bench/comparison/protocol.md).
    Compare the template, manual comparison and host-assisted preparation.
@@ -249,16 +248,9 @@ Executed against [`docs/improvement-plan-2026-07-20.md`](docs/improvement-plan-2
 
 ## Next
 
-**1. Act on the §6.2 measurement and the live field observations.** The cut
-candidate (always-loaded ladder/class text) gets cut or rejected-with-reasons.
-The three process defects the live runs replicated 3-for-3 get fixes: a
-bugfix-test waiver path for tasks whose failing test is pre-committed (the
-pristine gate failed every honest full-arm record); an honest degraded mode
-for single-CLI contexts where cross-family review is structurally unavailable
-(record `same_family_fallback` loudly instead of calling a same-family
-subagent "independent"); and a risk-tier consistency check for
-billing/payments-adjacent wording (tiering of the same task varied low/medium
-across seeds — the floor lexicon gap is documented, not yet recalibrated).
+**1. Recheck the original field observations.** Measure how often a review is
+unavailable and how much context the agent spends on simple tasks. Keep the
+requirement for a different reviewer family.
 
 **2. Discriminating objective tasks before Wave 4.3.** The judge-based webapp
 ablation is underpowered as designed: the one live run had zero objective

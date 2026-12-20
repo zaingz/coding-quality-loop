@@ -98,17 +98,18 @@ The same package drops cleanly into every major agent host:
 | Host | Load surface | Enforced via |
 |---|---|---|
 | **Claude Code** | `.claude/skills/coding-quality-loop/` or `~/.claude/skills/` | Skill loader + `.claude/settings.json` hooks (`SessionStart`, `PreToolUse`, `Stop`) |
-| **Codex** | `AGENTS.md` at repo root + `codex/skills/` | `hooks.json` project-hook schema |
-| **Droid (Factory)** | `.factory/droids/*.md` + skill at repo root | Custom droids per role |
+| **Codex** | Managed section in `AGENTS.md` | `.codex/hooks.json` after user trust |
+| **Droid (Factory)** | `.factory/droids/*.md` | Custom droids per role |
 | **Cursor** (advisory rules only, no runtime) | `.cursor/rules/*.mdc` | Rule loader; no hooks |
 | **Pi** (advisory rules only, no runtime) | `~/.agents/skills/` or in-repo `.agents/skills/` | Skill loader + `/model` per role; no hooks |
 | **Standalone** | `assets/quality-loop.config.example.json` | `scripts/quality_loop.py` gates |
 
-Host wiring is idempotently installed by `python3 scripts/install.py --host all`, which
-prints exactly what is **enforced** by hooks versus **advisory** in text, records every
-written file in `.quality-loop/install-manifest.json`, and reverses cleanly with
-`--uninstall` (npm: `cql remove`). The control plane is installed only with
-`--with-control-plane`.
+Install from the repository root with `npx coding-quality-loop init`.
+The installer tracks files and hook groups in `.quality-loop/install-manifest.json`.
+Use `npx coding-quality-loop check` to verify them and `npx coding-quality-loop remove`
+to undo the installation. The [local dashboard](control-plane.md) runs on demand
+with `npx coding-quality-loop dashboard`. Automatic event recording requires
+the source installer and project consent.
 
 ## Data flow
 

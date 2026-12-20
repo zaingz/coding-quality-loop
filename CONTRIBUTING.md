@@ -26,7 +26,7 @@ the repo stays trustable.
 - [ ] The full local verification suite passes:
 
       ```bash
-      python3 -m py_compile scripts/*.py evals/*.py
+      python3 -m py_compile scripts/*.py evals/*.py hosts/*/*.py skills/test-integrity-gate/scripts/*.py
       python3 scripts/quality_loop.py check-config assets/quality-loop.config.example.json
       python3 scripts/quality_loop.py eval-cases evals/cases --config assets/quality-loop.config.example.json
       python3 evals/run_evals.py            # behavioral gate cases (includes the doc-count lint)
@@ -38,6 +38,7 @@ the repo stays trustable.
       python3 evals/run_compare_evals.py    # advisory outcome comparison
       python3 evals/run_delivery_evals.py   # temporary installs, local Action steps and npm pack
       python3 evals/run_study_evals.py      # study mechanics only
+      npm test --prefix packages/npm        # Node.js 22+
       ```
 
       The six core gate suites total **262 offline gate cases** (22 static + 65 behavioral +
@@ -58,6 +59,10 @@ the repo stays trustable.
       the alt text is descriptive.
 
 ## Publishing to npm
+
+Pack from a clean Git checkout. The prepack script copies only tracked paths
+from its runtime list. Stage new runtime files before testing the package.
+Run `npm pack --dry-run` in `packages/npm` and inspect the file list.
 
 The [release workflow](.github/workflows/publish-npm.yml) installs and tests a
 single tarball. A separate GitHub-hosted job checks its SHA-256 checksum,

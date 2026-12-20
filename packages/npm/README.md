@@ -1,7 +1,7 @@
 # coding-quality-loop
 
 [![npm](https://img.shields.io/npm/v/coding-quality-loop?style=flat-square&color=111111&label=npm)](https://www.npmjs.com/package/coding-quality-loop)
-[![signed provenance](https://img.shields.io/badge/provenance-signed-111111?style=flat-square&logo=sigstore&logoColor=white)](https://registry.npmjs.org/-/npm/v1/attestations/coding-quality-loop@6.9.0)
+[![signed provenance](https://img.shields.io/badge/provenance-signed-111111?style=flat-square&logo=sigstore&logoColor=white)](https://registry.npmjs.org/-/npm/v1/attestations/coding-quality-loop@7.0.0)
 [![zero deps](https://img.shields.io/badge/runtime%20deps-none-111111?style=flat-square)](package.json)
 
 Agree on an outcome with your coding agent, check it on real builds and review

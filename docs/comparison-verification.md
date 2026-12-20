@@ -1,4 +1,4 @@
-# Local comparison verification
+# Local comparison verification for v6.9.0
 
 Checked on 20 December 2026. [Run the workflow](outcomes.md) or start
 with `python3 examples/comparison/demo.py --later` in this checkout.

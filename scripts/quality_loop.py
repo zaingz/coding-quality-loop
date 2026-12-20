@@ -1583,6 +1583,10 @@ def _gate_config_shape_errors(config: dict[str, Any]) -> list[str]:
         not isinstance(hrp, list) or not all(isinstance(p, str) and p.strip() for p in hrp)
     ):
         errors.append("high_risk_paths must be an array of non-empty path strings")
+    if "advisor" in config:
+        errors.append("remove the retired advisor section")
+    if "enforcement" in config and config["enforcement"] not in ("required", "advisory"):
+        errors.append("enforcement must be required or advisory")
     if "protect_harness" in config:
         errors.append("remove protect_harness. Installed gate files are always protected.")
     return errors
@@ -1590,6 +1594,9 @@ def _gate_config_shape_errors(config: dict[str, Any]) -> list[str]:
 
 def check_config(args: argparse.Namespace) -> int:
     config = load_json(Path(args.config))
+    if not isinstance(config, dict):
+        print("error: expected a project config object", file=sys.stderr)
+        return 1
     errors: list[str] = []
 
     if "control_plane" in config:
@@ -1624,7 +1631,7 @@ def check_config(args: argparse.Namespace) -> int:
                   "routing_defaults", "advisor", "agents")
     )
     gate_keys_present = any(
-        k in config for k in ("base", "tests", "high_risk_paths", "protect_harness")
+        k in config for k in ("base", "tests", "high_risk_paths", "protect_harness", "enforcement")
     )
     if not orchestration_present and gate_keys_present:
         if "version" not in config:
@@ -1694,7 +1701,7 @@ def check_config(args: argparse.Namespace) -> int:
 
     routing = config.get("routing_defaults", {})
     for tier in ("low", "medium", "high"):
-        if tier not in routing:
+        if not isinstance(routing, dict) or tier not in routing:
             errors.append(f"routing_defaults missing tier: {tier}")
 
     # The deliberate gate-config keys (base / tests.path_markers /

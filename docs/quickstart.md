@@ -33,7 +33,7 @@ to run the checks and connect your host's hooks.
 
 ## B. Install in your project
 
-Use Node.js 18+, Python 3.10+ and Git. Start in a clean project so you can
+Use Node.js 22+, Python 3.10+ and Git. Start in a clean project so you can
 review the install as a separate change. Preview the files first if you like.
 
 ```sh

@@ -56,7 +56,7 @@
         "required",
         "advisory"
       ],
-      "description": "PreToolUse-guard key (not a gate key). \"required\" makes the guard block medium/high-risk edits until the record passes PLAN + MINIMALITY_GATE; any other or absent value is advisory. Read best-effort by the guard; not shape-validated by check-config today."
+      "description": "Use required to block medium/high-risk edits until the record passes PLAN and MINIMALITY_GATE. The default is advisory."
     },
     "profiles": {
       "type": "object",
@@ -172,51 +172,6 @@
       },
       "additionalProperties": true
     },
-    "advisor": {
-      "type": "object",
-      "description": "Retired v3–v4 advisor/Smart Friend block — v5.0.0 inverted the topology (the orchestrator reasons at the top; workers never consult upward). Tolerated for legacy configs; no code reads it.",
-      "properties": {
-        "description": {
-          "type": "string"
-        },
-        "enabled_for": {
-          "type": "array",
-          "items": {
-            "type": "string",
-            "enum": [
-              "tiny",
-              "small",
-              "medium",
-              "mission"
-            ]
-          }
-        },
-        "executor_model_class": {
-          "type": "string",
-          "enum": [
-            "cheap_fast",
-            "strong_reasoning",
-            "code_specialized"
-          ]
-        },
-        "advisor_model_class": {
-          "type": "string",
-          "enum": [
-            "cheap_fast",
-            "strong_reasoning",
-            "code_specialized"
-          ]
-        },
-        "advisor_calls_tools": {
-          "type": "boolean"
-        },
-        "max_uses": {
-          "type": "integer",
-          "minimum": 1
-        }
-      },
-      "additionalProperties": true
-    },
     "memory": {
       "type": "object",
       "properties": {
@@ -242,7 +197,7 @@
     },
     "control_plane": {
       "type": "object",
-      "description": "Local observability plane: SQLite index + 127.0.0.1 dashboard served by control-serve. Opt-in: nothing is collected unless enabled is true.",
+      "description": "Starting the local dashboard indexes this project on demand. The enabled setting controls automatic event recording by installed hooks.",
       "properties": {
         "enabled": {
           "type": "boolean"

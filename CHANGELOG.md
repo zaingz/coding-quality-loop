@@ -1,5 +1,38 @@
 # Changelog
 
+## 7.0.0
+
+The dashboard now opens saved [comparison reports](docs/outcomes.md) locally.
+It shows which observations passed, failed or remain unknown, and separates
+human decisions from test results. Skips and missing evidence cannot prove a
+repair. A recorded violation stays visible even if another criterion is invalid.
+[Session usage](docs/control-plane.md) counts cached tokens once and shows cost
+only when your rates cover the observed model and token categories.
+
+### Upgrading from 6.x
+
+1. Use Node.js 22+, Python 3.10+ and Git. The npm CLI has no runtime dependencies.
+   Review local edits, preview `npx coding-quality-loop@7.0.0 init --dry-run`
+   and rerun `init` for the hosts you use. Run `npx coding-quality-loop@7.0.0 check`.
+   Install the Git hook at the repository root with local `.git/hooks`.
+   It leaves `.pre-commit-config.yaml` alone.
+2. Keep the live record in `.quality-loop/agent-record.json` and configuration
+   in `quality-loop.config.json` at the project root. Merge old settings into
+   the new example with schema version `7.0.0`. Remove `protect_harness` and
+   `advisor`. Gate files are protected automatically. Drop `--no-bump` from
+   `memory-recall` calls. Recall is read-only.
+3. Set models in `model_routing`, removing `profiles.*.model`, `allow_same_family`
+   and `allow_overthink`. The [balanced preset](assets/routing/README.md) pairs
+   Sonnet 5.5 with GPT-6.2 Sol. Run the preset guide’s `check-config` and
+   `setup-models` commands.
+   Use a fresh reviewer from another model family. Remove `same_family_fallback`
+   and `same_family_fallback_reason` from new records. Report any missing review.
+4. Update the [Action](hosts/github/quality-loop-example.yml) to v7. Supply a
+   distinct trusted `base` and a terminal task record. Remove `allow-missing-record`
+   and `run-evidence`. For advisory comparison pass the pinned agreement path in
+   `compare-record` instead of `compare`. Only run project code on disposable,
+   credential-free runners. Invalid bases stop verification before command replay.
+
 ## 6.9.0
 
 - Optional `compare` reports named unittest observations on pinned Git builds,
