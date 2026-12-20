@@ -36,8 +36,42 @@ python3 scripts/test_integrity.py \
   --command "pytest tests/test_checkout.py::test_retries_once"
 ```
 
-Exit `0` means the test discriminates old behavior from new behavior. Any
-unproven state exits non-zero.
+Exit `0` means the old command failed and the current one passed. Inspect
+the reason. A setup failure can produce the same sequence.
+
+## Optional observed comparison
+
+This directory includes the same reader as the full skill. Copy it as a
+unit. On Linux or macOS use a disposable, credential-free environment
+without network access. Tests import project code with runner permissions.
+From the consuming project run
+
+```sh
+python3 "<skill-root>/scripts/quality_loop_compare.py" --base <trusted-sha> --candidate HEAD --json
+```
+
+On that base put `python3 -m unittest test_items` in
+`.quality-loop/allowed-commands`. In `test_items.Items.test_count` use
+`with self.subTest(effect="count", actual=n): self.assertEqual(n, 2)`
+after observing the count. Commit the test and
+`.quality-loop/expectations.json` with the real owner decision.
+
+```json
+{
+  "authority": "owner",
+  "source": "Accepted example, issue 21 revision 3",
+  "acceptance_criteria": [{
+    "criterion": "Both items remain",
+    "kind": "preserve",
+    "proving_command": "python3 -m unittest test_items",
+    "observations": [{"case":"test_items.Items.test_count","effect":"count","want":2}]
+  }]
+}
+```
+
+A repair requires the actual old `was` as well as `want`. Preservation
+requires both observed values to match. Missing evidence stays unknown.
+Read the advisory states in JSON, never infer support from the exit code.
 
 The full [Coding Quality Loop](https://github.com/zaingz/coding-quality-loop)
 adds contracts, scope checks, evidence re-execution, independent review, and CI

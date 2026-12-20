@@ -1,5 +1,15 @@
 # Changelog
 
+## Unreleased
+
+- Optional `compare` reports named unittest observations on pinned Git builds,
+  including preservation, missing effects, conflicts and human decisions.
+  Both installed hosts, the local npm package, standalone skill and opt-in
+  Action summary share the reader. Legacy verification remains separate.
+- Added [runnable examples](docs/outcomes.md) and a separately frozen
+  [feasibility study](bench/comparison/README.md). No enforcement change or
+  effectiveness claim.
+
 ## 6.7.0
 
 The test-integrity release: green must distinguish old behavior from new

@@ -5,6 +5,8 @@ Extended documentation for the [Coding Quality Loop](../README.md). The top-leve
 
 ## Start here
 
+- [Compare intended and observed outcomes](outcomes.md) walks through the local shadow workflow and its limits.
+
 | If you want to… | Read |
 |---|---|
 | Get started (drop-in prompt, npx, or manual copy) | [`quickstart.md`](quickstart.md) |

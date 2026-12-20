@@ -1,5 +1,10 @@
 # Quickstart
 
+For the local, unreleased comparison run `python3 examples/comparison/demo.py --later`
+from this checkout with Git and Python 3.10+ on Linux or macOS. See
+[the user journey](outcomes.md) for keeping the builds, using a trusted
+reference on a human PR and reviewing the receiver evidence.
+
 Three ways to try the Coding Quality Loop, ordered by commitment. Pick the lightest one
 that fits your task.
 
@@ -12,8 +17,8 @@ python3 scripts/quality_loop.py verify-gates examples/walkthrough/agent-record.j
 # verification gates look sufficient for recorded risk tier   (exit 0)
 ```
 
-Green means the gates ran and this complete, honest record passes every one — that is the
-target shape for your own records.
+This checks the recorded evidence shape only. To observe the actual totals,
+run the [native invoice example](../examples/comparison/README.md).
 
 <div align="center">
 <img src="images/terminal-demo.gif" alt="Animated terminal capture — the quality loop detects the host, copies the skill, wires hooks, and runs verify to a green Overall: PASS." width="820">

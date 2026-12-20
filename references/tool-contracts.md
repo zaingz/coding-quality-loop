@@ -6,6 +6,15 @@ blocks; everything else here is evidence tooling.
 
 ## Helper Command Catalog (`scripts/quality_loop.py`)
 
+**Optional shadow evidence** runs with
+`python3 scripts/quality_loop.py compare --base <sha> --candidate <sha> --json`.
+Repeat `--candidate` to share a base run across a batch. The trusted
+decision, allowed selectors and observers come from the base unless a
+separate trusted `--reference` is supplied. See
+[the host card](../assets/prompts/outcomes.md). Report status lives in
+`comparisons[].claims[].state`. A missing reference returns top-level
+`state: unknown`. This command never writes an approval or calls verify.
+
 **Primary verification (one command):**
 
 ```bash

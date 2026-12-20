@@ -31,7 +31,22 @@ AI coding agents are fast. Point one at a vague ticket and it can refactor thing
 
 It is a portable [Agent Skill](https://agentskills.io/specification). The loop **routes across two frontier hosts** — Claude Code plans and implements, Codex reviews in a different model family — and it still **installs into more** (Droid, git, GitHub) as instruction and hook targets outside that routed loop. Cursor and Pi get advisory rules recipes in [`examples/`](examples/), not a runtime install. Use it as a copy-paste prompt, a loadable skill, or a multi-agent config. No new tools, no lock-in.
 
-### New: green tests have to prove they test something
+### Did we deliver the intended behavior and preserve what matters?
+
+Try the unreleased, opt-in comparison from this checkout on Linux or macOS
+with Git and Python 3.10+. It installs into temporary projects.
+
+```sh
+python3 examples/comparison/demo.py --later
+```
+
+Watch a cancelled message leak a push preview, check the fix at the
+receiver, then see two independently passing changes conflict after merge.
+The same [advisory report](docs/outcomes.md) works on a human PR, in both
+installed hosts and in the local package. Missing observations stay
+unknown. The existing gates keep their own result. [Study status](bench/comparison/README.md).
+
+### The v6.7 test-integrity gate
 
 For medium+ changes with proposed tests, `verify` now runs each acceptance
 criterion's proving command against **old source plus the proposed tests**. The
@@ -52,7 +67,8 @@ Claude Code users can also install it from this repo's plugin marketplace:
 
 ## Why the loop
 
-Same agent, same model — a different process wrapped around it. Two honesty notes up front: the process asks for the table below, and our own published runs show the payoff is **model-specific, not uniform** — Claude cells measure positive code-quality lift, Codex cells measure flat-to-negative (−1.11, −9.0). Both numbers are on [the dashboard](#the-published-eval-runs), in red.
+The following table describes the intended workflow. [Archived runs](#the-published-eval-runs)
+are small and mixed. The webapp judge comparisons were voided.
 
 You ask your agent to *"fix the checkout retry bug."*
 

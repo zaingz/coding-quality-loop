@@ -5,6 +5,14 @@ config is well-formed. They run fully offline — no models, no network, no exte
 
 ## Gate suites and the canonical count
 
+Three separate regression runners cover the advisory work. Run
+`python3 evals/run_compare_evals.py`, `python3 evals/run_delivery_evals.py`
+and `python3 evals/run_study_evals.py` from the root. Delivery uses Bash,
+Node and an offline npm tarball in scratch directories. It executes actual
+configured commands and composite shell bodies locally. It cannot establish
+live interactive host behavior or hosted CI. The study tests check arithmetic
+and routing on discarded fixtures. None count toward the legacy totals below.
+
 The offline **gate** suites — the ones that can fail on a real regression — total
 **262 gate cases across 6 core suites**, plus **40 add-on cases** for the opt-in
 control plane:

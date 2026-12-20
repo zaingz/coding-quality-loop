@@ -29,7 +29,7 @@ Return JSON:
 - model: the actual model id, when the host exposes it
 - family: the model family, when known
 - verdict: approve | request_changes | needs_discussion | reject
-- fresh_context: true
+- fresh_context: true only when established by the host, otherwise false with the limitation
 - patched: false
 - ran_checks: true if you executed tests/checks, false if you only read evidence
 - findings: array of {severity, description, suggested_fix}

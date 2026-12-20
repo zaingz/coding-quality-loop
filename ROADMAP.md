@@ -4,9 +4,25 @@
 > commitment; the loop's non-negotiable is that we ship the smallest correct change,
 > and that includes the roadmap itself.
 
-Last updated: 2026-07-21 (v6.3.0).
+## Current baseline and next decision
 
-## Now — landed in v6.3.0 (measured)
+The checked-out release baseline is v6.7.0. The subtraction pass, routing
+activation, risk classification and test-integrity replay followed v6.3.
+See the [changelog](CHANGELOG.md). The optional [outcome comparison](docs/outcomes.md)
+is local and unreleased. Keep all new findings advisory.
+
+1. Complete the [separate feasibility study](bench/comparison/protocol.md).
+   Compare the template, manual comparison and host-assisted preparation.
+   Prefer the template on a tie. Defer expansion while evidence is incomplete.
+2. Only after benefit is demonstrated, screen 60 task families in at least six
+   repositories with correct and plausibly incorrect alternatives.
+3. If that succeeds and people authorize a live pilot, start with 30 tasks per
+   arm on each host to estimate variance. Measure at 7 and 30 days. Count
+   cost per owner-accepted, independently checked, shipped change that stays
+   correct. Include failures, preparation, reviews and repairs. People decide
+   live adoption and severe risks.
+
+## Landed in v6.3.0 (measured)
 
 The §6.2 micro-task cell **ran**: six live cells, {baseline, full} ×
 claude-code × 3 seeds, committed at

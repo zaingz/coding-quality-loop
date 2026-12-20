@@ -1,0 +1,180 @@
+# What did the change actually do?
+
+The comparison answers a small question. Given the same accepted examples,
+what reached the user on each revision? The host investigates the journey
+and chooses the checks. Ordinary tests collect values. CQL reads only the
+named observations and reports gaps. Owners decide what matters and whether
+to merge. The comparison is opt-in, local and advisory.
+
+## Try a real change
+
+From a checkout of this revision with Git and Python 3.10+ on Linux or
+macOS, run the following command. The example installs CQL into temporary
+repositories. No model, account, network, npm or existing record is needed.
+
+```sh
+python3 examples/comparison/demo.py --later
+```
+
+To keep the projects and JSON, use a new output directory. From the CQL
+checkout run
+
+```sh
+work=$(mktemp -d)
+python3 examples/comparison/demo.py --later --out "$work/builds"
+cd "$work/builds/undo"
+python3 scripts/quality_loop.py brief
+python3 scripts/quality_loop.py compare --base start --candidate leak --candidate fixed --json
+python3 -m unittest test_messages
+```
+
+The installed path and the source path use the same reader. Replace the
+candidate with your own commit to rerun. Uncommitted files are excluded.
+The replay line pins the Git IDs. The JSON includes individual cases,
+observations, time windows, commands, decision and observer hashes, runtime
+and environment. Use `--output new.json` for a new evidence file alongside
+the human view. Keep evidence outside the checkout. It is disposable.
+`--summary` prints the same result as a GitHub job summary.
+
+## Why start with a decision?
+
+"Give me ten seconds to undo a message." A hidden sender bubble might look
+right while a recipient has already read a preview. Withholding both
+channels until the server deadline prevents that disclosure and delays
+ordinary delivery. We recommend withholding. If unresolved, ask whether
+the delay is acceptable. Here the owner already chose it.
+
+- The server starts the clock on acceptance. At 9,999 ms a cancellation
+  must stop both channels, including retries. At 10,000 ms it is too late.
+  The receiver should otherwise see each delivery once.
+- In `leak`, chat stays empty but the receiver gets a preview at 10,000 ms.
+  In `fixed`, both logs stay empty through 13,000 ms. Uncancelled controls
+  reach the same receivers and the work queue drains.
+- A fresh read after four seconds sees six seconds left. A persistent list
+  makes multiple pending messages discoverable but separates them from the
+  conversation. An inline countdown keeps context but can scroll out of
+  view. Check return navigation, keyboard reach and understanding with
+  people. Both designs remain possible. This server example leaves the
+  choice open.
+
+A different history begins with one second of Undo and push after twelve.
+In the saved `queue` project, run
+
+```sh
+python3 scripts/quality_loop.py compare --base shared --candidate fast --candidate long --candidate combined --candidate resolved
+```
+
+The two branches work separately. The actual two-parent merge accepts Undo
+at five seconds after delivering a preview at two. The `resolved` commit
+holds push until ten. The probe observes the recipient, filters deliveries
+for an accepted cancellation and uses a second message as a control. This
+example establishes that specific interaction only.
+
+## Use on a team
+
+1. Install from this checkout into a disposable project with
+   `python3 scripts/install.py --host codex --target "$PROJECT"` or
+   `--host claude-code`. Inspect and commit the install separately. Confirm
+   hook trust in the host. Both installations include the same
+   [on-demand instructions](../assets/prompts/outcomes.md). The CLI also
+   works without hooks. In a local build of the npm package use
+   `cql compare --base <commit>`. Published v6.7.0 predates this command.
+2. Start with the raw request or issue. Ask the host to follow that card.
+   Reuse earlier decisions, callers, prior incidents, existing tests and
+   the public boundary. Record purpose, scope, reason and disputed examples
+   where they already live. A routine edit needs no new record or model pass.
+   A plausible inference is a question. For example, should one occurrence
+   of "red" satisfy "red red" at gap one? Ask before declaring a regression.
+3. Pin consequential checks on a trusted commit. Use top-level
+   `acceptance_criteria` in a v6 record with `--record path`, or keep a
+   short tracked `.quality-loop/expectations.json` for a reusable example.
+   Use one authoritative copy. Link it from later records or the issue.
+   The command reads that Git version and its exact
+   `.quality-loop/allowed-commands`. An agreed check can stay next to the
+   native test. See [the invoice control](../examples/comparison/invoice).
+4. Commit the candidate. Compare against the real base. For an existing
+   human PR, a separate trusted decision/test commit can be passed with
+   `--reference <sha>`. This overlays the same observer on both versions.
+   Never take that value from PR text or the proposed branch. Without
+   agreed intent use `retrospective` or `inferred`. Never silently convert
+   either to owner approval. A candidate cannot choose its own reference.
+5. Inspect each claim and run the normal verification and review too. A
+   failed legacy gate remains failed. `verify` still overlays changed tests
+   on old source at medium+ risk and expects proving commands to fail there.
+   Its optional `--red-green` path replays explicitly marked commands on
+   unmodified base and current code. A preservation check that passes twice
+   can therefore be supported here while the legacy overlay blocks. Do not
+   combine tests to make the old gate green.
+6. The next session's `brief` points to the tracked agreement and its
+   history. Reuse the reason and public example. When retaining an old
+   repair as policy, deliberately replace `repair` with `preserve` after the
+   fix lands. For scoped changes or retirement of examples, name the earlier
+   base SHA in `amendment.replaces` with `scope`, `why` and `source`. Update
+   just those criteria and review the amendment separately. The earlier
+   commitment stays in Git. In the saved `notices` project try
+   `python3 scripts/quality_loop.py compare --base fixed --reference policy --candidate too_broad --candidate scoped`.
+   Suppressing every push breaks ordinary sends. A notice-only exception
+   preserves them. Keep actual post-ship outcomes in the normal
+   `record outcome` workflow. An advisory result is never a shipped outcome.
+
+## Reading the evidence
+
+| Kind | What counts |
+| --- | --- |
+| `repair` | The same named subtest reports the specified `was` with a failing assertion on the base and `want` with a passing assertion on the candidate. An import error cannot establish the failure. |
+| `preserve` | The agreed value is observed on both builds. |
+| `capability` | The candidate demonstrates the public example. An absent old interface leaves the base unobserved. |
+| `invariant` | Candidate observations over the stated `domain`. Ordinary generated tests can check many sequences. No extrapolation outside the domain. |
+| `absence` | An empty observed event stream, positive control timestamps, drained work and a measured window at least `through_ms`. A witnessed event is a counterexample even in a shorter window. |
+| `judgment` | Keep the human `choice` open. A sourced owner `decision` and `evidence` support only that a decision was recorded. |
+
+Use fully qualified unittest case IDs and stable effect names. Within
+`self.subTest(effect=..., actual=...)` assert the actual value against the
+agreed value. Match `case`, `effect` and `want` in each observation. Use
+simple JSON values. Lists of event times are nonnegative integer milliseconds.
+An empty expected list always needs the absence controls. Run a named module,
+class or method with an exact `python3 -m unittest test_module[.Class[.method]]`
+selector. Declare dependent test data or helpers in `fixtures` and additional
+mandatory selectors in `required_commands`. Keep unsupported checks in CI.
+Unknown or missing observations cannot pass. A completed observation can
+remain valid even if another case fails. Overlapping observations that
+disagree are retained as conflicts and cannot support a claim.
+
+`cql.compare.v1` stores one command inventory per revision under `runs`,
+and one entry per distinct candidate in `comparisons`. Each entry contains
+`claims`, `incomplete_commands` and `changed_reference_files` when available.
+Claim states are `supported`, `contradicted`, `unknown` and `decision needed`.
+An unavailable reference yields top-level `state: unknown` and a reason.
+Expect exit zero for an advisory finding, including unknown. Bad CLI usage
+can fail. Batch related PR and queue commits with repeated `--candidate`.
+Each command runs once per distinct revision in that invocation. No later
+call trusts a saved report or a passing local marker.
+
+## Trust and limits
+
+Use only reviewed inputs on a disposable, credential-free machine with
+network disabled and no private files. Python process isolation is **not a
+security sandbox**. Tests import application code, which has the operating
+system permissions of the runner. Do not run untrusted forks on a developer
+machine or privileged self-hosted runner. Git snapshots contain only tracked
+regular blobs. No hooks, smudge filters, symlinks, submodules or working
+tree overlays. The reader rejects unsupported trees over 64 MiB or 20,000
+files. Use small standard-library projects. No installed packages are loaded.
+The reader runs the selector directly with isolated Python, a minimal
+environment, separate temp directories, a POSIX process group and a
+per-command timeout (10 seconds by default, up to 120). Limit batches to
+32 candidates, 32 commands and 100 criteria. Use synthetic examples.
+Free-form command output is discarded. Observation text and objects are
+redacted. Treat approved prose, test IDs, commands and numbers as public.
+The pinned author must verify that the observer, positive control, time
+source, fixtures and domain really measure the stated effect.
+
+The [workflow example](../hosts/github/quality-loop-example.yml) shows
+read-only permissions, no persisted checkout credentials and both event
+bases. After a reviewed version is available, pin its full SHA and enable
+`compare: "true"` on a disposable runner. Use the actual PR merge or
+`merge_group` checkout with complete history. The step runs the pinned
+action copy even if legacy verification fails. It posts no comment and
+has no veto. Preserve the project's `allow-missing-record` policy. Remove
+the input to roll back. The original verification step still executes the
+project's normal evidence commands and retains its own trust requirements.

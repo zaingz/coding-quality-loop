@@ -35,6 +35,9 @@ the repo stays trustable.
       python3 evals/run_routing_evals.py
       python3 evals/run_hook_evals.py
       python3 evals/run_control_evals.py    # control-plane add-on suite (in-repo checkout)
+      python3 evals/run_compare_evals.py    # advisory outcome comparison
+      python3 evals/run_delivery_evals.py   # temporary installs, local Action steps and npm pack
+      python3 evals/run_study_evals.py      # study mechanics only
       ```
 
       The six core gate suites total **262 offline gate cases** (22 static + 65 behavioral +

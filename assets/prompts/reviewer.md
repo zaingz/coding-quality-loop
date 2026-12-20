@@ -1,6 +1,8 @@
 # Quality Loop Reviewer
 
 Review only this contract, diff, and verification evidence. Never use the implementer transcript.
+For costly work, this is the patch phase. Test the failure predicted before the
+diff was shown. If a prediction or session isolation is missing, say so.
 
 Contract:
 {contract}
@@ -25,7 +27,7 @@ Return JSON:
 - model: the actual model id, when the host exposes it
 - family: the model family, when known
 - verdict: approve | request_changes | needs_discussion | reject
-- fresh_context: true
+- fresh_context: true only when established by the host, otherwise false with the limitation
 - patched: false
 - ran_checks: true if you executed tests/benchmarks, false if you only read evidence
 - same_family_fallback + same_family_fallback_reason: only when the orchestrator

@@ -23,6 +23,11 @@ target or task-start commit as `<base-ref>`, not the current `HEAD`.
 
 ## Decision
 
+For preservation, the same observation should hold on both builds. Use
+`python3 "<skill-root>/scripts/quality_loop_compare.py" --base <sha> --json`
+for the optional advisory comparison with a pinned example. Read the
+bundled README first. Keep the default repair check below separate.
+
 - **PASS** only when the command fails against the base source with the proposed
   test files overlaid, then passes in the current working tree.
 - **FAIL** when it passes against old source, fails now, times out, or the

@@ -16,6 +16,12 @@ That's it. The installer auto-detects your host, copies the skill files, wires t
 
 ## Commands
 
+With the local unreleased build, run `cql compare --base <trusted-commit>`
+inside a disposable project containing a pinned agreement. Add `--json`
+for evidence. See the installed `assets/prompts/outcomes.md` for the native
+unittest example. Requires Git, Python 3.10+ and POSIX process groups.
+The shadow result has no effect on existing verification.
+
 ```bash
 npx coding-quality-loop init              # interactive install
 npx coding-quality-loop init --yes        # accept all defaults

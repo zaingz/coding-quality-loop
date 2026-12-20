@@ -134,7 +134,7 @@
     },
     "acceptance_criteria": {
       "type": "array",
-      "description": "Each criterion is either a plain string or an object {criterion, proving_command}. The proving_command is the check that proves the criterion; the verify umbrella AC-coverage gate matches it against commands_run with result=pass. String criteria remain valid for backward compatibility.",
+      "description": "Each criterion is either a plain string or an object {criterion, proving_command}. The legacy coverage gate matches proving_command against commands_run with result=pass. Optional shadow comparison fields (kind, source, authority and observations) are interpreted separately by compare. See assets/prompts/outcomes.md. This list remains authoritative.",
       "items": {
         "oneOf": [
           {"type": "string"},

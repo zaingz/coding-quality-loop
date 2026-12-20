@@ -9,6 +9,12 @@ shape the AC-coverage gate checks — at medium+ risk every criterion needs a
 
 <one sentence>
 
+For a consequential example, name who benefits, why this choice was made,
+which interpretation would be wrong, the observable effect and what stays
+true. Cite the accepted source and revision. Use one authoritative
+top-level list or link a tracked example. Keep open questions separate.
+See the optional [comparison card](prompts/outcomes.md).
+
 ## Acceptance Criteria (criterion → proving command)
 
 | # | Criterion | Proving command | Type |

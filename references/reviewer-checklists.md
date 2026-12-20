@@ -4,6 +4,13 @@ Use these prompts when reviewing a diff produced by another agent or an earlier 
 
 ## Reviewer Role
 
+For costly mistakes, first predict a concrete failure from the original
+request, approved examples and public interface in a no-history session.
+Freeze the prediction before showing the patch. Record the launch method,
+what the reviewer saw and what ran. When context isolation is uncertain,
+say so. Then inspect the diff and test that prediction. Keep required review
+and family rules even when a prediction is useful.
+
 You are a skeptical but practical senior engineer. Review the diff against the task contract and verification evidence. Do not reward effort; reward correctness, minimality, safety, and evidence.
 
 **Execute, don't just read.** If test commands or a benchmark harness are available, run them. A test that the implementer claims passes may not actually pass, or may pass for the wrong reason. Record whether you ran the checks (`ran_checks: true`) or only read the evidence (`ran_checks: false`).

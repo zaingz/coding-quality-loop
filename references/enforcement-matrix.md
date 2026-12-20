@@ -1,5 +1,13 @@
 # Enforcement Matrix
 
+The optional [outcome comparison](../assets/prompts/outcomes.md) has no
+blocking authority. It binds selected unittest cases and values to pinned
+commits, checks exact allowed selectors and preserves unknowns and conflicts.
+The host and owner determine whether the observer measures the right thing,
+whether additional checks are needed and which decisions are approved.
+Neither the host Stop gate nor a waiver changes observations. An opt-in
+job summary cannot clear a legacy failure.
+
 Every Hard Rule in `SKILL.md` maps to a deterministic owner (a script you can run)
 or an explicit **advisory** label. This is the trust artifact that says where the
 machine stops and the human/host begins.

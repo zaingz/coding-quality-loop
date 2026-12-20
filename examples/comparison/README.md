@@ -1,5 +1,8 @@
 # A manual merge decision first
 
+Run `python3 examples/comparison/demo.py --later` from the CQL checkout
+for the [Undo, combined-build and later-revision walkthrough](../../docs/outcomes.md).
+
 The person reading the invoice expects to pay the sum of the lines, rounded
 once. Keep decimal half-up rounding. A single line must keep its old price.
 Use three lines because the disagreement disappears on the one-line control.
