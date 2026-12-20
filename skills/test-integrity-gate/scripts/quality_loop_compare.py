@@ -212,14 +212,14 @@ def evidence(run, check):
         if "cases" in run and run["state"] != "timeout":
             missing["reason"] = "case unavailable or not run"
         return missing
+    rows = [o for o in case["effects"] if o["effect"] == check["effect"]]
+    if case["state"] == "duplicate" or len(rows) > 1:
+        return {"valid": False, "reason": "use a unique case and effect for each observation",
+                "readings": [row["actual"] for row in rows]}
     if case["state"] not in ("passed", "failed", "error", "skipped", "timeout"):
         return {"valid": False, "reason": "case " + case["state"]}
-    rows = [o for o in case["effects"] if o["effect"] == check["effect"]]
     if not rows:
         return {"valid": False, "reason": "missing observation"}
-    if len(rows) > 1:
-        return {"valid": False, "reason": "repeated effect; give each example a distinct name",
-                "readings": [row["actual"] for row in rows]}
     row = rows[0]
     matched = same(row["actual"], check["want"])
     if row["passed"] is not matched:
@@ -484,7 +484,7 @@ def render(report):
         if comparison.get("reason"):
             lines.append(comparison["reason"])
         if (comparison["state"] == UNKNOWN and report["runs"].get(rev)
-                and not comparison.get("incomplete_commands")):
+                and comparison.get("incomplete_commands") == []):
             lines.append("  All selected candidate commands passed. Evidence is still incomplete.")
         for claim in sorted(comparison["claims"], key=lambda c: [BAD, UNKNOWN, GOOD, CHOICE].index(c["state"])):
             note = "" if claim["state"] == GOOD else " · " + str(claim["reason"])

@@ -114,8 +114,11 @@ titles. Review of `7c5a033` found that a second, generated test could still
 see the leak in the missing-observer exercise. The demo now proves six
 native passes with that blind spot, then adds receiver coverage without
 changing the application or agreement. Repeated names also retain both
-readings when a later empty result follows a disclosure. The high-risk
-gate still requires a different family for functional
+readings when a later empty result follows a disclosure. Review of
+`96931f1` extended that control to duplicate test IDs and caught a
+misleading success sentence on an empty member of a mixed batch.
+Only a comparison with an explicit complete command list may show it.
+The high-risk gate still requires a different family for functional
 and security review. No same-family fallback, external model transfer,
 publication or release was authorized.
 

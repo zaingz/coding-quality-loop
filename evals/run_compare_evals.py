@@ -62,6 +62,13 @@ class Comparisons(unittest.TestCase):
                 self.assertEqual(first["observations"][0]["candidate"]["actual"], "10.00")
                 for side in ("base", "candidate"):
                     self.assertEqual(second["observations"][0][side]["actual"], "3.34")
+        # The base is present in the command inventory for the valid member.
+        # Its empty comparison was never run as a candidate.
+        summary = subprocess.check_output([sys.executable, CLI, "compare", "--base", "start",
+                                          "--candidate", "start", "--candidate", "candidate"],
+                                         cwd=repo, text=True)
+        self.assertIn("empty diff", summary)
+        self.assertNotIn("All selected candidate commands passed", summary)
 
     def test_grouping(self):
         for n, split in enumerate([["", "", ""], ["", "", ".test_ordinary"],
@@ -277,6 +284,18 @@ class Comparisons(unittest.TestCase):
         summary = subprocess.check_output([sys.executable, CLI, "compare", "--base", "start",
                                            "--candidate", "retry"], cwd=repo, text=True)
         self.assertIn("[[10500], []]", summary)
+
+        # A custom loader can also reuse a case ID across distinct instances.
+        repeat = fixture(self.root / "repeat", "invoice")
+        with (repeat / "test_invoice.py").open("a") as tests:
+            tests.write('\ndef load_tests(loader, tests, pattern):\n'
+                        '    return unittest.TestSuite([tests, Invoice("test_multi")])\n')
+        commit(repeat, "start")
+        invoice(repeat)
+        commit(repeat, "candidate")
+        row = compare(repeat)["comparisons"][0]["claims"][0]
+        self.assertEqual(row["state"], "unknown")
+        self.assertEqual(row["observations"][0]["candidate"]["readings"], ["10.00", "10.00"])
 
     def test_required_base_unrelated_failure_in_same_case(self):
         repo = fixture(self.repo, "invoice")
