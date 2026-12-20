@@ -17,6 +17,11 @@ repositories. No model, account, network, npm or existing record is needed.
 python3 examples/comparison/demo.py --later
 ```
 
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="images/brand/verdict-strip-dark.png">
+  <img src="images/brand/verdict-strip-light.png" width="830" alt="How a promise gets its verdict, Undo example. Agreed: Give me ten seconds to undo a message. Absence promise: cancellation at 9,999 ms prevents push, including retries. missed: push unobserved, so unknown (missing observation), although all selected candidate commands passed. leak: push at 10000 ms, so contradicted. fixed: no push through 13000 ms, so supported. Can people find and understand Undo after returning? stays decision needed.">
+</picture>
+
 To keep the projects and JSON, use a new output directory. From the CQL
 checkout run
 
@@ -69,6 +74,16 @@ the delay is acceptable. Here the owner already chose it.
   view. Check return navigation, keyboard reach and understanding with
   people. Both designs remain possible. This server example leaves the
   choice open.
+
+<details>
+<summary>See all seven promises across the three revisions</summary>
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="images/brand/diagram-dark.png">
+  <img src="images/brand/diagram-light.png" width="830" alt="A verdict for every promise, Undo example: seven agreed promises across three revisions. In missed, five promises are supported, and push after a cancel at 9,999 ms is unknown (missing observation), so the revision is unknown even though all selected candidate commands passed. In leak, the same implementation is observed at the receiver: a push arrives at 10000 ms and the invariant passes 30 of 302 sequences, so both are contradicted. In fixed, every checked promise is supported. Can people find and understand Undo after returning? stays decision needed throughout.">
+</picture>
+
+</details>
 
 A different history begins with one second of Undo and push after twelve.
 In the saved `queue` project, run

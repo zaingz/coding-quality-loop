@@ -1,0 +1,85 @@
+{
+ "about": "Written by docs/brand/src/build.py. For each picture: the hash of the page that draws it and of the PNG itself. build.py --check fails when either no longer matches.",
+ "inputs": {
+  "media/explainer/assets/fonts/MonaSans-VF.ttf": "9d96bf1303b964cc9101ea2419de780204cb6ace16375b017b66d1fe98a3a435",
+  "media/explainer/assets/fonts/MonaspaceNeon-VF.woff2": "6569968f448ae856ab5b57dff1f13b109b220ca8e3f664169e135fcb5c4f0721"
+ },
+ "files": {
+  "docs/brand/avatar-1024.png": {
+   "page": "24ca2d241385ce538aa52a8aeefab2301d813a728f05611601a990dc5d260454",
+   "png": "714d25caf8df0fd081f6f399913018ccc7e0a60a78e8829aef26bf3c6db5d45e"
+  },
+  "docs/brand/favicon-32.png": {
+   "page": "a809637c89be5b73de9b97ea0e338fcc2dce2643a8d974147c51a466f1995a8a",
+   "png": "4e565264b032ea4d12b7373aeaed474a922dc3ffc73182afad10d7e8d1ed9765"
+  },
+  "docs/brand/lockup-dark.png": {
+   "page": "bb87b5066c2434813ddf6bad03964da5250bf2875cb0efb40b4e109fd74e3b07",
+   "png": "dfa6efea4003eface3ba441591d9130350adeb59880979e133f738bb7c19fcb4"
+  },
+  "docs/brand/lockup-light.png": {
+   "page": "56c822fa6239c46595532622883c19449ef3f5196cdae3e837c8551189df5432",
+   "png": "411fade6fb830c38d762991171719b304921f2470e409767ebea3496f503317e"
+  },
+  "docs/brand/mark-1024.png": {
+   "page": "9431d50d3221b8cfe0d6777f5e31b49e83c8aeca009dbc3ee2f32b75c7273e61",
+   "png": "7d8bc7270c1f8b92d240af80f711d1c2c6e36354a1b667c14b8299c893e37437"
+  },
+  "docs/brand/mark-512.png": {
+   "page": "a22d6779ca5618adbec52db2ceb16b770a547a03c2347879427f3376ede9ae39",
+   "png": "2d618863bf2b2af95ffb4e854395663f2dd60d32c9a50dd0af2caff4051e7bb9"
+  },
+  "docs/images/brand/diagram-dark.png": {
+   "page": "6a45150a6bf9338e46c2937c33a73f916c9252f8419534b2add48928979a6c56",
+   "png": "def0370a3badce3e57b3a4530a9b9fd10143f542ecc305b573e769b4ac786f47"
+  },
+  "docs/images/brand/diagram-light.png": {
+   "page": "958a6fa19c36bb8cb925cd64be52dcd49765ccf8a11904cc456378410a25e786",
+   "png": "5492d833c4df7f1bfc4ca8b4b87c123aae63f81086face6eae417561bcbe1c4e"
+  },
+  "docs/images/brand/gates-dark.png": {
+   "page": "f7a8c8a43c9c9486805a36ca969abd55b785a5460a612b15123e99a1e57d55c0",
+   "png": "2d4443bc061b04968b5918795a9bf5f7c72a8cf8cb8756744cb55480af227d94"
+  },
+  "docs/images/brand/gates-light.png": {
+   "page": "4fcd46c8ccf301e9fa2a2218d53c56cdf2f7dab5ca7a073a34d2e7b1e5a8ce4d",
+   "png": "20cf9ae9d4bb8b8fbdef21a0fa1932832d6fdcdbf13a34d7a6e46ec2f04ef424"
+  },
+  "docs/images/brand/loop-dark.png": {
+   "page": "83f46d21767073985831f0ab7c6ff8ddf157a90d62e85a6f9b2bfdf0b681538c",
+   "png": "d39ea07cf1e62cdc7e9d888a6deaa1adab9dc16413e7d1841550f073ac42a020"
+  },
+  "docs/images/brand/loop-light.png": {
+   "page": "9f7c6303338eeeffc513d162fdcc9a0194250878a6876500ca6afa1be4c95a76",
+   "png": "a777b7028a16d8886811a476b5ee8d2684b4cb1c211d0735d0d95f8770fc6dee"
+  },
+  "docs/images/brand/orchestrator-dark.png": {
+   "page": "fc1c6e696903cfc7b9f8b871dc550ed903eb8b5a734b24173820df366856e9c0",
+   "png": "0a8d8c157865338c9a5d0e979c2fb54aafe49b7bde39e022b8b654c1fc3f4ba3"
+  },
+  "docs/images/brand/orchestrator-light.png": {
+   "page": "9ab0b33f06e9014f83a801b6347cc9d1126d18f9a5f5e951703a679333cea66e",
+   "png": "fb4bd78738c6698bc4596ccff06f6f5250bfb2d313f58174a79b2f7226d8c58b"
+  },
+  "docs/images/brand/readme-hero-dark.png": {
+   "page": "38cc9e2021764fc9eb06f22153d248fbec72116a01b07d8199a68c039c0a2165",
+   "png": "68a2e89ce3a5965c96af67a2e763cddfd8d5261e44971aa9763cdc1abbcb43c5"
+  },
+  "docs/images/brand/readme-hero-light.png": {
+   "page": "f89b6e127222bf6f54c13fabc020703ea03e6b462294d13bb79fe8023a0c5c2a",
+   "png": "72941a406feebf0dd10ec319de745ad52359afa44fa7cf4afb199a2858535924"
+  },
+  "docs/images/brand/social.png": {
+   "page": "7cf9aaa8de202789a46d0c728629597628c79bfc8993980c89317a4b4fd7af40",
+   "png": "88895a4a0b4718dbe05e2f143bca5d416b45f5f5f3121900accd0524f6e6dcb7"
+  },
+  "docs/images/brand/verdict-strip-dark.png": {
+   "page": "8a790bc5f78d6a409b79eafa0838082a4d485c5849a897e3beceeff235b7eaef",
+   "png": "42fc05666c62c2dd5fe0ae46cd00e38eda8092a00fe67d27b95db0d52382f445"
+  },
+  "docs/images/brand/verdict-strip-light.png": {
+   "page": "1cfc05a40ecdb5f695f851869b1dd50de25589fcbb765c6a4d34f19260b03454",
+   "png": "2cbd5337a073a17090d6e0df6b5935978d24831aced05d226769111ab971c219"
+  }
+ }
+}

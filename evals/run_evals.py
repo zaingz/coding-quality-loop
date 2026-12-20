@@ -1056,6 +1056,7 @@ def case_doc_counts_match_canonical(tmp: Path) -> tuple[bool, str]:
         ROOT / "ROADMAP.md",
         ROOT / "CONTRIBUTING.md",
         ROOT / "docs" / "README.md",
+        ROOT / "docs" / "guide.md",
         ROOT / "docs" / "comparison.md",
         ROOT / "docs" / "launch-kit.md",
         ROOT / "docs" / "control-plane.md",

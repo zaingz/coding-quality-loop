@@ -1,54 +1,26 @@
-# Docs index
+# Coding Quality Loop documentation
 
-Extended documentation for the [Coding Quality Loop](../README.md). The top-level
-[`README.md`](../README.md) is the tour; this folder is the manual.
+[Project overview](../README.md) · [Watch the explainer](../README.md#six-tests-pass-the-message-still-gets-through) · [Transcript and captions](../media/explainer/)
 
 ## Start here
 
-- [Compare intended and observed outcomes](outcomes.md) walks through the local shadow workflow and its limits.
-- [Local verification](comparison-verification.md) records the observed failures, timing and review boundaries.
+| I want to… | Open |
+| --- | --- |
+| Try the loop on one task | [Quickstart](quickstart.md) · [Prompt only](quickstart.md#a-no-install--drop-in-prompt) · [Host setup](guide.md#install--use-matrix) |
+| See the evidence for a real change | [Undo walkthrough](outcomes.md) · [Invoice example](../examples/comparison/) · [Sample handoff](../examples/walkthrough/) |
+| Understand the decisions | [Philosophy](../references/philosophy.md) · [Field guide](guide.md) · [Architecture](architecture.md) · [Compare other skills](comparison.md) |
+| Adopt one check | [Standalone test integrity skill](../skills/test-integrity-gate/) · [GitHub Action](../hosts/github/quality-loop-example.yml) |
+| Evaluate the trade-offs | [What the checks enforce](guide.md#what-it-enforces-and-what-it-does-not) · [Costs](guide.md#what-the-loop-costs) · [Results](guide.md#the-published-eval-runs) · [FAQ](guide.md#faq) |
 
-| If you want to… | Read |
-|---|---|
-| Get started (drop-in prompt, npx, or manual copy) | [`quickstart.md`](quickstart.md) |
-| Understand how the pieces fit | [`architecture.md`](architecture.md) |
-| Compare it to superpowers, addyosmani/agent-skills, or ponytail | [`comparison.md`](comparison.md) |
-| Learn how project memory works | [`memory.md`](memory.md) |
-| Watch sessions in the local control plane (opt-in add-on) | [`control-plane.md`](control-plane.md) |
-| Run the cross-CLI reviewer legs by hand | [`cross-cli-recipe.md`](cross-cli-recipe.md) |
-| Read the project's own adversarial audit of itself | [`critical-review-2026-07-09.md`](critical-review-2026-07-09.md) |
-| See the improvement plan v6.0.0 executed against | [`improvement-plan-2026-07-20.md`](improvement-plan-2026-07-20.md) |
-| See the whole skill body, task classes, and roles | [`../SKILL.md`](../SKILL.md) |
-| Read the manifesto | [`../references/philosophy.md`](../references/philosophy.md) |
+## Work with an agent
 
-## Deep dives (in `references/`)
+- Read the [skill](../SKILL.md), [lifecycle](../references/lifecycle.md) and [review checklists](../references/reviewer-checklists.md).
+- Choose [who plans, implements and reviews](../references/agentic-orchestration.md). See the [routing examples](../assets/routing/) and [cross-CLI recipe](cross-cli-recipe.md).
+- Browse [host examples](../examples/), [tool contracts](../references/tool-contracts.md), [prompt cards](../assets/prompts/) and [helper commands](guide.md#optional-helper-commands).
+- Set up [project memory](memory.md) or the [local control plane](control-plane.md). Read the [memory contract](../references/memory.md) before storing lessons.
 
-| Topic | File |
-|---|---|
-| The step-by-step operating model | [`references/lifecycle.md`](../references/lifecycle.md) |
-| Orchestrator/worker topology and model routing | [`references/agentic-orchestration.md`](../references/agentic-orchestration.md) |
-| Reviewer checklists (validator, security) | [`references/reviewer-checklists.md`](../references/reviewer-checklists.md) |
-| Tool contracts for hosts | [`references/tool-contracts.md`](../references/tool-contracts.md) |
-| Memory contract | [`references/memory.md`](../references/memory.md) |
+## Verify and contribute
 
-## Contributing and releasing
-
-| Topic | File |
-|---|---|
-| How to contribute | [`../CONTRIBUTING.md`](../CONTRIBUTING.md) |
-| Security policy | [`../SECURITY.md`](../SECURITY.md) |
-| Roadmap | [`../ROADMAP.md`](../ROADMAP.md) |
-| Changelog | [`../CHANGELOG.md`](../CHANGELOG.md) |
-
-## Images used across the docs
-
-All images live under `docs/images/`. The v5.0.0 visual identity ships four dark-theme
-art assets in [`images/art/`](images/art/) (illustrated, checked in as-is) alongside the
-regenerable diagrams whose sources are in [`images/src/`](images/src/README.md).
-
-- `art/hero-art.png` — README hero (PLAN → EXECUTE → REVIEW ring).
-- `art/orchestrator-layer.png`, `art/loop-phases.png`, `art/gates.png` — v5 section art (orchestrator topology, loop phases, enforcement gates).
-- `terminal-demo.gif` — quickstart demo.
-- `anatomy-of-a-change.png` — seven-card walkthrough traced on `examples/walkthrough/agent-record.json`.
-- `evidence-dashboard.png` — offline gate-case dashboard + honest per-agent lift, with the Codex webapp regression published in red (rendered with the 171 gate cases as of v5.1.0; regenerate for the current counts).
-- `gate-gaming.png` — three-panel comic of the 2026-07-07 gate-gaming incident and its harness fix.
+- [Run the checks](guide.md#proof-you-can-run) · [Evaluation suites](../evals/) · [Benchmarks](../bench/) · [Outcome verification](comparison-verification.md) · [Study status](../bench/comparison/)
+- [Contributing](../CONTRIBUTING.md) · [Security](../SECURITY.md) · [Roadmap](../ROADMAP.md) · [Changelog](../CHANGELOG.md) · [Release checklist](guide.md#release--pinning)
+- [Brand kit](brand/) · [Sharing the project](launch-kit.md) · [Diagram sources](images/src/) · [Historical audit](critical-review-2026-07-09.md) · [Improvement plan](improvement-plan-v6.0.1-2026-07-20.md)

@@ -1,28 +1,11 @@
 # Quickstart
 
-For the opt-in comparison run `python3 examples/comparison/demo.py --later`
-from this checkout with Git and Python 3.10+ on Linux or macOS. See
-[the user journey](outcomes.md) for keeping the builds, using a trusted
-reference on a human PR and reviewing the receiver evidence.
+[Try a prompt](#a-no-install--drop-in-prompt) · [Install in your project](#b-install-in-your-project) · [Install from source](#c-install-from-source)
 
-Three ways to try the Coding Quality Loop, ordered by commitment. Pick the lightest one
-that fits your task.
-
-## Verify it works (10 seconds)
-
-Before anything else, run the shipped walkthrough record through the gates. It exits 0:
-
-```bash
-python3 scripts/quality_loop.py verify-gates examples/walkthrough/agent-record.json
-# verification gates look sufficient for recorded risk tier   (exit 0)
-```
-
-This checks the recorded evidence shape only. To observe the actual totals,
-run the [native invoice example](../examples/comparison/README.md).
-
-<div align="center">
-<img src="images/terminal-demo.gif" alt="Animated terminal capture — the quality loop detects the host, copies the skill, wires hooks, and runs verify to a green Overall: PASS." width="820">
-</div>
+Want to see a failure first? From a clone of this repo on Linux or macOS,
+run `python3 examples/comparison/demo.py --later` with Git and Python 3.10+.
+The [Undo walkthrough](outcomes.md) explains each result and how to keep
+the temporary projects. For a smaller example, [try the invoice bug](../examples/comparison/).
 
 ## A. No install — drop-in prompt
 
@@ -46,149 +29,86 @@ Ship the smallest correct change with verifiable evidence, not the biggest possi
 
 Then prompt: *"Use the Coding Quality Loop to fix the invoice rounding bug and open a PR."*
 
-This works in **every** agent host that accepts a system prompt. No files to copy, no
-scripts to run, nothing to install.
+A prompt gives your agent the instructions. Install the project files below
+to run the checks and connect your host's hooks.
 
-## B. One-command install — `npx`
+## B. Install in your project
 
-One command. Auto-detects your host (Claude Code, Codex, or Droid), copies the skill,
-wires the hooks, and writes an install manifest so later `check` and `remove` are exact.
+Use Node.js 18+, Python 3.10+ and Git. Start in a clean project so you can
+review the install as a separate change. Preview the files first if you like.
 
-```bash
+```sh
+npx coding-quality-loop init --dry-run
+```
+
+Run the installer, select your host and decide whether to add a Git pre-commit
+check. Verify the files against the install manifest.
+
+```sh
 npx coding-quality-loop init
+npx coding-quality-loop check
 ```
 
-Shipped on [npm](https://www.npmjs.com/package/coding-quality-loop) with signed
-provenance. Requires Node 18+ and Python 3; zero runtime dependencies. Interactive by
-default:
+- **Claude Code** gets the skill, reviewer agents and project hooks.
+- **Codex** gets an `AGENTS.md` section and project hooks. Review hook trust in `/hooks`.
+- **Droid** gets role instructions. The default pairing for implementation and review
+  uses Claude Code and Codex. [Cursor](../examples/cursor/) and [Pi](../examples/pi/)
+  have instructions only.
 
-```bash
-npx coding-quality-loop init --dry-run --yes   # preview only
-npx coding-quality-loop init --host codex      # skip host detection
-npx coding-quality-loop add git                # add the pre-commit backstop later
-npx coding-quality-loop check                  # verify a prior install against its manifest
-npx coding-quality-loop remove                 # uninstall from the manifest; restores your .bak backups
+Review the changes and commit the install separately. Follow the printed
+setup steps to choose models available to you. For Claude Code or Codex,
+copy the example only if you don't already have a project config.
+
+```sh
+cp -n assets/quality-loop.config.example.json quality-loop.config.json
 ```
 
-The installer is a thin UX wrapper around
-[`scripts/install.py`](../scripts/install.py), so the npx and manual paths land the
-exact same files. The npm tarball does **not** ship `evals/` or the control-plane
-module — those live in the repo checkout (control is an opt-in add-on:
-`python3 scripts/install.py --with-control-plane`).
+Set `model_routing.host` in the config to `claude-code` or `codex`.
+Run the matching command. Claude Code updates project agent files.
+Codex prints settings for you to review and apply.
 
-After install, commit the install, then three commands that each exit 0 on a fresh setup:
-
-```bash
-git add -A && git commit -m "chore: install coding-quality-loop"    # 0. commit the install so the diff gates see a clean base
-cp assets/quality-loop.config.example.json quality-loop.config.json  # 1. create the root config
-python3 scripts/quality_loop.py setup-models --host claude-code      # 2. apply per-role model routing
-claude "Use coding-quality-loop to fix a small bug"                  # 3. try it
-```
-
-## C. Manual copy — per host
-
-Copy the whole repo as a skill folder. Every host that speaks the [Agent Skills spec](https://agentskills.io/specification)
-will discover it, keep the frontmatter always-loaded, and lazy-load the rest.
-
-<details open>
-<summary><strong>Claude Code</strong></summary>
-
-```bash
-# project scope
-cp -r . .claude/skills/coding-quality-loop
-# or user scope
-cp -r . ~/.claude/skills/coding-quality-loop
-```
-
-```bash
-claude "Use the coding-quality-loop skill to fix the failing test and open a PR."
-```
-</details>
-
-<details>
-<summary><strong>Codex</strong></summary>
-
-```bash
-cp examples/codex/AGENTS.md ./AGENTS.md
-```
-
-```bash
-codex "Follow the Coding Quality Loop in AGENTS.md to fix the bug."
-```
-</details>
-
-<details>
-<summary><strong>Droid (Factory)</strong></summary>
-
-```bash
-cp examples/droid/.factory/droids/*.md .factory/droids/
-```
-
-```bash
-droid exec "Follow the Coding Quality Loop in SKILL.md to fix the bug and summarize verification evidence."
-```
-</details>
-
-<details>
-<summary><strong>Cursor — advisory rules only, no runtime</strong></summary>
-
-```bash
-cp -r examples/cursor/.cursor ./.cursor
-```
-
-In chat:
-
-```text
-@coding-quality-loop fix the retry bug with verification evidence
-```
-
-Cursor loads the loop's instructions but none of the hook runtime; gates run only if
-you invoke `scripts/quality_loop.py` yourself.
-</details>
-
-<details>
-<summary><strong>Pi — advisory rules only, no runtime</strong></summary>
-
-```bash
-cp -r . ~/.agents/skills/coding-quality-loop
-```
-
-```text
-/skill:coding-quality-loop implement the change with a contract and independent review
-```
-
-Pi loads the skill text; the hook runtime is not wired by the npm installer.
-</details>
-
-## Full host wiring (optional)
-
-Once you like the loop, install every host integration a repo needs in one command:
-
-```bash
-python3 scripts/install.py --host all
-```
-
-This copies the stdlib runtime, Claude/Codex host hooks, `.claude/settings.json`,
-reviewer subagents, pre-commit config, git hooks, and an example GitHub Actions workflow,
-with backups and a manifest. Add `--with-control-plane` for the opt-in observability
-add-on; `--uninstall` reverses an install from its manifest.
-
-Then wire model routing to the models your team actually uses:
-
-```bash
-# edit quality-loop.config.json → model_routing block
-python3 scripts/quality_loop.py setup-models --host claude-code --dry-run
+```sh
 python3 scripts/quality_loop.py setup-models --host claude-code
+# or
+python3 scripts/quality_loop.py setup-models --host codex
 ```
 
-`setup-models` rewrites `.claude/agents/*.md` and `.factory/droids/*.md` frontmatter,
-prints Codex `config.toml` snippets, and prints Pi `/model` commands per role.
+Start a fresh session and give the agent a [small task](#30-second-demo).
+To remove the install, run `npx coding-quality-loop remove` and review the changes.
+See the [installer commands](../packages/npm/), [all host options](guide.md#install--use-matrix)
+and [release pinning](guide.md#release--pinning) for team use.
+
+## C. Install from source
+
+From a reviewed checkout of Coding Quality Loop, point the Python installer
+at your project. Use its absolute path in place of `/path/to/project`.
+
+```sh
+python3 scripts/install.py --host codex --target /path/to/project --dry-run
+python3 scripts/install.py --host codex --target /path/to/project
+```
+
+Choose `--host claude-code` for Claude Code or `--host all` to include every runtime
+integration. The [control plane](control-plane.md) needs a source checkout and
+`--with-control-plane`. The npm package excludes it and the evaluation suites.
+
+## Check a sample record
+
+From the CQL checkout, run the recorded [invoice walkthrough](../examples/walkthrough/)
+through the checks.
+
+```sh
+python3 scripts/quality_loop.py verify-gates examples/walkthrough/agent-record.json
+```
+
+Expect exit code 0 for the record. To see the actual totals change,
+[run the invoice tests](../examples/comparison/).
 
 ## 30-second demo
 
 ```text
 user: Fix invoice totals that round each line item instead of once at the total.
-agent: Contract: round once at the total, preserve per-line display, no new deps, medium risk.
+agent: Contract: round once at the total, preserve per-line display, no new deps, high risk.
 agent: Context map: src/billing/invoice.py, tests/test_invoice.py, caller api/invoice.py.
 agent: Minimality: one localized change to the summation; no money library.
 agent: Diff: invoice.py + regression test.
@@ -219,4 +139,4 @@ refuses to let a task self-downgrade around auth, payments, migrations, crypto, 
 - Read [`SKILL.md`](../SKILL.md) for the full skill body.
 - Read [`docs/comparison.md`](comparison.md) if you want to compare to superpowers,
   addyosmani/agent-skills, or ponytail before adopting.
-- Run [Proof you can run](../README.md#proof-you-can-run) on a clean checkout.
+- Run [Proof you can run](guide.md#proof-you-can-run) on a clean checkout.

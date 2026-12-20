@@ -85,7 +85,7 @@ the rehearsal requires the pinned CLI's successful exchange message. An
 already published version is expected to fail npm's duplicate check after
 authentication. The rehearsal neither uploads a version nor signs provenance.
 
-Follow the [release checklist](README.md) for an approved release. Publishing
+Follow the [release checklist](docs/guide.md#release--pinning) for an approved release. Publishing
 a GitHub release at the matching `vX.Y.Z` tag triggers the real upload. For
 recovery, first check the registry and rerun the failed job only if the
 version is absent. If the artifact has expired, rerun all jobs on the same

@@ -1,0 +1,85 @@
+WEBVTT
+
+00:00:00.440 --> 00:00:03.660
+You ask your agent
+for ten seconds to undo a message.
+
+00:00:03.990 --> 00:00:05.330
+Every test passes.
+
+00:00:05.380 --> 00:00:07.200
+Their phone still shows the preview.
+
+00:00:07.720 --> 00:00:11.740
+Agents now open pull requests
+faster than people can review them.
+
+00:00:12.000 --> 00:00:14.740
+So the question becomes:
+did it do what we agreed?
+
+00:00:15.430 --> 00:00:19.310
+Coding Quality Loop is
+an open-source skill for coding agents.
+
+00:00:19.840 --> 00:00:23.440
+First, you and your agent agree:
+Undo stops chat and push.
+
+00:00:23.830 --> 00:00:25.530
+It builds the smallest change.
+
+00:00:25.700 --> 00:00:27.860
+Tests record what reached the receiver.
+
+00:00:28.290 --> 00:00:29.620
+Six tests pass.
+
+00:00:29.640 --> 00:00:31.450
+None checks push after Undo.
+
+00:00:31.560 --> 00:00:33.020
+Unknown, not a pass.
+
+00:00:33.590 --> 00:00:35.190
+Your agent adds that check.
+
+00:00:35.250 --> 00:00:36.610
+A preview still lands.
+
+00:00:36.630 --> 00:00:37.590
+Contradicted.
+
+00:00:38.090 --> 00:00:39.340
+One line fixes it.
+
+00:00:39.370 --> 00:00:40.610
+No preview arrives.
+
+00:00:40.630 --> 00:00:41.440
+Supported.
+
+00:00:41.870 --> 00:00:43.430
+Countdown or pending list?
+
+00:00:43.450 --> 00:00:44.310
+That's taste.
+
+00:00:44.330 --> 00:00:45.240
+You decide.
+
+00:00:45.670 --> 00:00:47.320
+A typo just gets fixed.
+
+00:00:47.510 --> 00:00:50.210
+Payments get a plan
+and an independent review.
+
+00:00:50.840 --> 00:00:51.700
+Agree first.
+
+00:00:51.720 --> 00:00:52.290
+Build small.
+
+00:00:52.310 --> 00:00:53.090
+Prove it.
