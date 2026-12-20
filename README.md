@@ -58,7 +58,7 @@ python3 examples/comparison/demo.py
 
 The output is long. Each version gets a label line, such as `missed = bf36d1e40`.
 Its result is on a later line that ends in the verdict, such as `f3fe52e3f → bf36d1e40 · unknown`.
-Read those lines for `missed`, `leak` and `fixed` first. The hashes change on every run.
+Read those lines for `missed`, `leak` and `fixed` first.
 After that, the demo runs a second example with four more versions.
 
 **Compare `missed` and `leak`.** They run identical application code. Only the tests change.
