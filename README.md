@@ -11,8 +11,8 @@
 
 **Coding Quality Loop** is an open-source skill for developers using **Claude Code** or **Codex**.
 
-Before coding, you and your agent agree on what should change and what must keep working.
-Before you merge, local checks help you see which examples the tests cover and where evidence is missing.
+Agree on what should change and what must keep working. Your agent makes the smallest
+safe change and shows you what it checked, what failed and what’s still unknown.
 
 [Try a prompt](#try-it-on-one-task) · [Install](#quickstart) · [Watch 58s](#six-tests-pass-the-message-still-gets-through) · [Run the demo](#run-the-demo) · [Examples](examples/) · [Docs](docs/)
 
@@ -60,14 +60,15 @@ python3 examples/comparison/demo.py
 The optional [`compare` report](docs/outcomes.md) gives each agreed behavior its own verdict.
 **Unknown is not a pass.**
 
-| Verdict | What happened after Undo at 9,999 ms |
+| Verdict | After Undo at 9,999 ms |
 | --- | --- |
-| □ **Unknown** | In `missed`, six tests pass. None checks for a notification after Undo. |
-| ⊠ **Contradicted** | `leak` adds that check and catches the preview at 10,000 ms. |
-| ■ **Supported** | In `fixed`, no preview arrives through 13,000 ms. Ordinary messages still arrive once. |
-| ◇ **Decision needed** | Can people find Undo when they return to the conversation? The server tests can’t tell us. |
+| □ **Unknown** | Six tests pass in `missed`. None checks for a push notification after Undo. |
+| ⊠ **Contradicted** | In `leak`, the new check catches a preview at 10,000 ms. |
+| ■ **Supported** | In `fixed`, no preview arrives through 13,000 ms. Ordinary messages arrive once. |
+| ◇ **Decision needed** | Can people find Undo when they return to the conversation? |
 
-The notification fix is supported. The overall verdict on `fixed` is still **decision needed**.
+The server tests can’t answer the last question. Even in `fixed`, the overall verdict
+is **decision needed**.
 
 <details>
 <summary><strong>See all seven promises across the three versions</strong></summary>
@@ -86,14 +87,16 @@ The notification fix is supported. The overall verdict on `fixed` is still **dec
 Paste this after a bug report in your next agent session. No installation needed.
 
 ```text
-Walk me through one failing example
-and one thing that must keep working.
+Before you edit, show me
+a case that fails today.
+What must keep working?
 How will we check both?
 
-Ask me about any open product decisions.
-Then make the smallest safe fix.
-Show the check failing before the fix
-and passing after. What’s still unknown?
+Ask about any trade-offs.
+Make the smallest safe fix.
+Show the same test failing
+before and passing after.
+What’s still unknown?
 ```
 
 <details>
@@ -119,14 +122,15 @@ The fix moves the existing rounding function outside the sum.
 Give the reviewer the original request and the proposed change.
 
 ```text
-Before you read the diff, name one way
-this could pass its tests and still
-fail the user.
+Read the request first.
+How could this pass every
+test and fail the user?
 
-Now review the diff. Which check would
-catch that failure? Run it if you can.
-Tell me what you found, what you could
-not check and what I still need to decide.
+Now review the diff.
+What would catch that bug?
+Run the check if you can.
+What did you find?
+What remains uncertain?
 Leave the code unchanged.
 ```
 
@@ -141,17 +145,14 @@ verification fails.
 
 ## Quickstart
 
-In a clean Git project with Node.js 18+ and Python 3.10+, preview what will change.
-
-```sh
-npx coding-quality-loop init --dry-run
-```
-
-Install the skill, choose your coding agent and decide whether to add a Git pre-commit check.
+Start in a clean Git project with Node.js 18+ and Python 3.10+.
+[Preview the files](docs/quickstart.md#b-install-in-your-project) or run the installer.
 
 ```sh
 npx coding-quality-loop init
 ```
+
+Choose your coding agent and whether to add a Git pre-commit check.
 
 - **Claude Code** gets the skill, reviewer agents and project hooks.
 - **Codex** gets instructions in `AGENTS.md` and project hooks. Review hook trust in `/hooks`.
