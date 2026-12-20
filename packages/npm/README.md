@@ -29,7 +29,7 @@ compare a committed change to its trusted base. This executes project code.
 Use reviewed code, synthetic inputs and no credentials.
 
 ```sh
-npx coding-quality-loop@7.0.0 compare --base origin/main --output review.json
+npx coding-quality-loop@7.0.0 compare --base origin/main --output ../review.json
 npx coding-quality-loop@7.0.0 dashboard
 ```
 

@@ -270,7 +270,7 @@
         },
         "prices": {
           "type": "object",
-          "description": "User-supplied model prices (USD per million tokens), matched by substring against indexed model ids. This repo ships no vendor price data.",
+          "description": "User-supplied model prices (USD per million tokens), keyed by exact indexed model ID. This repo ships no vendor price data.",
           "additionalProperties": {
             "type": "object",
             "properties": {

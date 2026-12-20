@@ -49,6 +49,11 @@ and environment. Use `--output new.json` for a new evidence file alongside
 the human view. Keep evidence outside the checkout. It is disposable.
 `--summary` prints the same result as a GitHub job summary.
 
+To inspect the saved evidence, run `npx coding-quality-loop@7.0.0 dashboard`
+in the disposable project. Open the printed address, choose **Outcomes** and
+select the JSON file. Opening the report runs no project code. Starting the
+[dashboard](control-plane.md) indexes local session metadata.
+
 ## Why start with a decision?
 
 "Give me ten seconds to undo a message." A hidden sender bubble might look

@@ -95,8 +95,9 @@ python3 scripts/install.py --host codex --target /path/to/project
 ```
 
 Choose `--host claude-code` for Claude Code or `--host all` to include every runtime
-integration. The [control plane](control-plane.md) needs a source checkout and
-`--with-control-plane`. The npm package excludes it and the evaluation suites.
+integration. Run the [dashboard](control-plane.md) on demand with
+`npx coding-quality-loop@7.0.0 dashboard`. To install automatic session hooks,
+use `--with-control-plane` from a source checkout and enable them in the config.
 
 ## Remove the installation
 

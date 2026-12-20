@@ -164,6 +164,10 @@ Ask your agent to use Coding Quality Loop on a bug in your project.
 
 [All supported tools](docs/guide.md#install--use-matrix) · [Install from source](docs/quickstart.md#c-install-from-source) · [npm](https://www.npmjs.com/package/coding-quality-loop) · [Uninstall](docs/quickstart.md#remove-the-installation)
 
+Run `npx coding-quality-loop dashboard` to inspect local sessions and review
+a saved comparison under **Outcomes**. The [dashboard](docs/control-plane.md)
+indexes project activity on this machine. Stop it with Ctrl+C.
+
 ## Before you adopt it
 
 A typo gets a quick check. A local bug gets a targeted test. A one-line change to

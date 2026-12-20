@@ -52,21 +52,15 @@ one line per worker hand-off to `.quality-loop/delegations.jsonl` — an append-
 written at the moment of delegation (not reconstructed afterward). One object per line:
 
 ```json
-{"ts": "2026-07-13T10:00:00Z", "task_id": "T-42", "role": "reviewer",
- "host": "codex", "model": "gpt-5", "brief_summary": "review the slice diff",
+{"ts": "2026-12-20T10:00:00Z", "task_id": "T-42", "role": "reviewer",
+ "host": "codex", "model": "gpt-6.2-sol", "brief_summary": "review the slice diff",
  "expected_agent_name": "reviewer", "session_id": "<worker session id, when known>"}
 ```
 
-`expected_agent_name` is the name the worker's session will report (the profile/agent handle
-the host runs under); the control plane uses it to join the delegation to the session it ran
-in and attribute exact token spend. A row MAY also carry an optional `session_id` — the
-worker's session id, recorded at the moment of hand-off when the spawning harness knows it;
-when present the control plane joins directly by that id and skips the fuzzy time-window
-match entirely. This is the only record of *who was asked to do what,
-when, and on which model* — the transcripts show what a session did, but only the orchestrator
-knows it was a deliberate hand-off. The ledger is metadata only (never the brief's full text),
-lives under `.quality-loop/` so it is excluded from the review attestation hash, and a
-half-flushed line is skipped by the indexer rather than being fatal.
+Record the full `session_id` when available. It is the only link to a worker’s
+usage. The expected name describes who was asked, and a missing or unknown ID
+leaves that hand-off unlinked. Keep only a short description in the ledger.
+It lives outside the review attestation. The index skips incomplete lines.
 
 ### Persistent workers (fix rounds); fresh reviewers (always)
 

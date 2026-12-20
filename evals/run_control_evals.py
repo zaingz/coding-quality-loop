@@ -399,6 +399,60 @@ def case_memory_and_progress(tmp: Path) -> tuple[bool, str]:
     return ok, f"lessons={len(lessons)}; progress_body_has_next={'ship it' in (progress[0]['detail']['body'] if progress else '')}"
 
 
+def case_codex_usage(tmp: Path) -> tuple[bool, str]:
+    """Replayed counts, chunk boundaries and disjoint price categories."""
+    repo = make_repo(tmp)
+    claude_dir(tmp, repo)
+    day = Path(os.environ["CODEX_SESSIONS_DIR"]) / "2026/01/05"
+    day.mkdir(parents=True)
+    sid = "01ac0000-1234-1234-abcd-000000000001"
+    path = day / f"rollout-2026-01-05T11-00-00-{sid}.jsonl"
+    ts = "2026-01-05T11:00:00Z"
+    def append(kind, payload, at=ts):
+        with path.open("a", encoding="utf-8") as f:
+            f.write(json.dumps({"type": kind, "timestamp": at, "payload": payload}) + "\n")
+    append("session_meta", {"id": sid, "timestamp": ts, "cwd": str(repo),
+                            "agent_role": "quality-loop-reviewer", "parent_thread_id": "parent"})
+    append("turn_context", {"model": "gpt-6.2-sol"})
+    ctl.index_all(repo)
+    last = {"input_tokens": 12000, "cached_input_tokens": 4000,
+            "cache_write_input_tokens": 7000, "output_tokens": 200, "total_tokens": 12200}
+    usage = {"type": "token_count", "info": {"last_token_usage": last, "total_token_usage": last}}
+    append("event_msg", usage)
+    ctl.index_all(repo)
+    append("event_msg", usage, "2026-01-05T11:01:00Z")
+    ctl.index_all(repo)
+    conn = ctl.open_db(repo)
+    rates = {"input_per_mtok": 10, "output_per_mtok": 20, "cache_read_per_mtok": 1}
+    partial = ctl.overview(conn, {"gpt-6.2-sol": rates})["totals"]
+    rates["cache_creation_per_mtok"] = 15
+    exact = ctl.overview(conn, {"gpt-6.2-sol": rates})["totals"]
+    # A v8 index already consumed the file but counted the entire input again.
+    conn.execute("INSERT INTO events(session_id, host, ts, name) VALUES(?,?,?,?)",
+                 (sid, "codex", ts, "SessionStart"))
+    conn.executescript("""
+        ALTER TABLE file_state RENAME TO current_state;
+        CREATE TABLE file_state(path TEXT PRIMARY KEY, offset INTEGER, mtime REAL, head_hash TEXT);
+        INSERT INTO file_state SELECT path, offset, mtime, head_hash FROM current_state;
+        DROP TABLE current_state;
+        UPDATE model_calls SET input_tokens=12000, cache_creation_tokens=0;
+        PRAGMA user_version=8;
+    """)
+    conn.close()
+    ctl.index_all(repo)
+    conn = ctl.open_db(repo)
+    migrated = ctl.overview(conn, {"gpt-6.2-sol": rates})["totals"]
+    events = conn.execute("SELECT COUNT(*) FROM events WHERE session_id=?", (sid,)).fetchone()[0]
+    usage_by_agent = ctl.spend(conn, "agent", {"gpt-6.2-sol": rates})
+    conn.close()
+    ok = (usage_by_agent[0]["key"] == "quality-loop-reviewer"
+          and exact["model_calls"] == 1 and exact["input_tokens"] == 1000
+          and exact["cache_read_tokens"] == 4000 and exact["cache_creation_tokens"] == 7000
+          and exact["output_tokens"] == 200 and exact["cost_usd"] == 0.123
+          and partial["cost_usd"] is None)
+    return ok and migrated == exact and events == 1, f"usage={exact}, migrated={migrated}, events={events}"
+
+
 def case_spend_math_and_prices(tmp: Path) -> tuple[bool, str]:
     repo = make_repo(tmp)
     proj = claude_dir(tmp, repo)
@@ -409,18 +463,25 @@ def case_spend_math_and_prices(tmp: Path) -> tuple[bool, str]:
     ])
     ctl.index_all(repo)
     conn = ctl.open_db(repo)
-    prices = {"alpha": {"input_per_mtok": 3.0, "output_per_mtok": 15.0}}
+    prices = {"alpha-1": {"input_per_mtok": 3.0, "output_per_mtok": 15.0}}
     by_model = {r["key"]: r for r in ctl.spend(conn, "model", prices)}
     by_day = {r["key"]: r for r in ctl.spend(conn, "day", prices)}
-    conn.close()
     alpha = by_model["alpha-1"]
-    # 2M input @ $3/M + 1M output @ $15/M = 6 + 15 = 21
-    # Mixed-model day: only alpha's share is priced (1M in + 0.5M out = 10.5);
-    # unpriced beta tokens must not inherit alpha's rate.
+    # A partial sum is not a price. Missing and zero rates differ.
+    total = ctl.overview(conn, prices)["totals"]["cost_usd"]
+    session = ctl.list_sessions(conn, prices=prices)[0]
+    by_role = ctl.loop_metrics(conn, repo, prices)["spend_by_role"]
+    free = {**prices, "beta-2": {"input_per_mtok": 0, "output_per_mtok": 0}}
+    complete = ctl.overview(conn, free)["totals"]["cost_usd"]
+    partial_id = ctl.overview(conn, {"alpha": prices["alpha-1"]})["by_model"]
+    conn.close()
     ok = (alpha["cost_usd"] == 21.0 and by_model["beta-2"]["cost_usd"] is None
           and by_day["2026-01-01"]["output_tokens"] == 500_000
+          and by_day["2026-01-01"]["cost_usd"] == 10.5
           and by_day["2026-01-02"]["output_tokens"] == 500_010
-          and by_day["2026-01-02"]["cost_usd"] == 10.5)
+          and by_day["2026-01-02"]["cost_usd"] is None and total is None
+          and session["cost_usd"] is None and complete == 21.0
+          and all(r["cost_usd"] is None for r in by_role + partial_id))
     day_out = {k: (v["output_tokens"], v["cost_usd"]) for k, v in by_day.items()}
     return ok, f"alpha_cost={alpha['cost_usd']}; beta_cost={by_model['beta-2']['cost_usd']}; days={day_out}"
 
@@ -541,9 +602,9 @@ def case_dashboard_self_contained(tmp: Path) -> tuple[bool, str]:
 # ---------------------------------------------------------------------------
 
 def _deleg_line(task_id: str, role: str, expected: str, ts: str,
-                host: str = "droid", model: str = "cheap", brief: str = "do the thing") -> str:
+                host: str = "droid", model: str = "cheap", brief: str = "do the thing", session_id: str | None = None) -> str:
     return json.dumps({"ts": ts, "task_id": task_id, "role": role, "host": host,
-                       "model": model, "brief_summary": brief, "expected_agent_name": expected})
+                       "model": model, "brief_summary": brief, "expected_agent_name": expected, "session_id": session_id})
 
 
 def case_findings_first_class(tmp: Path) -> tuple[bool, str]:
@@ -628,8 +689,7 @@ def case_delegations_ledger(tmp: Path) -> tuple[bool, str]:
 
 
 def case_delegation_session_join(tmp: Path) -> tuple[bool, str]:
-    """AC3: a delegation joins to the session it ran in (agent_name match inside
-    the time window) with exact token sums; a non-matching one is `unmatched`."""
+    """AC3: a delegation joins to the session it ran in by ID with exact token sums; a non-matching one is `unmatched`."""
     repo = make_repo(tmp)
     proj = claude_dir(tmp, repo)
     # The reviewer sub-agent's session, started 5 min after the delegation line.
@@ -642,16 +702,19 @@ def case_delegation_session_join(tmp: Path) -> tuple[bool, str]:
     qdir = repo / ".quality-loop"
     qdir.mkdir()
     (qdir / "delegations.jsonl").write_text(
-        _deleg_line("t-9", "reviewer", "rev-agent", "2026-01-01T10:00:00Z") + "\n"
+        _deleg_line("t-9", "reviewer", "rev-agent", "2026-01-01T10:00:00Z", session_id="revsess") + "\n"
+        + _deleg_line("t-9", "validator", "rev-agent", "2026-01-01T10:05:00Z") + "\n"
         + _deleg_line("t-9", "implementer", "nobody-agent", "2026-01-01T10:00:00Z") + "\n",
         encoding="utf-8")
     ctl.index_all(repo)
     conn = ctl.open_db(repo)
     joined = ctl.delegations_with_sessions(conn)
     conn.close()
-    matched = next((d for d in joined if d["expected_agent_name"] == "rev-agent"), None)
+    matched = next((d for d in joined if d["session_id"] == "revsess"), None)
     unmatched = next((d for d in joined if d["expected_agent_name"] == "nobody-agent"), None)
-    ok = (matched and not matched["unmatched"] and matched["session"]["id"] == "revsess"
+    unknown = next(d for d in joined if d["role"] == "validator")
+    ok = (unknown["unjoinable"] and unknown["session"] is None
+          and matched and not matched["unmatched"] and matched["session"]["id"] == "revsess"
           and matched["session"]["tokens"]["input_tokens"] == 400
           and matched["session"]["tokens"]["output_tokens"] == 250
           and unmatched and unmatched["unmatched"] and unmatched["session"] is None)
@@ -747,7 +810,7 @@ def case_control_report_cli(tmp: Path) -> tuple[bool, str]:
     rec["review_findings"] = [{"severity": "high", "text": "off-by-one in slice bound"}]
     (qdir / "agent-record.json").write_text(json.dumps(rec), encoding="utf-8")
     (qdir / "delegations.jsonl").write_text(
-        _deleg_line("ctl-eval", "reviewer", "rev-agent", "2026-01-01T10:00:00Z") + "\n",
+        _deleg_line("ctl-eval", "reviewer", "rev-agent", "2026-01-01T10:00:00Z", session_id="revsess") + "\n",
         encoding="utf-8")
     ctl.index_all(repo)
     md_code, md_out, _ = run_stdin([sys.executable, str(QL), "control-report",
@@ -1104,7 +1167,7 @@ def case_metrics_spend_per_accepted_record(tmp: Path) -> tuple[bool, str]:
     conn = ctl.open_db(repo)
     m = ctl.loop_metrics(conn, repo)
     priced = ctl.loop_metrics(conn, repo, prices={
-        "test-model": {"input_per_mtok": 10.0, "output_per_mtok": 50.0,
+        "test-model-1": {"input_per_mtok": 10.0, "output_per_mtok": 50.0,
                        "cache_read_per_mtok": 1.0, "cache_creation_per_mtok": 12.5}})
     # Reverse-direction twin: overwrite the live record with an approval while
     # the archive for task-rej stays rejecting — still excluded.
@@ -1131,7 +1194,7 @@ def case_metrics_spend_per_accepted_record(tmp: Path) -> tuple[bool, str]:
                 f"after_reverse_twin={tasks2}")
 
 
-def case_delegation_unjoinable_ts(tmp: Path) -> tuple[bool, str]:
+def case_delegation_missing_id(tmp: Path) -> tuple[bool, str]:
     """v6 join fix (a): a legacy row whose ts is unparseable is flagged
     `unjoinable` — never a distance-0 best match that steals the session from
     an honest row — and /api/delegations surfaces the count."""
@@ -1146,7 +1209,7 @@ def case_delegation_unjoinable_ts(tmp: Path) -> tuple[bool, str]:
     # dist 0.0 and stole rsess from the honest second row.
     (qdir / "delegations.jsonl").write_text(
         _deleg_line("t-u", "reviewer", "rev-agent", "not-a-timestamp") + "\n"
-        + _deleg_line("t-u", "validator", "rev-agent", "2026-01-05T10:00:00Z") + "\n",
+        + _deleg_line("t-u", "validator", "rev-agent", "2026-01-05T10:00:00Z", session_id="rsess") + "\n",
         encoding="utf-8")
     ctl.index_all(repo)
     conn = ctl.open_db(repo)
@@ -1168,9 +1231,7 @@ def case_delegation_unjoinable_ts(tmp: Path) -> tuple[bool, str]:
 
 
 def case_delegation_one_to_one(tmp: Path) -> tuple[bool, str]:
-    """v6 join fix (b): the fallback join is one-to-one — a session matched by
-    a nearer delegation is not double-counted (the next-nearest goes
-    unmatched); once a second session exists, each delegation gets its own."""
+    """A second session can arrive later. Neither similar name nor time is an ID."""
     repo = make_repo(tmp)
     proj = claude_dir(tmp, repo)
     write_transcript(proj, "w1", [
@@ -1179,8 +1240,8 @@ def case_delegation_one_to_one(tmp: Path) -> tuple[bool, str]:
     qdir = repo / ".quality-loop"
     qdir.mkdir()
     (qdir / "delegations.jsonl").write_text(
-        _deleg_line("t-1", "implementer", "worker", "2026-01-05T10:00:00Z") + "\n"  # 600s from w1
-        + _deleg_line("t-2", "implementer", "worker", "2026-01-05T10:09:00Z") + "\n",  # 60s: wins w1
+        _deleg_line("t-1", "implementer", "worker", "2026-01-05T10:00:00Z", session_id="w2") + "\n"
+        + _deleg_line("t-2", "implementer", "worker", "2026-01-05T10:09:00Z", session_id="w1") + "\n",
         encoding="utf-8")
     ctl.index_all(repo)
     conn = ctl.open_db(repo)
@@ -1343,11 +1404,18 @@ def case_schema_bump_backs_up_events(tmp: Path) -> tuple[bool, str]:
     conn.execute("PRAGMA user_version=3")  # simulate a cache from schema v3
     conn.commit()
     conn.close()
+    backup = ctl.control_dir(repo) / "events-backup-schema3.jsonl"
+    backup.mkdir()  # the export cannot overwrite a directory
+    try:
+        ctl.open_db(repo)
+    except OSError:
+        backup.rmdir()
+    else:
+        return False, "rebuilt despite a failed event backup"
     conn = ctl.open_db(repo)  # mismatch -> backup, then rebuild
     n_events = conn.execute("SELECT COUNT(*) FROM events").fetchone()[0]
     version = conn.execute("PRAGMA user_version").fetchone()[0]
     conn.close()
-    backup = ctl.control_dir(repo) / "events-backup-schema3.jsonl"
     rows = ([json.loads(line) for line in backup.read_text(encoding="utf-8").splitlines()]
             if backup.is_file() else [])
     ok = (backup.is_file() and len(rows) == 1 and rows[0]["name"] == "SessionStart"
@@ -1745,6 +1813,7 @@ CASES = [
     ("summary line overrides first-prompt session title", case_summary_title_overrides),
     ("records ingest as record/review/decision/plan/escalation/models_used artifacts", case_record_artifacts),
     ("memory lessons and progress ingest as artifacts", case_memory_and_progress),
+    ("Codex counts cache reads, writes and repeated totals once across index batches", case_codex_usage),
     ("spend aggregates exactly; user prices yield USD, absent prices yield None", case_spend_math_and_prices),
     ("all API endpoints return valid JSON with correct codes", case_api_endpoints),
     ("server binds 127.0.0.1 only and rejects non-GET with 405", case_server_read_only_and_local),
@@ -1760,8 +1829,8 @@ CASES = [
     ("persistent-worker fix rounds: many rows, one session, tokens counted once", case_delegation_follow_up_rounds),
     ("worktree sessions attribute to the repo in all three adapters; decoy sibling excluded", case_worktree_sessions_attributed),
     ("loop metrics expose spend per accepted record; rejected excluded; twin counted once", case_metrics_spend_per_accepted_record),
-    ("unparseable delegation ts is counted unjoinable, never a dist-0 match", case_delegation_unjoinable_ts),
-    ("fallback delegation join is one-to-one; nearest wins, no double count", case_delegation_one_to_one),
+    ("missing session ID stays unlinked even at the exact timestamp", case_delegation_missing_id),
+    ("delegations wait for the exact session even when names and dates match", case_delegation_one_to_one),
     ("droid wrapper runs become droid_run events, not 0-token model calls", case_droid_runs_are_events),
     ("renamed usage keys turn the zero-usage drift canary nonzero everywhere", case_zero_usage_canary),
     ("retention_days prunes every table by one cutoff; no resurrection", case_retention_prunes_all_tables),

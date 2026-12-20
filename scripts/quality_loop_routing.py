@@ -1033,7 +1033,13 @@ def brief_routing_info(cwd: Path, config_path: Path | None = None) -> dict[str, 
             "configured": False,
             "lines": ["Model routing: config unreadable (" + str(config_path) + ")"],
         }
-    topo = resolve_routing(config, None)
+    if not isinstance(config, dict):
+        return {"configured": False, "lines": ["Model routing: expected a config object"]}
+    section = config.get("model_routing", {})
+    errors = validate_model_routing(section)
+    if errors:
+        return {"configured": False, "lines": errors}
+    topo = resolve_routing(config)
     hosts = list(topo["hosts_in_use"])
     default_host = topo["default_host"]
     if not hosts:
@@ -1089,37 +1095,29 @@ def brief_routing_info(cwd: Path, config_path: Path | None = None) -> dict[str, 
         lines.append(f"  main session (implementer): host={ms.get('host')} model={model}")
     het = resolve_heterogeneity(config)
     lines.append("  " + het["line"])
-    section = config.get("model_routing") if isinstance(config.get("model_routing"), dict) else {}
     as_of = section.get("as_of")
     as_of_date = _parse_iso_date(as_of) if isinstance(as_of, str) else None
     if as_of_date and (date.today() - as_of_date).days > 90:
         lines.append(f"  warning: model menu may be stale (as_of {as_of}, >90 days old)")
     drift: list[str] = []
-    for h in hosts:
-        spec = HOSTS.get(h, {})
-        if spec.get("kind") != "files":
+    roles = []
+    entries = dict(topo["agents"])
+    if ms:
+        entries = {"implementer": ms, **entries}
+    for name, entry in entries.items():
+        h = entry["host"]
+        block = class_block(host_models, h, entry["class"])
+        expected = entry.get("model") or block.get("model")
+        roles.append({"name": name, "host": h, "model": expected, "effort": block.get("thinking")})
+        if entry is ms or h not in HOSTS or HOSTS[h]["kind"] != "files" or is_placeholder_model(expected):
             continue
-        class_settings = host_models.get(h, {})
-        if not isinstance(class_settings, dict):
+        path = cwd / HOSTS[h]["agent_dir"] / f"{name}.md"
+        if not path.is_file():
+            drift.append(f"missing: {name} (install the {h} roles first)")
             continue
-        agent_dir = cwd / spec["agent_dir"]
-        for aname, entry in topo["agents"].items():
-            if entry["host"] != h:
-                continue
-            cblock = class_settings.get(entry["class"], {})
-            if not isinstance(cblock, dict):
-                continue
-            expected = cblock.get("model")
-            if is_placeholder_model(expected):
-                continue  # setup-models never writes placeholders, so they cannot drift
-            path = agent_dir / f"{aname}.md"
-            if not path.is_file():
-                continue
-            actual = frontmatter_field(path.read_text(encoding="utf-8"), "model")
-            if actual is not None and actual != expected:
-                drift.append(
-                    f"drift: {aname} model={actual}, config says {expected} (run setup-models)"
-                )
+        actual = frontmatter_field(path.read_text(encoding="utf-8"), "model")
+        if actual != expected:
+            drift.append(f"drift: {name} model={actual}, config says {expected} (run setup-models)")
     if drift:
         lines.append("  " + "\n  ".join(drift))
     return {
@@ -1127,6 +1125,8 @@ def brief_routing_info(cwd: Path, config_path: Path | None = None) -> dict[str, 
         "host": default_host or hosts[0],
         "hosts": hosts,
         "classes": classes,
+        "roles": roles,
+        "as_of": as_of,
         "heterogeneity": het,
         "drift": drift,
         "lines": lines,

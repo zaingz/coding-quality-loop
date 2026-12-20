@@ -6,8 +6,8 @@ artifact (records, reviews, minimality decisions, escalations, memory lessons,
 progress). Three design rules keep it inside the repo's doctrine:
 
 1. **Index over evidence, never a gate.** The DB is a disposable cache built
-   from sources of truth (host transcripts + CQL artifacts). Deleting
-   ``.quality-loop/control/`` loses nothing; ``control-index`` rebuilds it.
+   from host transcripts and CQL artifacts. Back up local hook events
+   before deleting the index because they cannot be reconstructed.
 2. **Local only.** SQLite file, server hard-bound to 127.0.0.1, GET-only API,
    zero dependencies. No hosted anything.
 3. **Metadata, not conversation bodies.** Model/token/tool metadata, truncated
@@ -84,6 +84,9 @@ CREATE TABLE IF NOT EXISTS model_calls(
 );
 CREATE INDEX IF NOT EXISTS ix_model_calls_session ON model_calls(session_id);
 CREATE INDEX IF NOT EXISTS ix_model_calls_ts ON model_calls(ts);
+-- Placeholder assistant messages carry no usage. Exclude them from every report.
+CREATE TEMP VIEW IF NOT EXISTS usage AS
+  SELECT * FROM model_calls WHERE model IS NULL OR model != '<synthetic>';
 CREATE TABLE IF NOT EXISTS tool_calls(
   id TEXT PRIMARY KEY,
   session_id TEXT NOT NULL,
@@ -116,7 +119,8 @@ CREATE TABLE IF NOT EXISTS file_state(
   path TEXT PRIMARY KEY,
   offset INTEGER NOT NULL DEFAULT 0,
   mtime REAL NOT NULL DEFAULT 0,
-  head_hash TEXT NOT NULL DEFAULT ''
+  head_hash TEXT NOT NULL DEFAULT '',
+  model TEXT
 );
 CREATE TABLE IF NOT EXISTS meta(key TEXT PRIMARY KEY, value TEXT);
 """
@@ -220,21 +224,8 @@ def validate_control_plane(block: Any) -> list[str]:
 # DB
 # ---------------------------------------------------------------------------
 
-# Bump when _SCHEMA (or row semantics, e.g. the model_calls dedupe key)
-# changes shape. The DB is a disposable cache over sources of truth, so
-# migration IS rebuild: anything else risks serving stale/mis-keyed rows.
-# v3: added the codex rollout adapter (host='codex') -> force one clean rebuild
-# so existing caches ingest Codex sessions uniformly.
-# v4: added the droid/GLM wrapper adapter (host='droid').
-# v5: capture teamName -> sessions.team so a session can list its sub-agents.
-# v6: also link codex sub-agents (parent_thread_id) into sessions.team.
-# v7: finding/delegation artifact kinds + tool_calls.target passes secret
-#     redaction before storage (rebuild re-redacts any old raw targets).
-# v8: droid wrapper runs become 'droid_run' events, not 0-token model_calls
-#     rows (rebuild drops the old fabricated 'dwr:' call rows), and delegation
-#     details may carry session_id. Since v8 a version-mismatch rebuild first
-#     exports hook events to events-backup-schema<N>.jsonl (append-safe).
-SCHEMA_VERSION = 8
+# v9: persist the current Codex model at each input file offset.
+SCHEMA_VERSION = 9
 
 
 def _connect(path: Path) -> sqlite3.Connection:
@@ -247,23 +238,14 @@ def _connect(path: Path) -> sqlite3.Connection:
 
 
 def _backup_events(conn: sqlite3.Connection, cdir: Path, version: int) -> None:
-    """Export hook events to ``events-backup-schema<N>.jsonl`` before a schema
-    rebuild deletes the DB. Events are the ONE thing a rebuild cannot
-    regenerate (everything else re-indexes from sources of truth). Append-safe
-    — a second rebuild from the same version appends — and best-effort: a
-    malformed old DB degrades to "no backup", never a crash."""
-    try:
-        rows = conn.execute("SELECT session_id, host, ts, name, detail FROM events").fetchall()
-        if not rows:
-            return
-        out = cdir / f"events-backup-schema{version}.jsonl"
-        with out.open("a", encoding="utf-8") as fh:
-            for row in rows:
-                fh.write(json.dumps({"session_id": row["session_id"], "host": row["host"],
-                                     "ts": row["ts"], "name": row["name"],
-                                     "detail": row["detail"]}) + "\n")
-    except (sqlite3.Error, OSError, ValueError):
-        pass
+    """An export failure must leave the only copy of hook events intact."""
+    if not conn.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='events'").fetchone():
+        return
+    rows = conn.execute("SELECT session_id, host, ts, name, detail FROM events")
+    out = cdir / f"events-backup-schema{version}.jsonl"
+    with out.open("a", encoding="utf-8") as fh:
+        for row in rows:
+            fh.write(json.dumps(dict(row)) + "\n")
 
 
 def open_db(root: Path) -> sqlite3.Connection:
@@ -271,7 +253,20 @@ def open_db(root: Path) -> sqlite3.Connection:
     path = db_path(root)
     conn = _connect(path)
     version = conn.execute("PRAGMA user_version").fetchone()[0]
-    if version != SCHEMA_VERSION:
+    if version > SCHEMA_VERSION:
+        conn.close()
+        raise ValueError(f"Control index schema {version} requires a newer version of CQL")
+    if version == 8:
+        # Preserve events and Claude history. Re-read Codex rollouts because
+        # earlier versions counted cache reads as ordinary input as well.
+        with conn:
+            conn.execute("BEGIN IMMEDIATE")
+            if conn.execute("PRAGMA user_version").fetchone()[0] == 8:
+                conn.execute("ALTER TABLE file_state ADD COLUMN model TEXT")
+                conn.execute("UPDATE file_state SET offset=0, head_hash='' WHERE path LIKE '%rollout-%.jsonl'")
+                conn.execute("UPDATE file_state SET mtime=-1 WHERE path LIKE 'artifact:%'")
+                conn.execute(f"PRAGMA user_version={SCHEMA_VERSION:d}")
+    elif version != SCHEMA_VERSION:
         has_tables = conn.execute(
             "SELECT COUNT(*) FROM sqlite_master WHERE type='table'"
         ).fetchone()[0]
@@ -279,12 +274,14 @@ def open_db(root: Path) -> sqlite3.Connection:
             # A cache written by another schema revision: rebuild from scratch
             # rather than crash on missing columns or serve mis-keyed rows.
             # Hook events exist only in this DB, so export them first.
-            _backup_events(conn, path.parent, version)
-            conn.close()
+            try:
+                _backup_events(conn, path.parent, version)
+            finally:
+                conn.close()
             for suffix in ("", "-wal", "-shm"):
                 try:
                     Path(str(path) + suffix).unlink()
-                except OSError:
+                except FileNotFoundError:
                     pass
             conn = _connect(path)
         conn.execute(f"PRAGMA user_version={SCHEMA_VERSION:d}")
@@ -559,15 +556,16 @@ def _read_new_lines(conn: sqlite3.Connection, path: Path) -> tuple[int, list[byt
     return offset, blob[: end + 1].splitlines(), offset + end + 1, st.st_mtime
 
 
-def _remember_file_state(conn: sqlite3.Connection, path: Path, new_offset: int, mtime: float) -> None:
+def _remember_file_state(conn: sqlite3.Connection, path: Path, new_offset: int, mtime: float,
+                         model: str | None = None) -> None:
     """Persist offset+mtime+head-hash so the next pass resumes after ``new_offset``."""
     with path.open("rb") as fh:
         stored_hash = hashlib.sha256(fh.read(min(512, new_offset))).hexdigest()
     conn.execute(
-        "INSERT INTO file_state(path, offset, mtime, head_hash) VALUES(?,?,?,?) "
+        "INSERT INTO file_state(path, offset, mtime, head_hash, model) VALUES(?,?,?,?,?) "
         "ON CONFLICT(path) DO UPDATE SET offset=excluded.offset, mtime=excluded.mtime, "
-        "head_hash=excluded.head_hash",
-        (str(path), new_offset, mtime, stored_hash),
+        "head_hash=excluded.head_hash, model=excluded.model",
+        (str(path), new_offset, mtime, stored_hash, model),
     )
 
 
@@ -733,9 +731,8 @@ def _as_int(value: Any) -> int:
 # codex pools every project in one date tree, so scoping is a per-file
 # session_meta.cwd check. The incremental machinery mirrors the transcript
 # adapter: offset+head-hash caching, purge-on-rewrite, complete lines only.
-# One model_call per token_count event -- info.last_token_usage is a verified
-# per-call delta (summing it reproduces total_token_usage exactly) -- attributed
-# to the model from the most recent turn_context.
+# Usage can be repeated on a later status update. A cumulative token count
+# identifies the same call even when the event timestamp changes.
 
 _CODEX_UUID_RE = re.compile(
     r"([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12})$"
@@ -780,7 +777,8 @@ def _codex_lineage(meta: dict[str, Any]) -> tuple[str | None, str | None]:
     role = meta.get("agent_role")
     src = meta.get("source")
     if isinstance(src, dict):
-        spawn = ((src.get("subagent") or {}).get("thread_spawn")) or {}
+        subagent = src.get("subagent")
+        spawn = subagent.get("thread_spawn") if isinstance(subagent, dict) else None
         if isinstance(spawn, dict):
             parent = parent or spawn.get("parent_thread_id")
             nickname = nickname or spawn.get("agent_nickname")
@@ -795,7 +793,8 @@ def _codex_lineage(meta: dict[str, Any]) -> tuple[str | None, str | None]:
 
 
 def _index_codex_line(
-    conn: sqlite3.Connection, line: dict, session_id: str, model: str | None, stats: dict[str, int]
+    conn: sqlite3.Connection, line: dict, session_id: str, model: str | None,
+    stats: dict[str, int], agent: str | None, sidechain: bool,
 ) -> str | None:
     """Handle one rollout line; returns the (possibly updated) current model."""
     ltype = line.get("type")
@@ -812,20 +811,27 @@ def _index_codex_line(
             last = info.get("last_token_usage") if isinstance(info.get("last_token_usage"), dict) else {}
             total = info.get("total_token_usage") if isinstance(info.get("total_token_usage"), dict) else {}
             if last:
-                # ts+cumulative-total keys the row intrinsically, so a rescan
-                # after a rewrite repopulates the same rows (append-only in
-                # practice; a rare same-ms collision drops one row, not the pass).
-                key = f"cx:{session_id}:{ts}:{_as_int(total.get('total_tokens'))}"
+                total_tokens = _as_int(total.get("total_tokens"))
+                key = f"cx:{session_id}:{total_tokens or ts}"
+                reads = _as_int(last.get("cached_input_tokens"))
+                writes = _as_int(last.get("cache_write_input_tokens"))
+                # Codex input includes cache reads and writes. Claude reports
+                # disjoint buckets, which is what the pricing code consumes.
+                ordinary = _as_int(last.get("input_tokens")) - reads - writes
+                output = _as_int(last.get("output_tokens"))
+                if min(ordinary, reads, writes, output) < 0:
+                    stats["skipped"] += 1
+                    return model
+                if not (ordinary or reads or writes or output):
+                    stats["zero_usage"] += 1
+                    return model
                 cur = conn.execute(
                     "INSERT OR IGNORE INTO model_calls(uuid, session_id, ts, model, agent, sidechain, "
                     "input_tokens, output_tokens, cache_read_tokens, cache_creation_tokens) "
                     "VALUES(?,?,?,?,?,?,?,?,?,?)",
                     (
-                        key, session_id, ts, model, None, 0,
-                        _as_int(last.get("input_tokens")),
-                        _as_int(last.get("output_tokens")),
-                        _as_int(last.get("cached_input_tokens")),
-                        0,  # codex does not report cache-creation separately
+                        key, session_id, ts, model, agent, sidechain,
+                        ordinary, output, reads, writes,
                     ),
                 )
                 stats["model_calls"] += cur.rowcount if cur.rowcount > 0 else 0
@@ -849,7 +855,7 @@ def _index_codex_line(
                 cur = conn.execute(
                     "INSERT OR IGNORE INTO tool_calls(id, session_id, ts, tool, target, agent, sidechain) "
                     "VALUES(?,?,?,?,?,?,?)",
-                    (f"cx:{call_id}", session_id, ts, name, _redact_target(target.strip()), None, 0),
+                    (f"cx:{call_id}", session_id, ts, name, _redact_target(target.strip()), agent, sidechain),
                 )
                 stats["tool_calls"] += cur.rowcount if cur.rowcount > 0 else 0
     return model
@@ -878,7 +884,10 @@ def _index_codex_file(
         _remember_file_state(conn, path, new_offset, mtime)
         return stats
 
-    git = meta.get("git") if isinstance(meta, dict) else None
+    if not meta:
+        stats["skipped"] += 1
+        return stats
+    git = meta.get("git")
     parent_tid, agent_label = _codex_lineage(meta)
     _touch_session(
         conn, session_id,
@@ -894,13 +903,12 @@ def _index_codex_file(
         team=("session-" + parent_tid) if parent_tid else None,
     )
 
-    model: str | None = None
-    if offset > 0:  # append batch: the turn_context may predate this window
-        seed = conn.execute(
-            "SELECT model FROM model_calls WHERE session_id=? AND model IS NOT NULL "
-            "ORDER BY ts DESC LIMIT 1", (session_id,)
-        ).fetchone()
-        model = seed["model"] if seed else None
+    if offset:
+        # A turn can be indexed before its first usage event.
+        model = conn.execute("SELECT model FROM file_state WHERE path=?", (str(path),)).fetchone()[0]
+    else:
+        conn.execute("DELETE FROM model_calls WHERE session_id=?", (session_id,))
+        model = None
 
     last_ts: str | None = None
     for line in _parse_json_lines(raw_lines, stats):
@@ -908,13 +916,13 @@ def _index_codex_file(
         if isinstance(lts, str):
             last_ts = lts
         try:
-            model = _index_codex_line(conn, line, session_id, model, stats)
+            model = _index_codex_line(conn, line, session_id, model, stats, agent_label, bool(parent_tid))
         except (sqlite3.Error, TypeError, ValueError, AttributeError):
             # One hostile line degrades to one fewer row, never a dead pass.
             stats["skipped"] += 1
     if last_ts:
         _touch_session(conn, session_id, last_ts, host="codex", source="transcript")
-    _remember_file_state(conn, path, new_offset, mtime)
+    _remember_file_state(conn, path, new_offset, mtime, model)
     return stats
 
 
@@ -1062,7 +1070,7 @@ def _finding_parts(entry: Any) -> tuple[str, str]:
     """Normalize one finding (dict or string) into (severity, text). Findings
     come in as free-form strings or {severity/level, text/finding/message}."""
     if isinstance(entry, dict):
-        text = (entry.get("text") or entry.get("finding") or entry.get("message")
+        text = (entry.get("text") or entry.get("description") or entry.get("finding") or entry.get("message")
                 or entry.get("detail") or entry.get("title") or "")
         sev = entry.get("severity") or entry.get("level") or "unspecified"
         return str(sev), str(text)
@@ -1084,7 +1092,7 @@ def _ingest_record(conn: sqlite3.Connection, path: Path, rel: str, mtime_iso: st
         conn.execute(
             "INSERT INTO artifacts(key, source_path, kind, ts, title, detail) VALUES(?,?,?,?,?,?) "
             "ON CONFLICT(key) DO UPDATE SET ts=excluded.ts, title=excluded.title, detail=excluded.detail",
-            (f"{rel}#{kind}#{idx}", rel, kind, mtime_iso, title[:TITLE_MAX], json.dumps(detail)[:4000]),
+            (f"{rel}#{kind}#{idx}", rel, kind, mtime_iso, title if kind == "record" else title[:TITLE_MAX], json.dumps(detail, ensure_ascii=False)),
         )
 
     put("record", 0, task, {
@@ -1158,7 +1166,8 @@ def _ingest_record(conn: sqlite3.Connection, path: Path, rel: str, mtime_iso: st
             })
     for i, used in enumerate(record.get("models_used") or []):
         if isinstance(used, dict):
-            put("models_used", i, f"{task}: {used.get('role', '?')} = {used.get('model', '?')}", dict(used))
+            put("models_used", i, f"{task}: {used.get('role', '?')} = {used.get('model', '?')}",
+                {k: used[k] for k in ("role", "host", "model", "family", "attempts") if k in used})
 
 
 def _ingest_lessons(conn: sqlite3.Connection, path: Path, rel: str, mtime_iso: str) -> None:
@@ -1225,7 +1234,7 @@ def _ingest_delegations(conn: sqlite3.Connection, path: Path, rel: str, mtime_is
             "ON CONFLICT(key) DO UPDATE SET ts=excluded.ts, title=excluded.title, detail=excluded.detail",
             (f"{rel}#delegation#{i}", rel, "delegation",
              entry.get("ts") or mtime_iso,
-             f"{task}: {role} -> {expected or '?'}"[:TITLE_MAX], json.dumps(detail)[:4000]),
+             f"{task}: {role} -> {expected or '?'}"[:TITLE_MAX], json.dumps(detail, ensure_ascii=False)),
         )
     return skipped
 
@@ -1396,35 +1405,25 @@ def maybe_index(root: Path) -> None:
 # Queries
 # ---------------------------------------------------------------------------
 
-def _price_for(model: str | None, prices: dict[str, Any]) -> dict[str, float] | None:
-    if not model or not prices:
-        return None
-    lower = model.lower()
-    best = None
-    for key, rates in prices.items():
-        if isinstance(rates, dict) and key.lower() in lower:
-            if best is None or len(key) > len(best[0]):
-                best = (key, rates)
-    return best[1] if best else None
-
-
 def _cost(row: dict[str, Any], rates: dict[str, float] | None) -> float | None:
-    if not rates:
+    """All nonempty buckets must have an explicit rate, including free ones."""
+    if not isinstance(rates, dict):
         return None
-    per = {
-        "input_tokens": rates.get("input_per_mtok", 0.0),
-        "output_tokens": rates.get("output_per_mtok", 0.0),
-        "cache_read_tokens": rates.get("cache_read_per_mtok", 0.0),
-        "cache_creation_tokens": rates.get("cache_creation_per_mtok", 0.0),
-    }
-    return round(sum(row.get(col, 0) * rate / 1_000_000 for col, rate in per.items()), 6)
+    total = 0.0
+    for key in PRICE_RATE_KEYS:
+        count = row.get(key.replace("_per_mtok", "_tokens"), 0)
+        if not count:
+            continue
+        rate = rates.get(key)
+        if (not isinstance(rate, (int, float)) or isinstance(rate, bool)
+                or not math.isfinite(rate) or rate < 0):
+            return None
+        total += count * rate
+    return total / 1_000_000
 
 
-# Claude Code writes a "<synthetic>" model on placeholder assistant turns that
-# carry zero tokens (transcript noise, not real spend). Exclude it from every
-# spend/overview grouping so it never shows up as a phantom model row; the raw
-# model_calls table keeps every row for honest ingest counts and dedupe.
-_REAL_MODEL_SQL = "(model IS NULL OR model != '<synthetic>')"
+def _add_cost(a: float | None, b: float | None) -> float | None:
+    return None if a is None or b is None else round(a + b, 10)
 
 
 def spend(conn: sqlite3.Connection, by: str = "model", prices: dict[str, Any] | None = None) -> list[dict[str, Any]]:
@@ -1433,28 +1432,27 @@ def spend(conn: sqlite3.Connection, by: str = "model", prices: dict[str, Any] | 
         "day": "COALESCE(substr(ts, 1, 10), 'unknown')",
         "session": "session_id",
         "agent": "COALESCE(agent, 'main')",
-    }.get(by, "COALESCE(model, 'unknown')")
+    }[by]
     # Grouped per (key, model) so USD is priced per model even when the group
     # mixes models (a day or session with two models must not bill one price).
     rows = conn.execute(
         f"SELECT {group} AS key, COALESCE(model, 'unknown') AS model, COUNT(*) AS calls, "  # noqa: S608 - group is whitelisted above
         "SUM(input_tokens) AS input_tokens, SUM(output_tokens) AS output_tokens, "
         "SUM(cache_read_tokens) AS cache_read_tokens, SUM(cache_creation_tokens) AS cache_creation_tokens "
-        f"FROM model_calls WHERE {_REAL_MODEL_SQL} GROUP BY {group}, model"  # noqa: S608
+        f"FROM usage GROUP BY {group}, model"  # noqa: S608
     ).fetchall()
     merged: dict[str, dict[str, Any]] = {}
     for row in rows:
         sub = {k: row[k] if row[k] is not None else 0 for k in
                ("calls", "input_tokens", "output_tokens", "cache_read_tokens", "cache_creation_tokens")}
-        sub_cost = _cost(sub, _price_for(row["model"], prices or {}))
+        sub_cost = _cost(sub, (prices or {}).get(row["model"]))
         item = merged.setdefault(row["key"], {
             "key": row["key"], "calls": 0, "input_tokens": 0, "output_tokens": 0,
-            "cache_read_tokens": 0, "cache_creation_tokens": 0, "cost_usd": None,
+            "cache_read_tokens": 0, "cache_creation_tokens": 0, "cost_usd": 0.0,
         })
         for k in ("calls", "input_tokens", "output_tokens", "cache_read_tokens", "cache_creation_tokens"):
             item[k] += sub[k]
-        if sub_cost is not None:
-            item["cost_usd"] = round((item["cost_usd"] or 0.0) + sub_cost, 6)
+        item["cost_usd"] = _add_cost(item["cost_usd"], sub_cost)
     return sorted(merged.values(), key=lambda item: -item["output_tokens"])
 
 
@@ -1463,13 +1461,13 @@ def overview(conn: sqlite3.Connection, prices: dict[str, Any] | None = None) -> 
         "SELECT COUNT(DISTINCT session_id) AS active_sessions, COUNT(*) AS model_calls, "
         "COALESCE(SUM(input_tokens),0) AS input_tokens, COALESCE(SUM(output_tokens),0) AS output_tokens, "
         "COALESCE(SUM(cache_read_tokens),0) AS cache_read_tokens, "
-        f"COALESCE(SUM(cache_creation_tokens),0) AS cache_creation_tokens FROM model_calls WHERE {_REAL_MODEL_SQL}"  # noqa: S608
+        "COALESCE(SUM(cache_creation_tokens),0) AS cache_creation_tokens FROM usage"
     ).fetchone())
     totals["sessions"] = conn.execute("SELECT COUNT(*) FROM sessions").fetchone()[0]
     totals["tool_calls"] = conn.execute("SELECT COUNT(*) FROM tool_calls").fetchone()[0]
     by_model = spend(conn, "model", prices)
-    costs = [r["cost_usd"] for r in by_model if r["cost_usd"] is not None]
-    totals["cost_usd"] = round(sum(costs), 4) if costs else None
+    costs = [r["cost_usd"] for r in by_model]
+    totals["cost_usd"] = round(sum(costs), 10) if costs and None not in costs else None
     by_day = sorted(spend(conn, "day", prices), key=lambda r: str(r["key"]), reverse=True)
     return {
         "totals": totals,
@@ -1487,31 +1485,16 @@ def list_sessions(conn: sqlite3.Connection, limit: int = 200,
                   prices: dict[str, Any] | None = None) -> list[dict[str, Any]]:
     rows = conn.execute(
         "SELECT s.*, "
-        "(SELECT COUNT(*) FROM model_calls m WHERE m.session_id = s.id) AS model_calls, "
+        "(SELECT COUNT(*) FROM usage m WHERE m.session_id = s.id) AS model_calls, "
         "(SELECT COUNT(*) FROM tool_calls t WHERE t.session_id = s.id) AS tool_calls, "
-        "(SELECT COALESCE(SUM(input_tokens),0) FROM model_calls m WHERE m.session_id = s.id) AS input_tokens, "
-        "(SELECT COALESCE(SUM(output_tokens),0) FROM model_calls m WHERE m.session_id = s.id) AS output_tokens, "
-        "(SELECT GROUP_CONCAT(DISTINCT model) FROM model_calls m WHERE m.session_id = s.id) AS models "
+        "(SELECT COALESCE(SUM(input_tokens),0) FROM usage m WHERE m.session_id = s.id) AS input_tokens, "
+        "(SELECT COALESCE(SUM(output_tokens),0) FROM usage m WHERE m.session_id = s.id) AS output_tokens, "
+        "(SELECT GROUP_CONCAT(DISTINCT model) FROM usage m WHERE m.session_id = s.id) AS models "
         "FROM sessions s ORDER BY COALESCE(s.last_activity_at, s.started_at) DESC LIMIT ?",
         (limit,),
     ).fetchall()
     out = [dict(r) for r in rows]
-    # Per-session USD, priced per model (prices are per-model substrings), only
-    # when the user configured prices; otherwise cost_usd stays None and the UI
-    # hides the column. Real models only, matching every other spend grouping.
-    cost_by_session: dict[str, float] = {}
-    if prices:
-        for row in conn.execute(
-            f"SELECT session_id, COALESCE(model,'unknown') AS model, "  # noqa: S608
-            "SUM(input_tokens) AS input_tokens, SUM(output_tokens) AS output_tokens, "
-            "SUM(cache_read_tokens) AS cache_read_tokens, SUM(cache_creation_tokens) AS cache_creation_tokens "
-            f"FROM model_calls WHERE {_REAL_MODEL_SQL} GROUP BY session_id, model"  # noqa: S608
-        ).fetchall():
-            sub = {k: row[k] or 0 for k in
-                   ("input_tokens", "output_tokens", "cache_read_tokens", "cache_creation_tokens")}
-            c = _cost(sub, _price_for(row["model"], prices))
-            if c is not None:
-                cost_by_session[row["session_id"]] = round(cost_by_session.get(row["session_id"], 0.0) + c, 6)
+    cost_by_session = {r["key"]: r["cost_usd"] for r in spend(conn, "session", prices)} if prices else {}
     for s in out:
         s["cost_usd"] = cost_by_session.get(s["id"])
     return out
@@ -1525,7 +1508,7 @@ def session_detail(conn: sqlite3.Connection, session_id: str, prices: dict[str, 
         "SELECT COALESCE(model,'unknown') AS key, COALESCE(agent,'main') AS agent, COUNT(*) AS calls, "
         "SUM(input_tokens) AS input_tokens, SUM(output_tokens) AS output_tokens, "
         "SUM(cache_read_tokens) AS cache_read_tokens, SUM(cache_creation_tokens) AS cache_creation_tokens "
-        "FROM model_calls WHERE session_id=? GROUP BY key, agent ORDER BY output_tokens DESC",
+        "FROM usage WHERE session_id=? GROUP BY key, agent ORDER BY output_tokens DESC",
         (session_id,),
     ).fetchall()
     model_rows = []
@@ -1533,7 +1516,7 @@ def session_detail(conn: sqlite3.Connection, session_id: str, prices: dict[str, 
         item = dict(m)
         for k in ("input_tokens", "output_tokens", "cache_read_tokens", "cache_creation_tokens"):
             item[k] = item[k] or 0
-        item["cost_usd"] = _cost(item, _price_for(m["key"], prices or {}))
+        item["cost_usd"] = _cost(item, (prices or {}).get(m["key"]))
         model_rows.append(item)
     tools = conn.execute(
         "SELECT ts, tool, target, agent, sidechain, status FROM tool_calls "
@@ -1550,9 +1533,9 @@ def session_detail(conn: sqlite3.Connection, session_id: str, prices: dict[str, 
     # Match either form so both hosts' children resolve.
     subagents = conn.execute(
         "SELECT s.id, s.agent_name, s.host, s.title, s.started_at, s.last_activity_at, "
-        "(SELECT COUNT(*) FROM model_calls m WHERE m.session_id=s.id) AS model_calls, "
-        "(SELECT COALESCE(SUM(output_tokens),0) FROM model_calls m WHERE m.session_id=s.id) AS output_tokens, "
-        "(SELECT GROUP_CONCAT(DISTINCT model) FROM model_calls m WHERE m.session_id=s.id) AS models "
+        "(SELECT COUNT(*) FROM usage m WHERE m.session_id=s.id) AS model_calls, "
+        "(SELECT COALESCE(SUM(output_tokens),0) FROM usage m WHERE m.session_id=s.id) AS output_tokens, "
+        "(SELECT GROUP_CONCAT(DISTINCT model) FROM usage m WHERE m.session_id=s.id) AS models "
         "FROM sessions s WHERE (s.team = ? OR s.team = ?) AND s.id <> ? "
         "ORDER BY COALESCE(s.started_at, s.last_activity_at) ASC",
         ("session-" + session_id[:8], "session-" + session_id, session_id),
@@ -1618,15 +1601,6 @@ def list_events(conn: sqlite3.Connection, limit: int = 200) -> list[dict[str, An
 # stored. Keeping the joins out of the DB keeps the cache disposable and the
 # joins honest (a stored join would silently rot when a source is reindexed).
 
-# Legacy fallback only: a delegation row that carries session_id joins
-# directly by id and never touches this window. A legacy row (no session_id)
-# is matched to a session that started in this window around the delegation
-# timestamp: the orchestrator records the delegation just before the worker's
-# session begins, and a worker session rarely runs longer than an hour.
-_DELEG_MATCH_BEFORE = timedelta(minutes=5)
-_DELEG_MATCH_AFTER = timedelta(minutes=60)
-
-
 def _parse_ts(value: Any) -> datetime | None:
     """Parse an ISO-8601 timestamp to an aware UTC datetime, or None."""
     if not isinstance(value, str) or not value:
@@ -1644,17 +1618,11 @@ def _session_tokens(conn: sqlite3.Connection, session_id: str) -> dict[str, int]
         "COALESCE(SUM(output_tokens),0) AS output_tokens, "
         "COALESCE(SUM(cache_read_tokens),0) AS cache_read_tokens, "
         "COALESCE(SUM(cache_creation_tokens),0) AS cache_creation_tokens "
-        "FROM model_calls WHERE session_id=?",
+        "FROM usage WHERE session_id=?",
         (session_id,),
     ).fetchone()
     return {k: row[k] for k in ("calls", "input_tokens", "output_tokens",
                                 "cache_read_tokens", "cache_creation_tokens")}
-
-
-def _session_with_tokens(conn: sqlite3.Connection, row: sqlite3.Row) -> dict[str, Any]:
-    out = dict(row)
-    out["tokens"] = _session_tokens(conn, row["id"])
-    return out
 
 
 _SESSION_JOIN_COLS = ("SELECT id, host, agent_name, title, started_at, last_activity_at, ended_at "
@@ -1662,31 +1630,9 @@ _SESSION_JOIN_COLS = ("SELECT id, host, agent_name, title, started_at, last_acti
 
 
 def delegations_with_sessions(conn: sqlite3.Connection) -> list[dict[str, Any]]:
-    """Every delegation artifact joined to its session at query time.
-
-    Join order: a row carrying ``session_id`` (the producer-side convention —
-    the orchestrator records the worker's session id at hand-off) joins
-    directly by id and skips the heuristic entirely; an explicit id that is
-    not indexed stays unmatched rather than being guessed against. Legacy
-    rows without the field fall back to the fuzzy window match (agent_name ==
-    expected_agent_name, started within [ts-5m, ts+60m], nearest wins) with
-    two guarantees: a delegation whose ts cannot be parsed is flagged
-    ``unjoinable`` (never a distance-0 match against everything), and the
-    join is ONE-TO-ONE — each session is claimed by at most one delegation
-    (globally nearest pair first; the next-nearest goes unmatched instead of
-    double-counting the session's tokens). Token attribution is one-to-one for
-    explicit ids too, but linking is not: when later ledger rows carry the
-    SAME session_id as an earlier row, they are follow-up rounds to a
-    persistent worker by convention (fix rounds; see
-    references/agentic-orchestration.md §Persistent workers). Each follow-up
-    row is flagged ``follow_up`` and linked to the session WITHOUT its token
-    totals — the session's tokens ride only the first row, so sums over rows
-    never double-count. The heuristic never claims a session an explicit id
-    already took.
-    """
+    """Only an explicit session ID links work. Count each worker's usage once."""
     items: list[dict[str, Any]] = []
-    claimed: set[str] = set()  # session ids already taken (direct or assigned)
-    candidates: list[tuple[float, int, sqlite3.Row]] = []  # (dist, item index, session)
+    claimed: set[str] = set()
 
     def _ledger_order(art: dict[str, Any]) -> tuple[str, int]:
         # Artifact keys end in the ledger line number; the SQL ORDER BY key is
@@ -1710,56 +1656,18 @@ def delegations_with_sessions(conn: sqlite3.Connection) -> list[dict[str, Any]]:
         }
         items.append(item)
         sid = detail.get("session_id")
-        if isinstance(sid, str) and sid:
-            if sid in claimed:
-                # Follow-up round: a later row naming an already-claimed
-                # session is another hand-off to the same persistent worker.
-                # Link the session for the audit trail, but its token totals
-                # ride only the first row — attach no tokens here, so sums
-                # over delegation rows never double-count a session.
-                row = conn.execute(_SESSION_JOIN_COLS + " WHERE id=?", (sid,)).fetchone()
-                if row is not None:
-                    item["session"] = dict(row)
-                    item["unmatched"] = False
-                item["follow_up"] = True
-                continue
-            row = conn.execute(_SESSION_JOIN_COLS + " WHERE id=?", (sid,)).fetchone()
-            if row is not None:
-                item["session"] = _session_with_tokens(conn, row)
-                item["unmatched"] = False
-                claimed.add(sid)
-            continue  # explicit id: the heuristic never second-guesses it
-        expected = detail.get("expected_agent_name")
-        if not isinstance(expected, str) or not expected:
-            continue
-        when = _parse_ts(item["ts"])
-        if when is None:
-            # An unparseable ts cannot anchor the window; matching it at
-            # distance 0 would steal the nearest session from every honest
-            # row. Count it instead of guessing.
+        if not isinstance(sid, str) or not sid.strip():
             item["unjoinable"] = True
             continue
-        idx = len(items) - 1
-        for row in conn.execute(_SESSION_JOIN_COLS + " WHERE agent_name=?", (expected,)):
-            started = _parse_ts(row["started_at"])
-            if started is None:
-                continue  # an undatable session cannot sit inside the window
-            # Window is [ts-5m, ts+60m]: the session may start slightly before
-            # the ledger line is flushed, but mostly after it.
-            if not (when - _DELEG_MATCH_BEFORE <= started <= when + _DELEG_MATCH_AFTER):
-                continue
-            candidates.append((abs((started - when).total_seconds()), idx, row))
-    # One-to-one greedy assignment: globally nearest (delegation, session)
-    # pair first; ties broken by ledger order for determinism.
-    candidates.sort(key=lambda c: (c[0], c[1]))
-    assigned: set[int] = set()
-    for _dist, idx, row in candidates:
-        if idx in assigned or row["id"] in claimed:
+        row = conn.execute(_SESSION_JOIN_COLS + " WHERE id=?", (sid,)).fetchone()
+        if row is None:
             continue
-        assigned.add(idx)
-        claimed.add(row["id"])
-        items[idx]["session"] = _session_with_tokens(conn, row)
-        items[idx]["unmatched"] = False
+        item["session"] = dict(row)
+        item["unmatched"] = False
+        item["follow_up"] = sid in claimed
+        if sid not in claimed:
+            item["session"]["tokens"] = _session_tokens(conn, sid)
+            claimed.add(sid)
     return items
 
 
@@ -1894,11 +1802,10 @@ def loop_metrics(conn: sqlite3.Connection, root: Path, prices: dict[str, Any] | 
         role = _role_for_agent(row["key"], topo_agents)
         item = by_role.setdefault(role, {"role": role, "calls": 0, "input_tokens": 0,
                                           "output_tokens": 0, "cache_read_tokens": 0,
-                                          "cache_creation_tokens": 0, "cost_usd": None})
+                                          "cache_creation_tokens": 0, "cost_usd": 0.0})
         for k in ("calls", "input_tokens", "output_tokens", "cache_read_tokens", "cache_creation_tokens"):
             item[k] += row.get(k, 0)
-        if row.get("cost_usd") is not None:
-            item["cost_usd"] = round((item["cost_usd"] or 0.0) + row["cost_usd"], 6)
+        item["cost_usd"] = _add_cost(item["cost_usd"], row["cost_usd"])
 
     durations = []
     for s in conn.execute(
@@ -1910,9 +1817,7 @@ def loop_metrics(conn: sqlite3.Connection, root: Path, prices: dict[str, Any] | 
         durations.append({"id": s["id"], "title": s["title"], "host": s["host"],
                           "agent_name": s["agent_name"], "duration_sec": secs})
 
-    # Spend per accepted completion record — the routing doctrine metric
-    # ("steer by cost per accepted completion record, never by price per
-    # token", assets/routing/README.md). Accepted = every review verdict on
+    # Accepted = every review verdict on
     # the record's source file is an approval and at least one exists. Spend
     # = the task's delegation-linked sessions priced via spend(conn,
     # "session"); follow-up rows carry no tokens, and live/archive record
@@ -1941,7 +1846,7 @@ def loop_metrics(conn: sqlite3.Connection, root: Path, prices: dict[str, Any] | 
             continue
         agg: dict[str, Any] = {"task_id": task, "sessions": 0, "input_tokens": 0,
                                "output_tokens": 0, "cache_read_tokens": 0,
-                               "cache_creation_tokens": 0, "cost_usd": None}
+                               "cache_creation_tokens": 0, "cost_usd": 0.0}
         for d in deleg_rows:
             sess = d.get("session")
             if d.get("task_id") != task or not isinstance(sess, dict) or "tokens" not in sess:
@@ -1953,8 +1858,9 @@ def loop_metrics(conn: sqlite3.Connection, root: Path, prices: dict[str, Any] | 
             for k in ("input_tokens", "output_tokens", "cache_read_tokens",
                       "cache_creation_tokens"):
                 agg[k] += srow.get(k) or 0
-            if srow.get("cost_usd") is not None:
-                agg["cost_usd"] = round((agg["cost_usd"] or 0.0) + srow["cost_usd"], 6)
+            agg["cost_usd"] = _add_cost(agg["cost_usd"], srow["cost_usd"])
+        if not agg["sessions"]:
+            agg["cost_usd"] = None
         accepted_rows.append(agg)
 
     return {
@@ -2013,15 +1919,6 @@ def ingest_event(root: Path, payload: dict[str, Any], event: str, host: str = "c
 
 def _dashboard_path() -> Path:
     return Path(__file__).resolve().parent.parent / "assets" / "control-plane" / "dashboard.html"
-
-
-_FALLBACK_PAGE = (
-    "<!doctype html><meta charset='utf-8'><title>CQL control plane</title>"
-    "<body style='font-family:system-ui;padding:2rem'><h1>Control plane is running</h1>"
-    "<p>assets/control-plane/dashboard.html was not found next to scripts/. "
-    "Re-run scripts/install.py (or copy the assets/ directory) to get the dashboard UI. "
-    "The JSON API is live: <a href='/api/overview'>/api/overview</a></p></body>"
-)
 
 
 class _Handler(BaseHTTPRequestHandler):
@@ -2088,8 +1985,10 @@ class _Handler(BaseHTTPRequestHandler):
         root = self.root
         if path == "/":
             page = _dashboard_path()
-            body = page.read_bytes() if page.is_file() else _FALLBACK_PAGE.encode("utf-8")
-            self._send(200, body, "text/html; charset=utf-8")
+            if not page.is_file():
+                self._json(500, {"error": "Missing assets/control-plane/dashboard.html. Reinstall the dashboard."})
+                return
+            self._send(200, page.read_bytes(), "text/html; charset=utf-8")
             return
         if path == "/healthz":
             conn = open_db(root)
@@ -2156,35 +2055,11 @@ class _Handler(BaseHTTPRequestHandler):
                 else:
                     self._json(200, {"events": list_events(conn, limit)})
             elif path == "/api/routing":
-                self._json(200, _routing_snapshot(root))
+                self._json(200, qlroute.brief_routing_info(root))
             else:
                 self._json(404, {"error": f"unknown API path: {path}"})
         finally:
             conn.close()
-
-
-def _routing_snapshot(root: Path) -> dict[str, Any]:
-    info = qlroute.brief_routing_info(root)
-    snapshot: dict[str, Any] = {
-        "configured": bool(info.get("configured")),
-        "lines": info.get("lines") or [],
-    }
-    cfg_path = root / "quality-loop.config.json"
-    if cfg_path.is_file():
-        try:
-            config = json.loads(cfg_path.read_text(encoding="utf-8"))
-            if not isinstance(config, dict):
-                return snapshot
-            topo = qlroute.resolve_routing(config, None)
-            snapshot["topology"] = {
-                "default_host": topo["default_host"],
-                "hosts_in_use": topo["hosts_in_use"],
-                "agents": topo["agents"],
-                "main_session": topo["main_session"],
-            }
-        except (ValueError, OSError):
-            pass
-    return snapshot
 
 
 def _pid_alive(pid: int) -> bool:
@@ -2366,7 +2241,7 @@ def cmd_status(args: Any) -> int:
         conn = open_db(root)
         try:
             payload["sessions"] = conn.execute("SELECT COUNT(*) FROM sessions").fetchone()[0]
-            payload["model_calls"] = conn.execute("SELECT COUNT(*) FROM model_calls").fetchone()[0]
+            payload["model_calls"] = conn.execute("SELECT COUNT(*) FROM usage").fetchone()[0]
             payload["last_index_at"] = _meta_get(conn, "last_index_at")
             payload["zero_usage_lines"] = int(_meta_get(conn, "zero_usage_lines") or 0)
         finally:
@@ -2439,20 +2314,21 @@ def render_report_md(bundle: dict[str, Any]) -> str:
     if delegations:
         lines += ["", "## Delegations"]
         for d in delegations:
-            head = f"- {d.get('role')} -> {d.get('expected_agent_name')} [{d.get('host')}/{d.get('model')}]"
+            head = f"- {d.get('role')} [{d.get('host')}/{d.get('model')}]"
             if d.get("brief_summary"):
                 head += f": {d['brief_summary']}"
             lines.append(head)
             sess = d.get("session")
-            if sess:
-                t = sess.get("tokens", {})
+            if d["follow_up"]:
+                lines.append(f"    follow-up in {sess['id']} (usage counted at first hand-off)")
+            elif sess:
+                t = sess["tokens"]
                 lines.append(f"    matched session {sess['id']} "
                              f"({t.get('input_tokens', 0)} in / {t.get('output_tokens', 0)} out)")
             elif d.get("unjoinable"):
-                lines.append("    unjoinable (delegation ts is not ISO-8601 — "
-                             "record session_id at hand-off to join without a timestamp)")
+                lines.append("    no session_id recorded for this hand-off")
             else:
-                lines.append("    unmatched (no session found in the delegation window)")
+                lines.append("    recorded session has not been indexed")
     lines += ["", "## Evidence", f"- Commands run: {bundle.get('evidence_count', 0)}"]
     reviews = bundle.get("reviews") or []
     lines += ["", "## Verdicts"]
@@ -2624,9 +2500,9 @@ def arm_costs(conn: sqlite3.Connection, since: str | None = None) -> dict[str, A
     totals = {"sessions": 0, "tokens_in": 0, "tokens_out": 0, "duration_sec": 0.0}
     for row in conn.execute(
         "SELECT s.id, s.host, s.agent_name, s.started_at, s.last_activity_at, s.ended_at, "
-        f"(SELECT COALESCE(SUM(input_tokens),0) FROM model_calls m WHERE m.session_id=s.id AND {_REAL_MODEL_SQL}) AS tokens_in, "  # noqa: S608
-        f"(SELECT COALESCE(SUM(output_tokens),0) FROM model_calls m WHERE m.session_id=s.id AND {_REAL_MODEL_SQL}) AS tokens_out, "  # noqa: S608
-        "(SELECT GROUP_CONCAT(DISTINCT model) FROM model_calls m WHERE m.session_id=s.id) AS models "
+        "(SELECT COALESCE(SUM(input_tokens),0) FROM usage m WHERE m.session_id=s.id) AS tokens_in, "
+        "(SELECT COALESCE(SUM(output_tokens),0) FROM usage m WHERE m.session_id=s.id) AS tokens_out, "
+        "(SELECT GROUP_CONCAT(DISTINCT model) FROM usage m WHERE m.session_id=s.id) AS models "
         "FROM sessions s ORDER BY COALESCE(s.started_at, s.last_activity_at)"
     ).fetchall():
         start = _parse_ts(row["started_at"])

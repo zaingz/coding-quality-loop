@@ -21,8 +21,8 @@ unless a step names a different directory.
 The main session is the **orchestrator**: it thinks hard and makes *every* decision — task class, context map, contract, right-size rung, plan, model routing, the verdict on findings, and the stop-if-unsafe call. Workers (the implementer and the reviewer) never see the skill: they receive a **brief, not context** — goal, contract slice, files, commands, done-check, one screen max. No skill text, no references, no repository tour.
 
 The default pairs Claude Code for implementation with Codex for review.
-A reviewer always starts with fresh context. See the [review rules](../SKILL.md#lifecycle)
-for the narrow fallback when only one model family is available.
+A reviewer starts fresh on another model family. If a different family is
+unavailable, leave the [review](../SKILL.md#lifecycle) open.
 
 | | Orchestrator (main session) | Workers (implementer, reviewer) |
 |---|---|---|
@@ -99,7 +99,7 @@ python3 evals/run_control_evals.py                                              
 python3 bench/runner.py --mode fixture --seeds 1 --out /tmp/quality-loop-fixture-smoke.json  # 10. bench fixture smoke
 ```
 
-Current result: **22/22 static** + **65/65 behavioral** + **33/33 memory** + **56/56 reality** + **30/30 routing** + **56/56 hook** = **262 gate cases** across the six core suites, plus **40 add-on cases** for the opt-in [control plane](#control-plane) (step 9 — the add-on ships in the repo checkout, not the npm tarball), re-run on every push by a dependency-free [GitHub Actions workflow](../.github/workflows/evals.yml).
+Current result: **22/22 static** + **65/65 behavioral** + **33/33 memory** + **56/56 reality** + **30/30 routing** + **56/56 hook** = **262 gate cases** across the six core suites, plus **41 add-on cases** for the opt-in [control plane](#control-plane) (step 9 — the dashboard runs on demand from npm or a source checkout), re-run on every push by a dependency-free [GitHub Actions workflow](../.github/workflows/evals.yml).
 
 <details>
 <summary><strong>What each proof suite actually proves</strong></summary>
@@ -270,7 +270,7 @@ A repo can opt into required edit-before-plan blocking in the canonical root con
 {"enforcement": "required"}
 ```
 
-(`.quality-loop/config.json` still works as a fallback for one release, with a deprecation warning.)
+Move any legacy `.quality-loop/config.json` settings to the root config before upgrading.
 
 </details>
 
@@ -356,21 +356,16 @@ See [`references/memory.md`](../references/memory.md) for the memory contract.
 
 ## Control plane
 
-One local dashboard to monitor, observe, and learn what the agents are doing — every session, every model call with **exact token counts**, tool calls, token spend, routing, and every loop artifact (records, reviews, findings, minimality decisions, plans, escalations, delegations, memory). Shipped in v4.3.0; v5.1.0 ("Audit Trail") made the *evidence* first-class; since v6.0.0 it is an **opt-in add-on**: a default install copies and wires none of it — install it from a repo checkout with `python3 scripts/install.py --with-control-plane` (the npm tarball does not ship the control module).
+From your project, run `npx coding-quality-loop@7.0.0 dashboard` to inspect
+local activity. Open a saved comparison in **Outcomes**. In **Tasks**, check
+every review and follow a delegation to the session that ran it. Only a recorded
+session ID links usage. Unpriced model activity stays visible in tokens.
 
-```bash
-python3 scripts/install.py --with-control-plane  # opt in (repo checkout only)
-python3 scripts/quality_loop.py control-index    # SQLite index from transcripts + CQL artifacts
-python3 scripts/quality_loop.py control-serve    # dashboard at http://127.0.0.1:4477/
-```
+![Local project activity and token counts by model](images/control-plane.jpg)
 
-<img src="images/control-plane.png" alt="Control plane dashboard — Overview with session, model-call, and tool-call tiles, exact input/output/cache-read token tiles and an estimated-spend tile, a tokens-by-day input+output bar chart, and a per-model breakdown table (claude-opus-4-8, claude-sonnet-4-6) with calls, in/out tokens, cache read, and est. USD" width="900">
-
-**v5.1.0 audit trail.** Delegation lineage is reconstructed at query time: the orchestrator appends one line per hand-off to `.quality-loop/delegations.jsonl`, and the index joins each to the role→session→tokens it actually ran in — nothing is stored as a join. Review **findings are first-class**, each carrying its own severity + text + reviewer, so the loop's most valuable proof is queryable, not just counted. A **per-task audit timeline** (`/api/task`, or the `control-report --task-id` CLI that prints the same bundle as markdown or JSON) ties findings, delegations, verdicts, minimality rung, and linked-session spend to the sessions that produced them. `/api/metrics` aggregates loop KPIs (evidence rate, escalations, repair attempts, verdict/severity/rung shares) live from the index. Tool-call targets are run through the memory redactor before storage, so a secret typed at the prompt becomes `[REDACTED]` even when it straddles the 200-char truncation. The revamped dashboard adds Delegations / Tasks / Metrics views alongside the existing ones.
-
-<img src="images/control-plane-task-timeline.png" alt="Control plane task-audit view for task v5-docs-overhaul — header tiles for model calls, input/output tokens, findings (6), and delegations (3) over a single chronological timeline that interleaves delegations (implementer, validator, simplicity_reviewer), the minimal_new_code minimality rung, review findings by severity, and tool events: the per-task audit trail tying findings, delegations, verdicts, and spend to the sessions that produced them" width="900">
-
-It is an **index over evidence, never a gate**: a disposable SQLite cache under `.quality-loop/control/` (self-gitignored, excluded from attestation) rebuilt from sources of truth — host transcripts and loop artifacts. Local-only by construction: stdlib `http.server` hard-bound to `127.0.0.1`, GET-only API, zero dependencies, no conversation bodies stored beyond a 160-char title line and truncated tool targets. Spend is reported in tokens; USD appears only if you supply your own `control_plane.prices` — no vendor price data ships. Opt-in hooks (`control_plane.enabled`) record session start/end and autostart the server; the ingest path always exits 0, so a broken observability plane can never break a session. **40 add-on cases** pin the whole surface (kept out of the core gate-case headline because the add-on is not installed by default). See [`docs/control-plane.md`](control-plane.md).
+The server listens on `127.0.0.1`. Starting it indexes local session metadata
+under `.quality-loop/control/`. Stop with Ctrl+C. Background event hooks require
+a separate installation and consent. See [storage, privacy and reporting](control-plane.md).
 
 ---
 
@@ -380,7 +375,7 @@ It is an **index over evidence, never a gate**: a disposable SQLite cache under 
 
 **Does it actually run my tests?** Yes, when you allowlist the exact recorded command. `verify` re-executes pass-labeled commands, and for medium+ changes with proposed tests it also requires the proving command to fail against old source plus those tests. It is not a sandbox or a replacement for CI; it runs repo-defined commands with your local permissions.
 
-**Is the independent review really independent?** The checker enforces a distinct, named reviewer in fresh context who did not patch the code, and it rejects a same-family review when actual model-family evidence is recorded. A medium task may declare a loud `REVIEW NOT INDEPENDENT` fallback with a reason when only one family is available; high-risk work may not. Session identity and freshness are still self-attested, not cryptographic.
+**Is the independent review really independent?** The checker enforces a distinct, named reviewer in fresh context who did not patch the code, and it rejects a same-family review when actual model-family evidence is recorded. Session identity and freshness are still self-attested, not cryptographic.
 
 **Do I need the Python helper?** No. The loop works as pure instructions. The helper is an optional, stdlib-only accelerator for teams that want runnable record gates.
 

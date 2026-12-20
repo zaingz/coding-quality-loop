@@ -8,158 +8,195 @@
      Served by quality_loop_control.py on 127.0.0.1; reads the GET-only JSON API. -->
 <style>
 :root {
-  --bg: #f6f7f9; --surface: #ffffff; --surface-2: #eef1f4; --border: #dfe4ea;
-  --text: #1a2230; --muted: #5e6b7c; --accent: #2f7e97; --accent-soft: #e3eff3;
-  --accent-2: #8a5cb0; --ok: #2e8f54; --warn: #b07f24; --err: #c14848;
-  --mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
-  --sans: system-ui, -apple-system, "Segoe UI", sans-serif;
+  color-scheme: light;
+  --bg: light-dark(#fff,#0b0e13); --surface: light-dark(#f3f4f6,#141921);
+  --rule: light-dark(#d9dde3,#2a313b); --ink: light-dark(#0b0e13,#e6e8ec);
+  --muted: light-dark(#4b5563,#a3abb8); --shade: light-dark(#a5afbf,#586474);
+  --blue: light-dark(#1b5fc1,#7cc4ff); --red: light-dark(#c02935,#f87171);
+  --mono: ui-monospace,"SF Mono",Menlo,Consolas,monospace;
 }
-@media (prefers-color-scheme: dark) {
-  :root {
-    --bg: #0e1116; --surface: #161b22; --surface-2: #1d242e; --border: #232b36;
-    --text: #e8edf2; --muted: #8b98a8; --accent: #5aa8c2; --accent-soft: #16303a;
-    --accent-2: #ab86cf; --ok: #46b070; --warn: #d0a04a; --err: #d96a6a;
-  }
+@media(prefers-color-scheme:dark) { :root { color-scheme:dark } }
+:root[data-theme="light"] { color-scheme:light }
+:root[data-theme="dark"] { color-scheme:dark }
+* { box-sizing:border-box; margin:0 }
+body { background:var(--bg); color:var(--ink); font:14px/1.5 system-ui,sans-serif;
+  display:grid; grid-template-columns:214px minmax(0,1fr); font-variant-numeric:tabular-nums }
+a { color:inherit; text-underline-offset:3px }
+button,select { font:inherit; color:inherit; background:var(--bg); cursor:pointer; border:1px solid var(--rule); border-radius:6px; padding:7px 12px }
+:focus-visible { outline:2px solid var(--blue); outline-offset:2px }
+button:hover,select:hover,.rowlink:hover,.rowlink:focus-visible,summary:hover { background:var(--surface) }
+.rowlink { cursor:pointer }
+.rowlink:focus-visible { outline-offset:-2px }
+nav { display:flex; flex-direction:column; padding:32px 20px 22px; height:100dvh; position:sticky; top:0; overflow:auto; border-right:1px solid var(--rule) }
+.brand { display:flex; align-items:center; gap:11px; font-size:16px; font-weight:720; line-height:1.1; letter-spacing:-.035em; margin:0 10px 30px }
+.brand svg { flex-shrink:0 }
+#links { flex:1 }
+#links a { display:block; margin:2px 0; padding:8px 12px; border-radius:6px; text-decoration:none; color:var(--muted); font-weight:500 }
+#links a:hover { color:var(--ink); background:var(--surface) }
+#links a[aria-current] { background:var(--ink); color:var(--bg); font-weight:650 }
+#links hr { margin:16px 12px; border:0; border-top:1px solid var(--rule) }
+#jump { display:none }
+#themebtn { margin-top:22px; font-size:13px; text-align:left }
+.foot { font-size:12px; color:var(--muted); padding:10px 2px 0 }
+main:focus { outline:none }
+main { width:100%; min-width:0; max-width:1440px; margin:0 auto; padding:clamp(26px,3vw,48px) clamp(24px,4vw,68px) 60px; overflow-wrap:anywhere }
+h1 { font-size:clamp(28px,3vw,38px); line-height:1.16; letter-spacing:-.045em; margin-bottom:8px }
+h2 { font-size:18px; font-weight:660; line-height:1.3; letter-spacing:-.025em; margin:30px 0 12px }
+h3 { font-size:16px; letter-spacing:-.012em }
+.sub,.empty,.k,.mut,.legend,.t { color:var(--muted); font-size:13px }
+.sub { margin-bottom:22px }
+.empty { padding:26px 10px; text-align:center }
+.tiles { display:grid; grid-template-columns:repeat(auto-fit,minmax(128px,1fr)); background:var(--surface); border-radius:10px; padding:5px }
+.tile { padding:14px 18px; display:flex; flex-direction:column-reverse; gap:6px; justify-content:flex-end }
+.v { font-size:clamp(21px,2.1vw,30px); font-weight:625; line-height:1.1; letter-spacing:-.04em }
+.k:first-letter,th:first-letter { text-transform:uppercase }
+.card,.tablewrap,.candidate { border:1px solid var(--rule); border-radius:10px; margin-bottom:12px; overflow:hidden }
+.card { padding:18px 20px }
+.tablewrap { overflow-x:auto }
+table { border-collapse:collapse; width:100%; font-size:13px }
+th,td { text-align:left; padding:12px 14px; border-bottom:1px solid var(--rule); white-space:nowrap }
+tr:last-child td { border:0 }
+th { color:var(--muted); font-weight:550; font-size:12px; background:var(--surface) }
+.num { text-align:right }
+.mono,code,pre,.kv dd { font-family:var(--mono); font-size:12.5px }
+pre { white-space:pre-wrap; overflow-wrap:anywhere }
+.ell { white-space:normal; min-width:100px; max-width:300px }
+.wrap td { white-space:normal }
+.wrap td:last-child { min-width:180px }
+.pill { display:inline-block; padding:2px 7px; border-radius:4px; font-size:12px; font-weight:550; background:var(--surface) }
+.pill.ok,.pill.warn,.pill.err { padding-left:0; background:transparent }
+.pill.ok:before { content:"■ "; color:var(--ink) }
+.pill.warn:before { content:"□ " }
+.err,.contradicted { color:var(--red) }
+.pill.err:before { content:"⊠ " }
+.dot { display:inline-block; width:7px; height:7px; margin-right:6px; vertical-align:1px; background:currentColor }
+.dot.sent { background:var(--shade) }
+.share { display:flex; gap:10px; align-items:center; justify-content:space-between; min-width:100px }
+.track { height:6px; flex:1; background:var(--rule) }
+.track i { display:block; height:100%; background:var(--ink) }
+.seg { display:flex; gap:4px; margin-bottom:14px; flex-wrap:wrap }
+.seg button { text-transform:capitalize; font-size:13px }
+.seg button[aria-pressed=true],.primary { color:var(--bg); background:var(--ink); border-color:var(--ink) }
+.primary:hover { background:var(--muted) }
+.pagehead,.split,.legend,.actions { display:flex; gap:12px; justify-content:space-between; align-items:center; flex-wrap:wrap }
+.pagehead { margin-bottom:26px }
+.pagehead .sub { margin-bottom:0 }
+.actions,.legend { justify-content:start }
+.legend { gap:18px; font-size:12px }
+.legend i { display:inline-block; width:10px; height:10px; margin-right:6px }
+.chart { padding:20px 22px }
+.chart h2 { margin:0 }
+.plot { display:flex; height:166px; gap:2%; margin:16px 0 6px; align-items:end; padding:0 1%;
+  border-block:1px solid var(--rule); background:linear-gradient(transparent 49.5%,var(--rule) 50%,transparent 50.5%) }
+.day { height:100%; flex:1; display:flex; flex-direction:column; justify-content:end; align-items:center; position:relative }
+.day i { width:100%; max-width:48px }
+.in { background:var(--shade) }
+.out { background:var(--ink) }
+.tip { display:none; position:absolute; top:0; z-index:1; background:var(--bg); padding:8px 12px; border:1px solid var(--rule);
+  border-radius:6px; font-size:12px; white-space:nowrap; box-shadow:0 4px 12px #0001 }
+.day:nth-child(-n+6) .tip { left:0 }
+.day:nth-last-child(-n+6) .tip { right:0 }
+.day:hover .tip,.day:focus .tip { display:block }
+.back { display:inline-block; margin-bottom:18px }
+.kv { display:grid; grid-template-columns:minmax(8em,max-content) 1fr; gap:8px 16px; font-size:13px }
+.kv dt { color:var(--muted) }
+.kv dd { min-width:0 }
+.tl { list-style:none; padding:0 }
+.tl li { display:grid; grid-template-columns:110px 106px 1fr; gap:12px; padding:10px 0; border-bottom:1px solid var(--rule); align-items:baseline }
+.tl li:last-child { border:0 }
+summary { cursor:pointer; padding:14px 18px }
+details + details { border-top:1px solid var(--rule) }
+details[open] summary { font-weight:600 }
+.details { padding:0 18px 16px }
+.details p,.details pre,.details dl { margin-top:8px }
+.intro { padding:0 0 6px; max-width:760px }
+.verdict { display:inline-block; font-weight:620; white-space:nowrap; font-size:13px }
+.decision { color:var(--blue) }
+.candidate header { background:var(--surface); padding:14px 18px }
+.candidate summary .verdict { min-width:135px; margin-right:8px }
+.candidate .sub { margin:6px 0 0 }
+.notice { margin:12px 18px }
+.fact { background:var(--surface); padding:12px; border-radius:6px; margin-top:8px }
+@media(max-width:1000px) {
+  body { display:block }
+  nav { position:static; height:auto; display:grid; grid-template-columns:1fr auto auto; align-items:center; gap:10px; padding:16px 20px; border:0; border-bottom:1px solid var(--rule) }
+  .brand { margin:0; font-size:14px; gap:7px }
+  #links,.foot { display:none }
+  #jump { display:block; width:128px }
+  #themebtn { margin:0 }
+  .tiles { grid-template-columns:repeat(auto-fit,minmax(120px,1fr)) }
 }
-:root[data-theme="light"] {
-  --bg: #f6f7f9; --surface: #ffffff; --surface-2: #eef1f4; --border: #dfe4ea;
-  --text: #1a2230; --muted: #5e6b7c; --accent: #2f7e97; --accent-soft: #e3eff3;
-  --accent-2: #8a5cb0; --ok: #2e8f54; --warn: #b07f24; --err: #c14848;
-}
-:root[data-theme="dark"] {
-  --bg: #0e1116; --surface: #161b22; --surface-2: #1d242e; --border: #232b36;
-  --text: #e8edf2; --muted: #8b98a8; --accent: #5aa8c2; --accent-soft: #16303a;
-  --accent-2: #ab86cf; --ok: #46b070; --warn: #d0a04a; --err: #d96a6a;
-}
-* { box-sizing: border-box; margin: 0; }
-html, body { height: 100%; }
-body {
-  font-family: var(--sans); font-size: 14px; line-height: 1.45;
-  background: var(--bg); color: var(--text);
-  display: grid; grid-template-columns: 200px 1fr;
-}
-nav {
-  border-right: 1px solid var(--border); background: var(--surface);
-  padding: 14px 10px; display: flex; flex-direction: column; gap: 2px;
-  position: sticky; top: 0; height: 100vh;
-}
-.brand { font-size: 13px; font-weight: 650; letter-spacing: .04em; padding: 4px 10px 12px; }
-.brand small { display: block; color: var(--muted); font-weight: 400; letter-spacing: .08em; text-transform: uppercase; font-size: 10px; margin-top: 2px; }
-nav button {
-  font: inherit; text-align: left; padding: 7px 10px; border: 0; border-radius: 6px;
-  background: none; color: var(--muted); cursor: pointer;
-}
-nav button:hover { background: var(--surface-2); color: var(--text); }
-nav button.active { background: var(--accent-soft); color: var(--accent); font-weight: 600; }
-nav button:focus-visible, .themebtn:focus-visible, a:focus-visible, td button:focus-visible, .back:focus-visible {
-  outline: 2px solid var(--accent); outline-offset: 1px;
-}
-nav .spacer { flex: 1; }
-.themebtn {
-  font: inherit; font-size: 12px; color: var(--muted); background: none;
-  border: 1px solid var(--border); border-radius: 6px; padding: 5px 10px; cursor: pointer;
-}
-.foot { font-size: 11px; color: var(--muted); padding: 10px 10px 0; }
-main { padding: 22px 26px 60px; min-width: 0; }
-h1 { font-size: 19px; font-weight: 650; margin-bottom: 4px; }
-.sub { color: var(--muted); font-size: 12.5px; margin-bottom: 18px; }
-h2 { font-size: 13px; font-weight: 650; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); margin: 26px 0 10px; }
-.tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; }
-.tile { background: var(--surface); border: 1px solid var(--border); border-radius: 8px; padding: 12px 14px; }
-.tile .v { font-family: var(--mono); font-size: 20px; font-variant-numeric: tabular-nums; }
-.tile .k { color: var(--muted); font-size: 11.5px; margin-top: 2px; }
-.card { background: var(--surface); border: 1px solid var(--border); border-radius: 8px; padding: 14px 16px; margin-bottom: 12px; }
-.tablewrap { overflow-x: auto; background: var(--surface); border: 1px solid var(--border); border-radius: 8px; }
-table { border-collapse: collapse; width: 100%; font-size: 13px; }
-/* Fixed layout keeps wide free-text columns (title/target/brief) from blowing
-   the table past the viewport; long values ellipsize with a full-text title. */
-table.fixed { table-layout: fixed; }
-th, td { text-align: left; padding: 8px 12px; border-bottom: 1px solid var(--border); white-space: nowrap; }
-tr:last-child td { border-bottom: 0; }
-th { color: var(--muted); font-weight: 600; font-size: 11.5px; text-transform: uppercase; letter-spacing: .05em; position: sticky; top: 0; background: var(--surface); z-index: 1; }
-td.num, th.num { text-align: right; font-family: var(--mono); font-variant-numeric: tabular-nums; }
-td .mono, .mono { font-family: var(--mono); font-size: 12.5px; }
-.ell { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 0; }
-tbody tr.rowlink { cursor: pointer; }
-tbody tr.rowlink:hover { background: var(--surface-2); }
-.pill { display: inline-block; padding: 1px 8px; border-radius: 999px; font-size: 11.5px; font-weight: 600; border: 1px solid transparent; }
-.pill.ok { color: var(--ok); background: color-mix(in srgb, var(--ok) 12%, transparent); }
-.pill.warn { color: var(--warn); background: color-mix(in srgb, var(--warn) 14%, transparent); }
-.pill.err { color: var(--err); background: color-mix(in srgb, var(--err) 12%, transparent); }
-.pill.mut { color: var(--muted); background: var(--surface-2); }
-.dot { display: inline-block; width: 7px; height: 7px; border-radius: 50%; margin-right: 6px; vertical-align: 1px; }
-.dot.ok { background: var(--ok); } .dot.err { background: var(--err); } .dot.sent { background: var(--muted); }
-.bar { height: 8px; border-radius: 4px; background: var(--accent); opacity: .85; min-width: 2px; }
-.barwrap { display: flex; align-items: center; gap: 8px; }
-.seg { display: inline-flex; border: 1px solid var(--border); border-radius: 7px; overflow: hidden; margin-bottom: 12px; }
-.seg button { font: inherit; font-size: 12.5px; border: 0; background: var(--surface); color: var(--muted); padding: 6px 14px; cursor: pointer; }
-.seg button + button { border-left: 1px solid var(--border); }
-.seg button.active { background: var(--accent-soft); color: var(--accent); font-weight: 600; }
-.empty { color: var(--muted); padding: 26px; text-align: center; }
-.empty code { font-family: var(--mono); background: var(--surface-2); padding: 2px 6px; border-radius: 4px; }
-a { color: var(--accent); }
-.chartwrap { position: relative; }
-canvas { width: 100%; height: 150px; display: block; }
-.legend { display: flex; gap: 16px; font-size: 12px; color: var(--muted); margin-top: 8px; }
-.legend .swatch { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 5px; vertical-align: 0; }
-.tip {
-  position: absolute; pointer-events: none; background: var(--surface); color: var(--text);
-  border: 1px solid var(--border); border-radius: 6px; padding: 6px 9px; font-size: 12px;
-  box-shadow: 0 4px 14px rgba(0,0,0,.18); white-space: nowrap; opacity: 0; transition: opacity .08s;
-  z-index: 5; font-family: var(--mono);
-}
-pre { font-family: var(--mono); font-size: 12.5px; white-space: pre-wrap; overflow-x: auto; }
-.back { background: none; border: 0; color: var(--accent); font: inherit; cursor: pointer; padding: 0; margin-bottom: 12px; }
-.kv { display: grid; grid-template-columns: max-content 1fr; gap: 4px 16px; font-size: 13px; }
-.kv dt { color: var(--muted); } .kv dd { font-family: var(--mono); font-size: 12.5px; overflow-wrap: anywhere; white-space: normal; }
-.wrap td { white-space: normal; overflow-wrap: anywhere; }
-.tl { list-style: none; padding: 0; margin: 0; }
-.tl li { display: grid; grid-template-columns: 150px 110px 1fr; gap: 12px; padding: 8px 0; border-bottom: 1px solid var(--border); align-items: baseline; }
-.tl li:last-child { border-bottom: 0; }
-.tl .t { color: var(--muted); font-size: 12px; }
-@media (max-width: 720px) {
-  body { grid-template-columns: 1fr; }
-  nav { position: static; height: auto; flex-direction: row; flex-wrap: wrap; }
-  .brand { width: 100%; }
-  .tl li { grid-template-columns: 1fr; gap: 2px; }
-}
-@media (prefers-reduced-motion: no-preference) {
-  nav button, .seg button { transition: background .12s ease; }
+@media(max-width:720px) {
+  main { padding:24px 16px 44px }
+  nav { padding:12px 16px; grid-template-columns:1fr auto }
+  #jump { grid-row:2; grid-column:1/-1; width:100%; min-height:42px }
+  .pagehead { gap:14px; margin-bottom:18px }
+  .tiles { grid-template-columns:repeat(2,minmax(0,1fr)) }
+  .tile,.card { padding:14px }
+  .legend { gap:9px; flex-wrap:wrap }
+  .plot { height:135px; gap:1% }
+  .tip { transform:translateX(-50%); left:50% }
+  .day:nth-child(-n+6) .tip { transform:none }
+  .day:nth-last-child(-n+6) .tip { transform:none; left:auto }
+  .day:first-child .tip { left:0; right:auto }
+  .tl li,.kv { grid-template-columns:1fr; gap:4px }
+  .kv dd { margin-bottom:6px }
+  .candidate summary .verdict { min-width:0; display:block; margin:0 0 6px }
+  summary { list-style:none }
+  summary:after { content:"＋"; float:right }
+  details[open] summary:after { content:"−" }
+  table,tbody { display:block }
+  thead { position:absolute; width:1px; height:1px; clip-path:inset(50%); overflow:hidden }
+  tbody tr { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px 14px; border-top:1px solid var(--rule); padding:14px }
+  tbody tr:first-child { border-top:0 }
+  td,td.num,.ell,.wrap td:last-child { display:block; min-width:0; max-width:none; text-align:left; border:0; white-space:normal; padding:0 }
+  td:first-child,td.ell,td.wide,.wrap td:last-child { grid-column:1/-1 }
+  td:first-child { font-weight:630 }
+  td:before { display:block; content:attr(data-label); color:var(--muted); text-transform:capitalize; font:12px/1.6 system-ui,sans-serif }
+  td:empty { display:none }
 }
 </style>
 </head>
 <body>
 <nav aria-label="Sections">
-  <div class="brand">CQL Control Plane<small>coding-quality-loop</small></div>
-  <button data-view="overview">Overview</button>
-  <button data-view="sessions">Sessions</button>
-  <button data-view="delegations">Delegations</button>
-  <button data-view="tasks">Tasks</button>
-  <button data-view="metrics">Metrics</button>
-  <button data-view="spend">Spend</button>
-  <button data-view="records">Records</button>
-  <button data-view="routing">Routing</button>
-  <button data-view="memory">Memory</button>
-  <button data-view="events">Events</button>
-  <div class="spacer"></div>
-  <button class="themebtn" id="themebtn" aria-label="Cycle color theme">theme: auto</button>
-  <div class="foot" id="foot">local · read-only</div>
+  <div class="brand">
+    <svg viewBox="0 0 46 46" width="32" height="32" fill="none" aria-hidden="true">
+      <path fill="currentColor" d="M0 0h20v20H0z"/>
+      <path stroke="currentColor" stroke-width="2.5" d="M27 1.25h17.5v17.5H27z M30 4l11.5 12M41.5 4L30 16 M1.25 27h17.5v17.5H1.25z"/>
+      <path stroke="var(--blue)" stroke-width="2.5" d="M35.5 26 45 35.5 35.5 45 26 35.5Z"/>
+    </svg>
+    <span>Coding Quality<br>Loop</span>
+  </div>
+  <div id="links">
+    <a href="#/overview">Overview</a>
+    <a href="#/outcomes">Outcomes</a>
+    <a href="#/tasks">Tasks</a>
+    <a href="#/records">Records</a>
+    <hr>
+    <a href="#/sessions">Sessions</a>
+    <a href="#/delegations">Delegations</a>
+    <a href="#/metrics">Metrics</a>
+    <a href="#/spend">Spend</a>
+    <hr>
+    <a href="#/routing">Model routing</a>
+    <a href="#/memory">Memory</a>
+    <a href="#/events">Hook events</a>
+  </div>
+  <select aria-label="Section" id="jump"></select>
+  <button id="themebtn" aria-label="Cycle color theme"></button>
+  <div class="foot">Local · Read-only</div>
 </nav>
-<main id="main" aria-live="polite"></main>
+<main id="main" tabindex="-1"></main>
 <script>
 "use strict";
 /* ---------- utilities ---------- */
 const $ = (sel, el = document) => el.querySelector(sel);
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const fmt = n => n == null ? "–" : Number(n).toLocaleString("en-US");
-// Model labels: drop the redundant "claude-" prefix, keep other families (gpt-…) whole.
-const shortModel = m => { m = String(m); return m.startsWith("claude-") ? m.slice(7) : m; };
-// Render a distinct-model list (comma string or array) as badges; hides the
-// <synthetic>/unknown placeholders so the row shows only real models used.
 const modelPills = models => {
   const list = (Array.isArray(models) ? models : (models ? String(models).split(",") : []))
     .filter(m => m && m !== "<synthetic>" && m !== "unknown");
-  return [...new Set(list)].map(m => `<span class="pill mut mono" title="${esc(m)}">${esc(shortModel(m))}</span>`).join(" ");
+  return [...new Set(list)].map(m => `<span class="pill mut mono">${esc(m)}</span>`).join(" ");
 };
 // The one compact number formatter: 1.2k / 3.4M / 5.6B, exact below 10k.
 const compact = n => {
@@ -170,7 +207,7 @@ const compact = n => {
   if (Math.abs(n) >= 1e4) return (n / 1e3).toFixed(1) + "k";
   return String(n);
 };
-const usd = n => n == null ? "" : "$" + Number(n).toFixed(n < 10 ? 4 : 2);
+const usd = n => n == null ? "–" : n > 0 && n < .0001 ? "&lt;$0.0001" : "$" + Number(n).toFixed(n < 10 ? 4 : 2);
 // Human duration from seconds: "1h 2m" / "3m 5s" / "45s".
 const dur = secs => {
   if (secs == null) return "–";
@@ -226,7 +263,7 @@ let theme = localStorage.getItem("cql-theme") || "auto";
 function applyTheme() {
   if (theme === "auto") document.documentElement.removeAttribute("data-theme");
   else document.documentElement.setAttribute("data-theme", theme);
-  $("#themebtn").textContent = "theme: " + theme;
+  $("#themebtn").textContent = "Theme · " + theme;
 }
 $("#themebtn").addEventListener("click", () => {
   theme = THEMES[(THEMES.indexOf(theme) + 1) % THEMES.length];
@@ -234,164 +271,224 @@ $("#themebtn").addEventListener("click", () => {
   applyTheme();
 });
 applyTheme();
-/* ---------- router ---------- */
+/* ---------- navigation ---------- */
 const main = $("#main");
-let current = "overview", spendBy = "model", timer = null, renderSeq = 0;
-function navigate(view) {
-  location.hash = "#/" + view;
+const links = document.querySelectorAll("#links a");
+const views = {overview, outcomes, tasks, records, sessions, delegations, metrics, spend:spendView, routing, memory, events};
+const jump = $("#jump");
+for (const link of links) jump.add(new Option(link.textContent, link.hash));
+jump.onchange = () => { location.hash = jump.value; };
+let spendBy = "model", timer, renderSeq = 0;
+
+function labelTables() {
+  for (const table of main.querySelectorAll("table")) {
+    const heads = [...table.querySelectorAll("th")].map(h => h.textContent);
+    for (const row of table.tBodies[0].rows) {
+      for (const cell of row.cells) cell.dataset.label = heads[cell.cellIndex];
+    }
+  }
 }
-function userIsInteracting() {
-  // A poll re-render replaces main's DOM; never yank focus or a text
-  // selection out from under the user.
-  const sel = getSelection();
-  if (sel && !sel.isCollapsed && main.contains(sel.anchorNode)) return true;
-  return main.contains(document.activeElement) && document.activeElement !== main;
-}
-function route(fromPoll) {
-  if (fromPoll && userIsInteracting()) return;
-  const hash = location.hash.replace(/^#\//, "") || "overview";
-  const parts = hash.split("/");
-  const view = parts[0];
-  let arg = parts.slice(1).join("/");
-  try { arg = decodeURIComponent(arg); } catch (e) { /* keep raw */ }
-  current = view;
-  document.querySelectorAll("nav [data-view]").forEach(b =>
-    b.classList.toggle("active", b.dataset.view === view));
-  render(view, arg).catch(err => {
-    main.innerHTML = `<div class="card"><span class="pill err">unreachable</span>
-      <p style="margin-top:8px">Could not reach the control-plane API (${esc(err.message)}).
-      Is the server running? <span class="mono">python3 scripts/quality_loop.py control-serve</span></p></div>`;
-  });
-  clearInterval(timer);
-  timer = setInterval(() => { if (!document.hidden) route(true); }, 5000);
-}
-document.querySelectorAll("nav [data-view]").forEach(b =>
-  b.addEventListener("click", () => navigate(b.dataset.view)));
-window.addEventListener("hashchange", () => route(false));
-/* ---------- views ---------- */
-const VIEWS = {overview, sessions, delegations, tasks, metrics, spend: spendView, records, routing, memory, events};
-async function render(view, arg) {
-  // Monotonic token: a stale async completion (slow fetch overtaken by a
-  // newer navigation or poll tick) must not overwrite the newer view.
+
+async function route(poll = false) {
+  clearTimeout(timer);
+  const [name, ...rest] = location.hash.slice(2).split("/");
+  const view = Object.hasOwn(views, name) ? name : "overview";
   const seq = ++renderSeq;
   const stale = () => seq !== renderSeq;
-  if (view === "sessions" && arg) return sessionView(arg, stale);
-  if (view === "tasks" && arg) return taskView(arg, stale);
-  const fn = Object.prototype.hasOwnProperty.call(VIEWS, view) ? VIEWS[view] : overview;
-  return fn(stale);
+  jump.value = "#/" + view;
+  for (const a of links) {
+    if (a.hash === jump.value) a.setAttribute("aria-current", "page");
+    else a.removeAttribute("aria-current");
+  }
+  try {
+    const id = decodeURIComponent(rest.join("/"));
+    if (view === "sessions" && id) await sessionView(id, stale);
+    else if (view === "tasks" && id) await taskView(id, stale);
+    else await views[view](stale);
+    if (stale()) return;
+    labelTables();
+    if (!poll) {
+      document.title = jump.selectedOptions[0].textContent + " · Coding Quality Loop";
+      window.scrollTo(0, 0);
+      if (main.contains(document.activeElement) || document.activeElement === document.body) main.focus({preventScroll:true});
+    }
+  } catch (error) {
+    if (stale()) return;
+    main.innerHTML = `<h1>Couldn’t load this view</h1><p role="alert">${esc(error.message)}</p>`;
+  }
+  if (view !== "outcomes") timer = setTimeout(refresh, 5000);
 }
+function refresh() {
+  if (document.hidden || (main.contains(document.activeElement) && document.activeElement !== main)
+      || !getSelection().isCollapsed || main.querySelector("details[open]")) {
+    timer = setTimeout(refresh, 5000);
+  } else route(true);
+}
+window.addEventListener("hashchange", () => route());
+
 function tokensCell(row) {
-  return `<td class="num" title="${fmt(row.input_tokens)} in">${compact(row.input_tokens)}</td>
-          <td class="num" title="${fmt(row.output_tokens)} out">${compact(row.output_tokens)}</td>`;
+  return ["input_tokens","output_tokens"].map(key =>
+    `<td class="num" title="${fmt(row[key])}">${compact(row[key])}</td>`).join("");
 }
 function wireRowlinks(prefix) {
   main.querySelectorAll("tr.rowlink").forEach(tr => {
-    const go = () => navigate(prefix + encodeURIComponent(tr.dataset.id));
-    tr.addEventListener("click", go);
-    tr.addEventListener("keydown", e => { if (e.key === "Enter") go(); });
+    const go = () => { location.hash = "#/" + prefix + encodeURIComponent(tr.dataset.id); };
+    tr.onclick = go;
+    tr.onkeydown = e => { if (e.key === "Enter") go(); };
   });
+}
+function share(value, total) {
+  if (!total) return "–";
+  const pct = (value / total * 100).toFixed(1);
+  return `<div class="share"><span class="track"><i style="width:${pct}%"></i></span>${pct}%</div>`;
+}
+function tile(value, label) {
+  return `<div class="tile"><div class="v" title="${fmt(value)}">${compact(value)}</div><div class="k">${label}</div></div>`;
 }
 async function overview(stale) {
   const o = await api("/api/overview");
-  if (stale && stale()) return;
+  if (stale()) return;
   const t = o.totals;
-  const days = [...o.by_day].filter(d => d.key !== "unknown").sort((a, b) => a.key < b.key ? -1 : 1).slice(-21);
+  const days = o.by_day.filter(d => d.key !== "unknown").slice(0,21).reverse();
+  const max = Math.max(1,...days.map(d => d.input_tokens + d.output_tokens));
   main.innerHTML = `
-    <h1>Overview</h1>
-    <div class="sub">last indexed ${when(o.last_index_at)}${o.skipped_lines ? ` · <span class="pill warn">${fmt(o.skipped_lines)} unparsed lines skipped</span>` : ""}</div>
-    ${o.zero_usage_lines ? `<div class="card" style="margin:8px 0"><span class="pill warn">drift canary</span>
-      token counts may be stale — transcript format may have changed
-      (${fmt(o.zero_usage_lines)} model line(s) carried zero/absent usage; if your host renamed its usage keys, the index is filling with zeros)</div>` : ""}
-    <div class="tiles">
-      <div class="tile"><div class="v">${fmt(t.sessions)}</div><div class="k">sessions</div></div>
-      <div class="tile"><div class="v">${fmt(t.model_calls)}</div><div class="k">model calls</div></div>
-      <div class="tile"><div class="v">${fmt(t.tool_calls)}</div><div class="k">tool calls</div></div>
-      <div class="tile"><div class="v" title="${fmt(t.input_tokens)}">${compact(t.input_tokens)}</div><div class="k">input tokens</div></div>
-      <div class="tile"><div class="v" title="${fmt(t.output_tokens)}">${compact(t.output_tokens)}</div><div class="k">output tokens</div></div>
-      <div class="tile"><div class="v" title="${fmt(t.cache_read_tokens)}">${compact(t.cache_read_tokens)}</div><div class="k">cache read</div></div>
-      ${t.cost_usd != null ? `<div class="tile"><div class="v">${usd(t.cost_usd)}</div><div class="k">est. spend (your prices)</div></div>` : ""}
+    <div class="pagehead">
+      <div><h1>Overview</h1><div class="sub">Indexed ${when(o.last_index_at)}${o.skipped_lines ? ` · ${fmt(o.skipped_lines)} unreadable lines skipped` : ""}</div></div>
+      <a href="#/outcomes">View a comparison →</a>
     </div>
-    <h2>Tokens by day</h2>
-    <div class="card">${days.length
-      ? `<div class="chartwrap"><canvas id="chart" height="150"></canvas><div class="tip" id="tip"></div></div>
-         <div class="legend"><span><span class="swatch" style="background:var(--accent)"></span>input</span><span><span class="swatch" style="background:var(--accent-2)"></span>output</span></div>`
-      : '<div class="empty">no indexed activity yet — run <code>control-index</code></div>'}</div>
-    <h2>By model</h2>
+    ${o.zero_usage_lines ? `<div class="card" role="status">Some token counts may be stale.
+      ${fmt(o.zero_usage_lines)} entries had missing or empty usage. Check the transcript format.</div>` : ""}
+    <div class="tiles">
+      ${tile(t.sessions,"Sessions")}${tile(t.model_calls,"Model calls")}${tile(t.tool_calls,"Tool calls")}
+      ${t.cost_usd == null ? "" : `<div class="tile"><div class="v">${usd(t.cost_usd)}</div><div class="k">Estimated cost</div></div>`}
+    </div>
+    <h2>Token activity</h2>
+    <div class="card chart">${days.length ? `
+      <div class="split"><div class="legend"><span><i class="in"></i>Input</span><span><i class="out"></i>Output</span></div>
+        <span class="mut">Peak ${compact(max)} · ${days.length} active ${days.length === 1 ? "day" : "days"}</span></div>
+      <div class="plot" role="group" aria-label="Daily tokens, excluding cache reads and writes">
+        ${days.map(d => `<div class="day" tabindex="0" role="img" aria-label="${esc(d.key)}, ${fmt(d.input_tokens)} input, ${fmt(d.output_tokens)} output">
+          <i class="out" style="height:${d.output_tokens/max*100}%"></i>
+          <i class="in" style="height:${d.input_tokens/max*100}%"></i>
+          <span class="tip">${esc(d.key)}<br>${fmt(d.input_tokens)} in<br>${fmt(d.output_tokens)} out</span></div>`).join("")}
+      </div>
+      <div class="split mut"><span>${esc(days[0].key)}</span><span>${days.length > 1 ? esc(days.at(-1).key) : ""}</span></div>`
+      : '<p class="empty">No dated model calls in this project yet.</p>'}</div>
+    <div class="tiles">
+      ${tile(t.input_tokens,"Input")}${tile(t.output_tokens,"Output")}
+      ${tile(t.cache_read_tokens,"Cache reads")}${tile(t.cache_creation_tokens,"Cache writes")}
+    </div>
+    <h2>Usage by model</h2>
     ${spendTable(o.by_model, "model")}`;
-  if (days.length) drawStacked($("#chart"), $("#tip"), days);
-}
-// Labeled stacked bars: input (bottom) + output (top) per day. A left gutter
-// carries y-axis ticks (0 + max via the shared formatter); bars are capped and
-// centered in their slot so a single day reads as one tidy bar, not a full-plot
-// block, and 30 days still fill the width. Hover names the day and both series.
-const BAR_MAX = 64;
-function drawStacked(canvas, tip, days) {
-  const dpr = window.devicePixelRatio || 1;
-  const w = canvas.clientWidth, h = 150, padB = 16, padT = 6, padL = 44;
-  canvas.width = w * dpr; canvas.height = h * dpr;
-  const ctx = canvas.getContext("2d");
-  ctx.scale(dpr, dpr);
-  const css = getComputedStyle(document.documentElement);
-  const cIn = css.getPropertyValue("--accent").trim();
-  const cOut = css.getPropertyValue("--accent-2").trim();
-  const muted = css.getPropertyValue("--muted").trim();
-  const border = css.getPropertyValue("--border").trim();
-  const totals = days.map(d => (d.input_tokens || 0) + (d.output_tokens || 0));
-  const max = Math.max(...totals, 1);
-  const usable = h - padB - padT;
-  const plotW = w - padL;
-  const n = days.length, slot = plotW / n;
-  const bw = Math.min(slot * 0.7, BAR_MAX);
-  ctx.font = "10px " + css.getPropertyValue("--mono");
-  // y-axis: baseline + max gridline, labeled with the compact formatter.
-  ctx.strokeStyle = border; ctx.lineWidth = 1; ctx.globalAlpha = 1;
-  [0, max].forEach(val => {
-    const y = h - padB - (val / max) * usable;
-    ctx.beginPath(); ctx.moveTo(padL, y + 0.5); ctx.lineTo(w, y + 0.5); ctx.stroke();
-    ctx.fillStyle = muted; ctx.textAlign = "right"; ctx.textBaseline = "middle";
-    ctx.fillText(compact(val), padL - 6, y);
-  });
-  ctx.textAlign = "left"; ctx.textBaseline = "alphabetic";
-  const geo = [];
-  days.forEach((d, i) => {
-    const x = padL + i * slot + (slot - bw) / 2;
-    const ih = Math.max((d.input_tokens || 0) / max * usable, 0);
-    const oh = Math.max((d.output_tokens || 0) / max * usable, 0);
-    ctx.globalAlpha = .9;
-    ctx.fillStyle = cIn; ctx.fillRect(x, h - padB - ih, bw, ih);
-    ctx.fillStyle = cOut; ctx.fillRect(x, h - padB - ih - oh, bw, oh);
-    ctx.globalAlpha = 1;
-    if (n <= 24) { ctx.fillStyle = muted; ctx.fillText(String(d.key).slice(5), x, h - 3); }
-    geo.push({x, bw, d});
-  });
-  canvas.onmousemove = ev => {
-    const r = canvas.getBoundingClientRect();
-    const mx = ev.clientX - r.left;
-    const hit = geo.find(g => mx >= g.x && mx <= g.x + g.bw);
-    if (!hit) { tip.style.opacity = 0; return; }
-    tip.innerHTML = `${esc(hit.d.key)}<br>in ${fmt(hit.d.input_tokens)} · out ${fmt(hit.d.output_tokens)} · total ${fmt((hit.d.input_tokens || 0) + (hit.d.output_tokens || 0))}`;
-    tip.style.opacity = 1;
-    const tw = tip.offsetWidth;
-    tip.style.left = Math.max(0, Math.min(hit.x + hit.bw / 2 - tw / 2, w - tw)) + "px";
-    tip.style.top = "0px";
-  };
-  canvas.onmouseleave = () => { tip.style.opacity = 0; };
 }
 function spendTable(rows, by) {
-  if (!rows || !rows.length) return '<div class="card"><div class="empty">nothing indexed yet</div></div>';
-  const max = Math.max(...rows.map(r => r.output_tokens || 0), 1);
-  const hasCost = rows.some(r => r.cost_usd != null);
+  if (!rows.length) return '<p class="empty">No model calls indexed for this project yet.</p>';
+  const total = rows.reduce((sum,r) => sum + r.output_tokens, 0);
+  const priced = rows.filter(r => r.cost_usd != null).length;
   return `<div class="tablewrap"><table>
-    <thead><tr><th>${esc(by)}</th><th>share</th><th class="num">calls</th><th class="num">in</th><th class="num">out</th><th class="num">cache read</th>${hasCost ? '<th class="num">est. usd</th>' : ""}</tr></thead>
+    <thead><tr><th>${esc(by)}</th><th>Output share</th><th class="num">Calls</th><th class="num">In</th><th class="num">Out</th><th class="num">Cache read</th><th class="num">Cache write</th>${priced ? '<th class="num">Est. USD</th>' : ""}</tr></thead>
     <tbody>${rows.map(r => `<tr>
       <td class="mono">${by === "session" ? sessionLink(r.key) : esc(r.key)}</td>
-      <td style="min-width:120px"><div class="barwrap"><div class="bar" style="width:${Math.round((r.output_tokens || 0) / max * 100)}%"></div></div></td>
+      <td>${share(r.output_tokens,total)}</td>
       <td class="num">${fmt(r.calls)}</td>${tokensCell(r)}
       <td class="num" title="${fmt(r.cache_read_tokens)}">${compact(r.cache_read_tokens)}</td>
-      ${hasCost ? `<td class="num">${usd(r.cost_usd)}</td>` : ""}
+      <td class="num" title="${fmt(r.cache_creation_tokens)}">${compact(r.cache_creation_tokens)}</td>
+      ${priced ? `<td class="num">${usd(r.cost_usd)}</td>` : ""}
     </tr>`).join("")}</tbody></table></div>
-    ${hasCost ? "" : '<p class="sub" style="margin-top:8px">Costs appear when you set <span class="mono">control_plane.prices</span> in quality-loop.config.json — this tool ships no vendor price data.</p>'}`;
+    ${priced === rows.length ? "" : '<p class="sub">Estimates need a rate for every token type used. Set exact model IDs in <code>control_plane.prices</code>.</p>'}`;
 }
+
+/* ---------- saved comparison reports ---------- */
+const marks = new Map([["supported","■"],["contradicted","⊠"],["unknown","□"],["decision needed","◇"]]);
+let savedReport;
+function verdict(state) {
+  if (!marks.has(state)) throw new Error("Invalid verdict");
+  return `<span class="verdict ${state.split(" ")[0]}">${marks.get(state)} ${state}</span>`;
+}
+const hashLabel = id => id ? `<code title="${esc(id)}">${esc(id.slice(0,9))}</code>` : "unavailable";
+const fact = value => value === undefined ? "unobserved" : esc(JSON.stringify(value));
+function reading(side) {
+  if (!side) return "unobserved";
+  const value = side.readings !== undefined ? "repeated " + fact(side.readings) : fact(side.actual);
+  return value + (side.reason ? " · " + esc(side.reason) : "")
+    + (side.window_ms == null ? "" : ` · ${fmt(side.window_ms)} ms · drained ${fact(side.drained)} · control ${fact(side.control)}`)
+    + (side.conflicts || []).map(p => `<br>Conflicts with ${esc(p.command)} · ${fact(p.readings ?? p.actual)}`).join("");
+}
+function observation(o) {
+  const before = o.base?.facts, after = o.candidate?.facts;
+  const keys = new Set([...Object.keys(before || {}), ...Object.keys(after || {})]);
+  return `<div class="fact">${verdict(o.state)} · ${esc(o.effect || o.case)} · ${esc(o.reason)}
+    <dl class="kv"><dt>Expected</dt><dd>${fact(o.want)}${o.through_ms == null ? "" : ` through ${fmt(o.through_ms)} ms`}</dd>
+      <dt>Base</dt><dd>${reading(o.base)}</dd><dt>Candidate</dt><dd>${reading(o.candidate)}</dd>
+      ${[...keys].map(k => `<dt>${esc(k)}</dt><dd>${fact(before?.[k])} → ${fact(after?.[k])}</dd>`).join("")}
+    </dl></div>`;
+}
+function candidate(c, report) {
+  const issues = (id,commands,label) => (commands || []).map(cmd =>
+    `<p class="notice">${label} · ${esc(report.runs?.[id]?.[cmd]?.state || "incomplete")} · <code>${esc(cmd)}</code></p>`).join("");
+  if (!Array.isArray(c.claims) || (!c.claims.length && c.state !== "unknown")) throw new Error("Missing claims");
+  return `<section class="candidate">
+    <header class="split"><h3>${hashLabel(report.base)} → ${hashLabel(c.candidate)}</h3>${verdict(c.state)}</header>
+    ${c.reason ? `<p class="notice">${esc(c.reason)}</p>` : ""}
+    ${(c.changed_reference_files || []).map(path => `<p class="notice">Pinned file changed · <code>${esc(path)}</code></p>`).join("")}
+    ${issues(report.base,c.incomplete_base_commands,"Base")}${issues(c.candidate,c.incomplete_commands,"Candidate")}
+    ${c.claims.map(claim => `<details ${claim.state === "supported" ? "" : "open"}>
+      <summary>${verdict(claim.state)}${esc(claim.criterion)}</summary>
+      <div class="details">${claim.observations.some(o => o.reason === claim.reason) ? "" : esc(claim.reason)}
+        ${claim.example ? `<p>${esc(claim.example)}</p>` : ""}
+        ${claim.decision ? `<p>Owner chose ${esc(claim.decision)} · ${esc(claim.evidence)}</p>` : ""}
+        ${claim.observations.map(observation).join("")}
+        <p class="sub">${[claim.kind,claim.source,claim.command].filter(Boolean).map(esc).join(" · ")}</p>
+      </div></details>`).join("")}</section>`;
+}
+function reportBody(report) {
+  const groups = report?.comparisons ?? [];
+  if (report?.schema !== "cql.compare.v1" || report.advisory !== true || !Array.isArray(groups)
+      || (!groups.length && !(report.state === "unknown" && report.reason))) throw new Error("Invalid comparison");
+  return `<div class="intro"><h2>${esc(report.goal || "Comparison unavailable")}</h2>
+    <p>${esc(report.why)}</p>
+    <p class="sub">${esc(report.source)}${report.reference ? ` · Agreement ${hashLabel(report.reference)}` : ""}</p>
+    ${report.reason ? `<p>${verdict(report.state)} · ${esc(report.reason)}</p>` : ""}
+    ${report.amendment ? `<pre>${esc(JSON.stringify(report.amendment,null,2))}</pre>` : ""}
+    ${(report.reference_changes || []).map(p => `<p>Reference changed · ${esc(p)}</p>`).join("")}
+    ${(report.revised_or_removed || []).map(p => `<p>Revised or removed · ${esc(p)}</p>`).join("")}</div>
+    ${groups.map(c => candidate(c,report)).join("")}
+    ${report.reproduce ? `<details><summary>Recorded command</summary><pre class="details">${esc(report.reproduce)}</pre></details>` : ""}`;
+}
+function outcomes(stale) {
+  main.innerHTML = `<div class="pagehead">
+    <div><h1>Outcomes</h1><p class="sub">Saved evidence · Advisory only</p></div>
+    <div class="actions"><input type="file" id="file" hidden accept=".json,application/json">
+      <button class="primary" id="open">Open report</button>
+      ${savedReport ? '<button id="clear">Clear</button>' : ""}</div></div>
+    <p class="sub">The file stays in this tab. Opening it runs no commands and uploads nothing.</p>
+    <p role="alert"></p>
+    ${savedReport ? savedReport : `<section class="card">
+      <h3>Compare a change against a trusted base</h3>
+      <p class="sub">In a disposable project with a pinned agreement, run the comparison with reviewed code and no credentials. Then open the JSON file here.</p>
+      <pre>cql compare --base origin/main --output ../review.json</pre></section>
+      <div class="legend">${[...marks.keys()].map(verdict).join("")}</div>`}`;
+  const input = $("#file");
+  $("#open").onclick = () => input.click();
+  if (savedReport) $("#clear").onclick = () => { savedReport = null; route(); };
+  input.onchange = async () => {
+    const file = input.files[0];
+    if (!file) return;
+    $("#open").disabled = true;
+    try {
+      const data = JSON.parse(await file.text());
+      if (stale()) return;
+      savedReport = reportBody(data);
+      route();
+    } catch {
+      if (stale()) return;
+      savedReport = null;
+      outcomes(stale);
+      $('[role="alert"]').textContent = "Couldn’t read that report. Open JSON saved by cql compare --output.";
+    }
+  };
+}
+
 function sessionLink(id) {
   if (!id) return "";
   return `<a href="#/sessions/${esc(encodeURIComponent(id))}">${esc(String(id).slice(0, 8))}</a>`;
@@ -402,35 +499,33 @@ function taskLink(id) {
 }
 async function sessions(stale) {
   const data = await api("/api/sessions?limit=300");
-  if (stale && stale()) return;
+  if (stale()) return;
   const rows = data.sessions;
   const hasCost = rows.some(s => s.cost_usd != null);
   main.innerHTML = `
     <h1>Sessions</h1>
-    <div class="sub">${rows.length} indexed session(s) — transcripts for this repo plus hook-reported sessions</div>
-    ${rows.length ? `<div class="tablewrap"><table class="fixed">
-      <colgroup><col style="width:90px"><col style="width:22%"><col style="width:110px"><col style="width:90px"><col style="width:14%"><col style="width:96px"><col style="width:96px"><col style="width:80px"><col style="width:60px"><col style="width:56px"><col style="width:64px"><col style="width:64px">${hasCost ? '<col style="width:70px">' : ""}</colgroup>
-      <thead><tr><th>session</th><th>title</th><th>agent</th><th>host</th><th>models</th><th>started</th><th>last active</th><th class="num">duration</th><th class="num">calls</th><th class="num">tools</th><th class="num">in</th><th class="num">out</th>${hasCost ? '<th class="num">est. usd</th>' : ""}</tr></thead>
+    <div class="sub">${rows.length} recent project sessions · Open one to inspect its models and tools</div>
+    ${rows.length ? `<div class="tablewrap"><table>
+
+      <thead><tr><th>Session</th><th>Host</th><th>Models</th><th>Last active</th><th class="num">Duration</th><th class="num">Calls</th><th class="num">Tools</th><th class="num">In</th><th class="num">Out</th>${hasCost ? '<th class="num">Est. USD</th>' : ""}</tr></thead>
       <tbody>${rows.map(s => `<tr class="rowlink" tabindex="0" data-id="${esc(s.id)}">
-        <td class="mono">${esc(s.id.slice(0, 8))}</td>
-        <td class="ell" title="${esc(s.title || "")}">${esc(s.title || "")}</td>
-        <td class="ell">${s.agent_name ? `<span class="pill mut" title="${esc(s.agent_name)}">${esc(s.agent_name)}</span>` : ""}</td>
-        <td class="mono ell" title="${esc(s.host)}">${esc(s.host)}</td>
+        <td class="ell">${esc(s.title || s.agent_name || s.id.slice(0,8))}<br><span class="mut mono">${esc(s.id.slice(0,8))}</span></td>
+        <td>${esc(s.host)}</td>
         <td class="ell">${modelPills(s.models)}</td>
-        <td>${when(s.started_at)}</td><td>${when(s.last_activity_at)}</td>
-        <td class="num" title="${esc(s.ended_at ? "ended " + absTime(s.ended_at) : "still active — measured to last activity")}">${durSpan(s.started_at, s.ended_at || s.last_activity_at)}</td>
+        <td>${when(s.last_activity_at)}</td>
+        <td class="num">${durSpan(s.started_at, s.ended_at || s.last_activity_at)}</td>
         <td class="num">${fmt(s.model_calls)}</td><td class="num">${fmt(s.tool_calls)}</td>${tokensCell(s)}
         ${hasCost ? `<td class="num">${usd(s.cost_usd)}</td>` : ""}
       </tr>`).join("")}</tbody></table></div>`
-    : '<div class="card"><div class="empty">no sessions yet — run <code>python3 scripts/quality_loop.py control-index</code></div></div>'}`;
+    : '<div class="card"><div class="empty">No project sessions indexed yet. Start an agent session from this project.</div></div>'}`;
   wireRowlinks("sessions/");
 }
 async function sessionView(id, stale) {
   const d = await api("/api/session?id=" + encodeURIComponent(id));
-  if (stale && stale()) return;
+  if (stale()) return;
   const s = d.session;
   main.innerHTML = `
-    <button class="back" onclick="navigate('sessions')">&larr; all sessions</button>
+    <a class="back" href="#/sessions">&larr; All sessions</a>
     <h1>${esc(s.title || s.agent_name || s.id.slice(0, 8))}</h1>
     <div class="sub mono">${esc(s.id)} · ${esc(s.host)} · ${esc(s.git_branch || "")}</div>
     <div class="card"><dl class="kv">
@@ -441,7 +536,7 @@ async function sessionView(id, stale) {
       ${s.cwd ? `<dt>cwd</dt><dd>${esc(s.cwd)}</dd>` : ""}
       ${s.app_version ? `<dt>client</dt><dd>${esc(s.app_version)}</dd>` : ""}
       ${modelPills(d.models.map(m => m.key)) ? `<dt>models</dt><dd>${modelPills(d.models.map(m => m.key))}</dd>` : ""}
-      ${d.parent ? `<dt>spawned by</dt><dd><a href="#" class="mono" data-goto="${esc(d.parent.id)}">${esc(d.parent.agent_name || (d.parent.title || "").slice(0, 48) || d.parent.id.slice(0, 8))}</a></dd>` : ""}
+      ${d.parent ? `<dt>spawned by</dt><dd><a href="#/sessions/${esc(encodeURIComponent(d.parent.id))}" class="mono">${esc(d.parent.agent_name || (d.parent.title || "").slice(0, 48) || d.parent.id.slice(0, 8))}</a></dd>` : ""}
     </dl></div>
     ${d.subagents && d.subagents.length ? `<h2>Sub-agents <span class="pill mut">${d.subagents.length}</span></h2>
     <div class="tablewrap"><table>
@@ -456,15 +551,16 @@ async function sessionView(id, stale) {
       </tr>`).join("")}</tbody></table></div>` : ""}
     <h2>Model usage</h2>
     <div class="tablewrap"><table>
-      <thead><tr><th>model</th><th>agent</th><th class="num">calls</th><th class="num">in</th><th class="num">out</th><th class="num">cache read</th><th class="num">est. usd</th></tr></thead>
+      <thead><tr><th>model</th><th>agent</th><th class="num">calls</th><th class="num">in</th><th class="num">out</th><th class="num">cache read</th><th class="num">cache write</th><th class="num">est. usd</th></tr></thead>
       <tbody>${d.models.map(m => `<tr><td class="mono">${esc(m.key)}</td>
         <td>${m.agent === "main" ? "" : `<span class="pill mut">${esc(m.agent)}</span>`}</td>
         <td class="num">${fmt(m.calls)}</td>${tokensCell(m)}
         <td class="num" title="${fmt(m.cache_read_tokens)}">${compact(m.cache_read_tokens)}</td>
+        <td class="num" title="${fmt(m.cache_creation_tokens)}">${compact(m.cache_creation_tokens)}</td>
         <td class="num">${usd(m.cost_usd)}</td></tr>`).join("")}</tbody></table></div>
     <h2>Recent tool calls</h2>
-    ${d.tools.length ? `<div class="tablewrap"><table class="fixed">
-      <colgroup><col style="width:130px"><col style="width:180px"><col><col style="width:90px"></colgroup>
+    ${d.tools.length ? `<div class="tablewrap"><table>
+
       <thead><tr><th>when</th><th>tool</th><th>target</th><th>status</th></tr></thead>
       <tbody>${d.tools.map(t => `<tr>
         <td>${when(t.ts)}</td><td class="mono ell" title="${esc(t.tool)}">${esc(t.tool)}${t.agent ? ` <span class="pill mut">${esc(t.agent)}</span>` : ""}</td>
@@ -475,32 +571,31 @@ async function sessionView(id, stale) {
       <thead><tr><th>when</th><th>event</th><th>detail</th></tr></thead>
       <tbody>${d.events.map(e => `<tr><td>${when(e.ts)}</td><td class="mono">${esc(e.name)}</td><td class="mono">${esc(e.detail || "")}</td></tr>`).join("")}</tbody></table></div>` : ""}`;
   wireRowlinks("sessions/");
-  main.querySelectorAll("[data-goto]").forEach(el => el.addEventListener("click", e => {
-    e.preventDefault(); navigate("sessions/" + encodeURIComponent(el.dataset.goto));
-  }));
 }
 /* ---------- delegations ---------- */
+function handoffLink(r) {
+  if (!r.session) return r.unjoinable ? "No ID" : "Not indexed";
+  return sessionLink(r.session.id) + (r.follow_up ? " · follow-up" : "");
+}
 async function delegations(stale) {
   const d = await api("/api/delegations");
-  if (stale && stale()) return;
+  if (stale()) return;
   const rows = d.delegations || [];
   const matched = rows.filter(r => !r.unmatched).length;
   main.innerHTML = `
     <h1>Delegations</h1>
-    <div class="sub">orchestrator hand-offs from <span class="mono">.quality-loop/delegations.jsonl</span>, joined to the session each ran in — ${rows.length} total, ${matched} linked</div>
-    ${rows.length ? `<div class="tablewrap"><table class="fixed">
-      <colgroup><col style="width:120px"><col style="width:16%"><col style="width:130px"><col style="width:13%"><col style="width:110px"><col><col style="width:150px"></colgroup>
+    <div class="sub">${matched} of ${rows.length} handoffs linked by session ID</div>
+    ${rows.length ? `<div class="tablewrap"><table>
+
       <thead><tr><th>when</th><th>task</th><th>role</th><th>model</th><th>host</th><th>brief</th><th>session</th></tr></thead>
       <tbody>${rows.map(r => `<tr>
         <td>${when(r.ts)}</td>
         <td class="ell" title="${esc(r.task_id || "")}">${r.task_id ? taskLink(r.task_id) : "<span class='mut'>–</span>"}</td>
         <td>${r.role ? `<span class="pill mut" title="${esc(r.expected_agent_name || "")}">${esc(r.role)}</span>` : ""}</td>
-        <td class="mono ell" title="${esc(r.model || "")}">${r.model ? esc(shortModel(r.model)) : ""}</td>
+        <td class="mono">${esc(r.model)}</td>
         <td class="mono ell" title="${esc(r.host || "")}">${esc(r.host || "")}</td>
         <td class="ell" title="${esc(r.brief_summary || "")}">${esc(r.brief_summary || "")}</td>
-        <td>${r.session ? `${sessionLink(r.session.id)} <span class="pill ok">linked</span>`
-              : r.unjoinable ? '<span class="pill warn" title="delegation ts is not ISO-8601 — record session_id at hand-off">unjoinable</span>'
-              : '<span class="pill warn">unmatched</span>'}</td>
+        <td>${handoffLink(r)}</td>
       </tr>`).join("")}</tbody></table></div>`
     : `<div class="card"><div class="empty">no delegations recorded — the orchestrator appends one line per hand-off to
         <code>.quality-loop/delegations.jsonl</code>, then <code>control-index</code> ingests them</div></div>`}`;
@@ -508,44 +603,38 @@ async function delegations(stale) {
 /* ---------- tasks ---------- */
 async function tasks(stale) {
   const [rec, del] = await Promise.all([api("/api/records"), api("/api/delegations")]);
-  if (stale && stale()) return;
-  // A task is any record artifact (title == task_id); fold in the per-task
-  // review/decision/escalation artifacts sharing its source file, plus any
-  // delegation task_ids that have no record yet.
-  const bySource = {};
-  rec.artifacts.forEach(a => (bySource[a.source_path] = bySource[a.source_path] || []).push(a));
-  const tasksMap = {};
-  Object.values(bySource).forEach(arts => {
+  if (stale()) return;
+  const tasksMap = Object.create(null);
+  for (const arts of Object.values(Object.groupBy(rec.artifacts,a => a.source_path))) {
     const record = arts.find(a => a.kind === "record");
-    if (!record) return;
+    if (!record) continue;
     const id = record.title;
-    const review = arts.find(a => a.kind === "review");
-    tasksMap[id] = {
-      task_id: id, ts: record.ts, live: !!record.detail.live,
-      status: record.detail.status, goal: record.detail.goal,
-      verdict: review ? review.detail.verdict : null,
-      findings: arts.filter(a => a.kind === "finding").length,
-      escalations: arts.filter(a => a.kind === "escalation").length,
-      delegations: 0,
-    };
-  });
-  (del.delegations || []).forEach(r => {
-    if (!r.task_id) return;
-    if (!tasksMap[r.task_id]) tasksMap[r.task_id] = {task_id: r.task_id, ts: r.ts, findings: 0, escalations: 0, delegations: 0};
-    tasksMap[r.task_id].delegations++;
-  });
+    const task = tasksMap[id] ??= {task_id:id,reviews:[],findings:0,delegations:0};
+    if (!task.ts || (task.live && !record.detail.live)) {
+      Object.assign(task, record.detail, {ts:record.ts});
+    }
+    for (const a of arts) {
+      if (a.kind === "review") task.reviews.push(a);
+      if (a.kind === "finding") task.findings++;
+    }
+  }
+  for (const r of del.delegations) {
+    if (!r.task_id) continue;
+    const task = tasksMap[r.task_id] ??= {task_id:r.task_id,ts:r.ts,reviews:[],findings:0,delegations:0};
+    task.delegations++;
+  }
   const rows = Object.values(tasksMap).sort((a, b) => String(b.ts || "").localeCompare(String(a.ts || "")));
   main.innerHTML = `
     <h1>Tasks</h1>
-    <div class="sub">one row per task (completion record or delegated task_id); open a task for its full audit timeline</div>
-    ${rows.length ? `<div class="tablewrap"><table class="fixed">
-      <colgroup><col style="width:22%"><col><col style="width:90px"><col style="width:90px"><col style="width:80px"><col style="width:90px"><col style="width:120px"></colgroup>
-      <thead><tr><th>task</th><th>goal</th><th>status</th><th>review</th><th class="num">findings</th><th class="num">deleg.</th><th>when</th></tr></thead>
+    <div class="sub">Open a task for its timeline. Archived status takes precedence. All reviews are shown.</div>
+    ${rows.length ? `<div class="tablewrap"><table>
+
+      <thead><tr><th>task</th><th>goal</th><th>status</th><th>review</th><th class="num">findings</th><th class="num">Handoffs</th><th>when</th></tr></thead>
       <tbody>${rows.map(t => `<tr class="rowlink" tabindex="0" data-id="${esc(t.task_id)}">
-        <td class="mono ell" title="${esc(t.task_id)}">${esc(t.task_id)}${t.live ? ' <span class="pill warn">live</span>' : ""}</td>
+        <td class="mono ell" title="${esc(t.task_id)}">${esc(t.task_id)}${t.live ? ' <span class="pill mut">live</span>' : ""}</td>
         <td class="ell" title="${esc(t.goal || "")}">${esc(t.goal || "")}</td>
         <td>${t.status ? `<span class="pill ${pillFor(t.status)}">${esc(t.status)}</span>` : ""}</td>
-        <td>${t.verdict ? `<span class="pill ${pillFor(t.verdict)}">${esc(t.verdict)}</span>` : ""}</td>
+        <td class="wide">${t.reviews.map(r => `<div>${reviewBadge(r)}</div>`).join("") || "–"}</td>
         <td class="num">${fmt(t.findings)}</td>
         <td class="num">${fmt(t.delegations)}</td>
         <td>${when(t.ts)}</td>
@@ -559,24 +648,24 @@ async function taskView(id, stale) {
   try {
     d = await api("/api/task?task_id=" + encodeURIComponent(id));
   } catch (err) {
-    if (stale && stale()) return;
+    if (stale()) return;
     if (err.status === 404) {
-      main.innerHTML = `<button class="back" onclick="navigate('tasks')">&larr; all tasks</button>
+      main.innerHTML = `<a class="back" href="#/tasks">&larr; All tasks</a>
         <div class="card"><div class="empty">unknown task <code>${esc(id)}</code> — it has no indexed record or delegation</div></div>`;
       return;
     }
     throw err;
   }
-  if (stale && stale()) return;
+  if (stale()) return;
   const sp = d.spend || {};
-  const rec = (d.records || [])[0];
+  const rec = d.records.find(r => !r.detail.live) ?? d.records[0];
   const det = rec ? rec.detail : {};
   main.innerHTML = `
-    <button class="back" onclick="navigate('tasks')">&larr; all tasks</button>
-    <h1 class="mono">${esc(d.task_id)}</h1>
+    <a class="back" href="#/tasks">&larr; All tasks</a>
+    <h1>${esc(d.task_id)}</h1>
     <div class="sub">
       ${det.status ? `<span class="pill ${pillFor(det.status)}">${esc(det.status)}</span> ` : ""}
-      ${det.live ? '<span class="pill warn">live</span> ' : ""}
+      ${det.live ? '<span class="pill mut">live</span> ' : ""}
       ${(d.records || []).length} record(s) · ${(d.delegations || []).length} delegation(s) · ${d.evidence_count || 0} command(s) recorded
     </div>
     ${det.goal ? `<div class="card">${esc(det.goal)}${det.goal.length >= 300 ? "…" : ""}</div>` : ""}
@@ -593,30 +682,28 @@ async function taskView(id, stale) {
       <span><span class="pill ${KIND_PILL[e.kind] || "mut"}">${esc(e.kind)}</span></span>
       <span>${esc(timelineText(e))}</span>
     </li>`).join("")}</ul>` : '<div class="empty">no timeline entries</div>'}</div>
-    ${(d.findings || []).length ? `<h2>Findings</h2><div class="tablewrap"><table class="fixed">
-      <colgroup><col style="width:90px"><col style="width:130px"><col></colgroup>
+    ${(d.findings || []).length ? `<h2>Findings</h2><div class="tablewrap"><table>
+
       <thead><tr><th>severity</th><th>reviewer</th><th>finding</th></tr></thead>
       <tbody>${d.findings.map(f => `<tr class="wrap">
         <td><span class="pill ${pillFor(f.detail.severity)}">${esc(f.detail.severity || "info")}</span></td>
         <td>${esc(f.detail.reviewer || "?")}</td>
         <td>${esc(f.detail.text || f.title || "")}</td></tr>`).join("")}</tbody></table></div>` : ""}
     ${(d.reviews || []).length ? `<h2>Reviews</h2><div class="card"><dl class="kv">
-      ${d.reviews.map(r => `<dt>${esc(r.detail.source || r.detail.reviewer || "review")}</dt>
-        <dd><span class="pill ${pillFor(r.detail.verdict)}">${esc(r.detail.verdict || "?")}</span>
-        by ${esc(r.detail.reviewer || "?")} · ${r.detail.attested ? "attested" : "not attested"} · ${fmt(r.detail.findings)} finding(s)</dd>`).join("")}
+      ${reviewList(d.reviews)}
     </dl></div>` : ""}
-    ${d.delegations && d.delegations.length ? `<h2>Delegations</h2><div class="tablewrap"><table class="fixed">
-      <colgroup><col style="width:120px"><col style="width:120px"><col style="width:130px"><col><col style="width:150px"></colgroup>
+    ${d.delegations && d.delegations.length ? `<h2>Delegations</h2><div class="tablewrap"><table>
+
       <thead><tr><th>when</th><th>role</th><th>model</th><th>brief</th><th>session</th></tr></thead>
       <tbody>${d.delegations.map(r => `<tr>
         <td>${when(r.ts)}</td>
         <td>${r.role ? `<span class="pill mut">${esc(r.role)}</span>` : ""}</td>
-        <td class="mono ell" title="${esc(r.model || "")}">${r.model ? esc(shortModel(r.model)) : ""}</td>
+        <td class="mono">${esc(r.model)}</td>
         <td class="ell" title="${esc(r.brief_summary || "")}">${esc(r.brief_summary || "")}</td>
-        <td>${r.session ? sessionLink(r.session.id) : '<span class="pill warn">unmatched</span>'}</td>
+        <td>${handoffLink(r)}</td>
       </tr>`).join("")}</tbody></table></div>` : ""}
-    ${d.sessions && d.sessions.length ? `<h2>Linked sessions</h2><div class="tablewrap"><table class="fixed">
-      <colgroup><col style="width:100px"><col style="width:130px"><col><col style="width:80px"><col style="width:80px"></colgroup>
+    ${d.sessions && d.sessions.length ? `<h2>Linked sessions</h2><div class="tablewrap"><table>
+
       <thead><tr><th>session</th><th>agent</th><th>title</th><th class="num">in</th><th class="num">out</th></tr></thead>
       <tbody>${d.sessions.map(s => `<tr class="rowlink" tabindex="0" data-id="${esc(s.id)}">
         <td class="mono">${esc(String(s.id).slice(0, 8))}</td>
@@ -629,7 +716,7 @@ async function taskView(id, stale) {
 }
 function timelineText(e) {
   const det = e.detail || {};
-  if (e.kind === "delegation") return `${det.role || "?"} → ${det.expected_agent_name || "?"}: ${det.brief_summary || ""}`;
+  if (e.kind === "delegation") return `${det.role || "?"} · ${det.brief_summary || ""}`;
   if (e.kind === "finding") return `[${det.severity || "info"}] ${det.text || e.title || ""}`;
   if (e.kind === "review") return `${det.verdict || "?"} by ${det.reviewer || "?"}`;
   if (e.kind === "decision") return `${det.rung || "?"} — ${det.reason || ""}`;
@@ -641,18 +728,18 @@ function timelineText(e) {
 function distTable(obj, keyLabel) {
   const entries = Object.entries(obj || {});
   if (!entries.length) return '<div class="card"><div class="empty">none recorded</div></div>';
-  const max = Math.max(...entries.map(([, v]) => v), 1);
+  const total = entries.reduce((sum,[,v]) => sum + v, 0);
   entries.sort((a, b) => b[1] - a[1]);
   return `<div class="tablewrap"><table>
     <thead><tr><th>${esc(keyLabel)}</th><th>share</th><th class="num">count</th></tr></thead>
     <tbody>${entries.map(([k, v]) => `<tr>
-      <td>${["verdict", "severity", "rung"].includes(keyLabel) ? `<span class="pill ${pillFor(k)}">${esc(k)}</span>` : esc(k)}</td>
-      <td style="min-width:140px"><div class="barwrap"><div class="bar" style="width:${Math.round(v / max * 100)}%"></div></div></td>
+      <td>${["verdict", "severity", "rung"].includes(keyLabel) ? `<span class="pill ${pillFor(k)}">${esc(k.replaceAll("_", " "))}</span>` : esc(k)}</td>
+      <td>${share(v,total)}</td>
       <td class="num">${fmt(v)}</td></tr>`).join("")}</tbody></table></div>`;
 }
 async function metrics(stale) {
   const m = await api("/api/metrics");
-  if (stale && stale()) return;
+  if (stale()) return;
   const ev = m.evidence_rate || {records: 0, with_evidence: 0, rate_pct: 0};
   const byRole = m.spend_by_role || [];
   const accepted = m.spend_per_accepted_record || [];
@@ -662,7 +749,7 @@ async function metrics(stale) {
   const hasCost = byRole.some(r => r.cost_usd != null);
   main.innerHTML = `
     <h1>Loop metrics</h1>
-    <div class="sub">KPIs aggregated at query time from indexed artifacts — the DB is an index, never a gate</div>
+    <div class="sub">Recorded reviews, fixes and usage for this project</div>
     <div class="tiles">
       <div class="tile"><div class="v">${fmt(ev.rate_pct)}%</div><div class="k">evidence rate (${fmt(ev.with_evidence)}/${fmt(ev.records)})</div></div>
       <div class="tile"><div class="v">${fmt(m.escalations)}</div><div class="k">escalations</div></div>
@@ -673,15 +760,16 @@ async function metrics(stale) {
     <h2>Minimality rungs</h2>${distTable(m.rung_distribution, "rung")}
     <h2>Spend by role</h2>
     ${byRole.length ? `<div class="tablewrap"><table>
-      <thead><tr><th>role</th><th class="num">calls</th><th class="num">in</th><th class="num">out</th><th class="num">cache read</th>${hasCost ? '<th class="num">est. usd</th>' : ""}</tr></thead>
+      <thead><tr><th>role</th><th class="num">calls</th><th class="num">in</th><th class="num">out</th><th class="num">cache read</th><th class="num">cache write</th>${hasCost ? '<th class="num">est. usd</th>' : ""}</tr></thead>
       <tbody>${byRole.map(r => `<tr>
         <td><span class="pill mut">${esc(r.role)}</span></td>
         <td class="num">${fmt(r.calls)}</td>${tokensCell(r)}
         <td class="num" title="${fmt(r.cache_read_tokens)}">${compact(r.cache_read_tokens)}</td>
+        <td class="num" title="${fmt(r.cache_creation_tokens)}">${compact(r.cache_creation_tokens)}</td>
         ${hasCost ? `<td class="num">${usd(r.cost_usd)}</td>` : ""}</tr>`).join("")}</tbody></table></div>`
       : '<div class="card"><div class="empty">no model calls indexed yet</div></div>'}
     <h2>Spend per accepted record</h2>
-    <div class="sub">the routing doctrine metric: steer by cost per accepted completion record, never by price per token</div>
+    <div class="sub">Only records with unanimous approval. Usage covers sessions linked by ID.</div>
     ${accepted.length ? `<div class="tablewrap"><table>
       <thead><tr><th>task</th><th class="num">sessions</th><th class="num">in</th><th class="num">out</th><th class="num">cache read</th><th class="num">cache write</th>${acceptedCost ? '<th class="num">est. usd</th>' : ""}</tr></thead>
       <tbody>${accepted.map(r => `<tr>
@@ -690,10 +778,10 @@ async function metrics(stale) {
         <td class="num" title="${fmt(r.cache_read_tokens)}">${compact(r.cache_read_tokens)}</td>
         <td class="num" title="${fmt(r.cache_creation_tokens)}">${compact(r.cache_creation_tokens)}</td>
         ${acceptedCost ? `<td class="num">${usd(r.cost_usd)}</td>` : ""}</tr>`).join("")}</tbody></table></div>`
-      : '<div class="card"><div class="empty">no records with an all-approving review yet</div></div>'}
+      : '<div class="card"><div class="empty">No records with unanimous approval yet.</div></div>'}
     <h2>Session durations</h2>
-    ${durs.length ? `<div class="tablewrap"><table class="fixed">
-      <colgroup><col style="width:100px"><col style="width:130px"><col><col style="width:100px"></colgroup>
+    ${durs.length ? `<div class="tablewrap"><table>
+
       <thead><tr><th>session</th><th>agent</th><th>title</th><th class="num">duration</th></tr></thead>
       <tbody>${durs.map(s => `<tr class="rowlink" tabindex="0" data-id="${esc(s.id)}">
         <td class="mono">${esc(String(s.id).slice(0, 8))}</td>
@@ -705,35 +793,43 @@ async function metrics(stale) {
 }
 async function spendView(stale) {
   const d = await api("/api/spend?by=" + spendBy);
-  if (stale && stale()) return;
+  if (stale()) return;
   main.innerHTML = `
     <h1>Token spend</h1>
-    <div class="sub">grouped from indexed model calls; totals are exact token counts from the host transcript</div>
-    <div class="seg" role="tablist">${["model", "day", "session", "agent"].map(b =>
-      `<button role="tab" aria-selected="${b === spendBy}" class="${b === spendBy ? "active" : ""}" data-by="${b}">${b}</button>`).join("")}</div>
+    <div class="sub">Reported usage by group. Input excludes cache reads and writes.</div>
+    <div class="seg" role="group" aria-label="Group by">${["model", "day", "session", "agent"].map(b =>
+      `<button aria-pressed="${b === spendBy}" data-by="${b}">${b}</button>`).join("")}</div>
     ${spendTable(spendBy === "day" ? [...d.rows].sort((a, b) => a.key < b.key ? 1 : -1) : d.rows, spendBy)}`;
   main.querySelectorAll(".seg button").forEach(b =>
-    b.addEventListener("click", () => { spendBy = b.dataset.by; spendView(); }));
+    b.addEventListener("click", () => { spendBy = b.dataset.by; route(true).then(() => $('.seg [aria-pressed="true"]')?.focus()); }));
 }
 function pillFor(v) {
   const s = String(v || "").toLowerCase();
-  if (["done", "approve", "approved", "pass", "info", "low"].some(x => s.includes(x))) return "ok";
-  if (["fail", "reject", "block", "high", "critical", "error"].some(x => s.includes(x))) return "err";
+  if (["done", "approve", "approved", "pass", "info", "low"].includes(s)) return "ok";
+  if (["fail", "reject", "blocking", "high", "critical", "error", "request_changes"].includes(s)) return "err";
   return "warn";
+}
+function reviewBadge(r) {
+  const v = r.detail.verdict;
+  const origin = r.source_path.startsWith(".quality-loop/") ? "live" : "archive";
+  return `<span class="mut">${origin} · ${esc(r.detail.kind)}</span> <span class="pill ${pillFor(v)}">${esc(String(v || "unknown").replaceAll("_", " "))}</span>`;
+}
+function reviewList(rows) {
+  return rows.map(r => `<dt>${esc(r.detail.reviewer || "Review")}</dt><dd>${reviewBadge(r)}
+    · ${r.detail.ran_checks ? "ran checks" : "checks unconfirmed"} · ${r.detail.attested ? "attested" : "no attestation"}</dd>`).join("");
 }
 async function records(stale) {
   const d = await api("/api/records");
-  if (stale && stale()) return;
-  const bySource = {};
-  d.artifacts.forEach(a => (bySource[a.source_path] = bySource[a.source_path] || []).push(a));
+  if (stale()) return;
+  const bySource = Object.groupBy(d.artifacts, a => a.source_path);
   const sources = Object.keys(bySource).sort((a, b) => (a.startsWith(".quality-loop") ? -1 : 1) - (b.startsWith(".quality-loop") ? -1 : 1) || b.localeCompare(a));
   main.innerHTML = `
     <h1>Records &amp; reviews</h1>
-    <div class="sub">completion records, independent reviews, minimality decisions, plans, escalations — from .quality-loop/ and docs/records/</div>
+    <div class="sub">Live work and archived reviews from this project</div>
     ${sources.length ? sources.map(src => {
       const arts = bySource[src];
       const rec = arts.find(a => a.kind === "record");
-      const review = arts.find(a => a.kind === "review");
+      const reviews = arts.filter(a => a.kind === "review");
       const decision = arts.find(a => a.kind === "decision");
       const plan = arts.find(a => a.kind === "plan");
       const escalations = arts.filter(a => a.kind === "escalation");
@@ -743,7 +839,7 @@ async function records(stale) {
       return `<div class="card">
         <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
           <strong>${rec ? taskLink(rec.title) : esc(src)}</strong>
-          ${det.live ? '<span class="pill warn">live</span>' : ""}
+          ${det.live ? '<span class="pill mut">live</span>' : ""}
           ${det.status ? `<span class="pill ${pillFor(det.status)}">${esc(det.status)}</span>` : ""}
           ${det.risk_tier ? `<span class="pill mut">risk: ${esc(det.risk_tier)}</span>` : ""}
           ${det.task_class ? `<span class="pill mut">${esc(det.task_class)}</span>` : ""}
@@ -752,8 +848,7 @@ async function records(stale) {
         ${det.goal ? `<p style="margin:8px 0 0">${esc(det.goal)}</p>` : ""}
         <dl class="kv" style="margin-top:10px">
           ${decision ? `<dt>minimality</dt><dd>${esc(decision.detail.rung)} — ${esc(decision.detail.reason || "")}</dd>` : ""}
-          ${review ? `<dt>review</dt><dd><span class="pill ${pillFor(review.detail.verdict)}">${esc(review.detail.verdict)}</span>
-            by ${esc(review.detail.reviewer || "?")} · ${review.detail.attested ? "attested" : "not attested"} · ${fmt(review.detail.findings)} finding(s)</dd>` : ""}
+          ${reviewList(reviews)}
           ${findings.length ? `<dt>findings</dt><dd>${findings.map(f => `<span class="pill ${pillFor(f.detail.severity)}">${esc(f.detail.severity || "info")}</span> ${esc(f.detail.text || f.title || "")}`).join("<br>")}</dd>` : ""}
           ${plan ? `<dt>plan</dt><dd>${(plan.detail.steps || []).map(esc).join("<br>")}</dd>` : ""}
           ${escalations.map(e => `<dt>escalation</dt><dd>${esc(e.title)} (${esc(e.detail.trigger || "?")}: ${(e.detail.failing_commands || []).map(esc).join(", ")})</dd>`).join("")}
@@ -762,32 +857,30 @@ async function records(stale) {
         </dl>
       </div>`;
     }).join("") : '<div class="card"><div class="empty">no records indexed — records appear once .quality-loop/agent-record.json or docs/records/*.json exist</div></div>'}`;
-  main.querySelectorAll("[data-goto]").forEach(el => el.addEventListener("click", e => {
-    e.preventDefault(); navigate(el.dataset.goto);
-  }));
 }
 async function routing(stale) {
   const d = await api("/api/routing");
-  if (stale && stale()) return;
-  const topo = d.topology;
-  main.innerHTML = `
-    <h1>Model routing</h1>
-    <div class="sub">resolved from quality-loop.config.json (read-only view; apply with <span class="mono">setup-models</span>)</div>
-    <div class="card"><pre>${d.lines.map(esc).join("\n") || "not configured"}</pre></div>
-    ${topo ? `<h2>Topology</h2><div class="card"><dl class="kv">
-      <dt>default host</dt><dd>${esc(topo.default_host || "–")}</dd>
-      <dt>hosts in use</dt><dd>${(topo.hosts_in_use || []).map(esc).join(", ") || "–"}</dd>
-      ${topo.main_session ? `<dt>main session</dt><dd>${esc(JSON.stringify(topo.main_session))}</dd>` : ""}
-      ${Object.entries(topo.agents || {}).map(([name, a]) =>
-        `<dt>${esc(name)}</dt><dd>${esc(a.class || "?")} @ ${esc(a.host || "default")}</dd>`).join("")}
-    </dl></div>` : ""}`;
+  if (stale()) return;
+  main.innerHTML = `<h1>Model routing</h1>
+    <div class="sub">Declared in <code>quality-loop.config.json</code>${d.as_of ? " · " + esc(d.as_of) : ""}</div>
+    ${d.configured ? `<div class="tablewrap"><table>
+      <thead><tr><th>Role</th><th>Host</th><th>Model ID</th><th>Effort</th></tr></thead>
+      <tbody>${d.roles.map(r => `<tr><td>${esc(r.name.replace(/^quality-loop-/, ""))}</td>
+        <td>${esc(r.host || "Unset")}</td><td class="mono">${esc(r.model || "Unset")}</td>
+        <td>${esc(r.effort || "Host default")}</td></tr>`).join("")}</tbody>
+      </table></div>
+      <p>${esc(d.heterogeneity.line)}</p>
+      <p class="sub">Confirm the actual models in your sessions. Codex settings are printed for manual setup.</p>
+      ${d.lines.filter(line => line.includes("warning:")).map(line => `<p>${esc(line)}</p>`).join("")}
+      ${d.drift.length ? `<div class="card"><h3>Check these files</h3>${d.drift.map(v => `<p>${esc(v)}</p>`).join("")}</div>` : ""}`
+      : `<div class="card"><pre>${d.lines.map(esc).join("\n")}</pre></div>`}`;
 }
 async function memory(stale) {
   const d = await api("/api/memory");
-  if (stale && stale()) return;
+  if (stale()) return;
   main.innerHTML = `
     <h1>Project memory</h1>
-    <div class="sub">distilled lessons from .quality-loop/memory/ plus session progress</div>
+    <div class="sub">Lessons and progress saved in this project</div>
     ${d.lessons.length ? `<div class="tablewrap"><table>
       <thead><tr><th>lesson</th><th>kind</th><th>when</th></tr></thead>
       <tbody>${d.lessons.map(l => `<tr class="wrap"><td style="max-width:560px">${esc(l.title)}</td>
@@ -798,10 +891,10 @@ async function memory(stale) {
 }
 async function events(stale) {
   const d = await api("/api/events?limit=300");
-  if (stale && stale()) return;
+  if (stale()) return;
   main.innerHTML = `
     <h1>Hook events</h1>
-    <div class="sub">SessionStart / SessionEnd and other host hook events (requires <span class="mono">control_plane.enabled: true</span>)</div>
+    <div class="sub">Session starts, stops and other locally recorded events</div>
     ${d.events.length ? `<div class="tablewrap"><table>
       <thead><tr><th>when</th><th>event</th><th>host</th><th>session</th><th>detail</th></tr></thead>
       <tbody>${d.events.map(e => `<tr>
@@ -810,9 +903,6 @@ async function events(stale) {
         <td class="mono">${esc(e.detail || "")}</td></tr>`).join("")}</tbody></table></div>`
     : '<div class="card"><div class="empty">no hook events yet — enable <code>control_plane.enabled</code> and install the host hooks</div></div>'}`;
 }
-/* ---------- boot ---------- */
-api("/healthz").then(h => { $("#foot").textContent = "local · read-only · " + fmt(h.sessions) + " sessions"; }).catch(() => {});
-window.navigate = navigate;
 route();
 </script>
 </body>
