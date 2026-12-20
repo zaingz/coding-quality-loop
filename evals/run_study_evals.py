@@ -129,6 +129,29 @@ class StudyTests(unittest.TestCase):
             self.assertEqual(result["template"]["false_reassurance"], 12)
             self.assertIsNone(result["assisted"]["known_cost_usd"])
             self.assertEqual(result["assisted"]["unpriced"], 12)
+            # Independent plumbing control. Only a third-party tool wins.
+            # Its gain must not promote either comparison condition.
+            extra = d.parent / "tool-control"
+            study.prepare(extra, patches)
+            tool = dict(preparer="tool", prep_sec=2, duration_sec=1, cost_note="test",
+                        version="test", comparison="test")
+            write(extra / "materials.json", {k: dict(v, tool=tool) for k, v in materials.items()})
+            study.assign(extra, 11, reviewers + ["fixture4"])
+            roles = study.read(extra / "allocation.json")["rows"]
+            control = study.read(extra / "responses.json")
+            for token, row in control.items():
+                decision = "hold" if roles[token]["arm"] == "tool" else "merge"
+                row.update(human=True, decision=decision, reason="unit test", seconds=2)
+            write(extra / "responses.json", control)
+            study.blind(extra)
+            fixture = study.read(extra / "blind.json")
+            for row in fixture.values():
+                row.update(scorer="judge", material_reason_correct=True)
+            write(extra / "blind.json", fixture)
+            score = study.score(extra)
+            self.assertTrue(score["tool"]["threshold_met"])
+            self.assertEqual(score["decision"], "defer")
+            self.assertEqual(score["eligible_comparisons"], [])
             with patch.dict(materials["1"]["assisted"], attempts=True):
                 with self.assertRaisesRegex(ValueError, "attempt limit"):
                     study.validate_material(materials["1"], study.ARMS)

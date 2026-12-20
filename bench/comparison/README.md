@@ -92,7 +92,9 @@ filled from simulated judges or from these unit tests.
    Preserve the other fields. Lock the decisions before running `score`.
    It requires paired records and returns costs separately from gains.
    Report all outcomes and preparation gaps even when no threshold is met.
-   A positive threshold only invites owner review of the next study.
+   Each condition reports its own `threshold_met`. Only the manual and
+   assisted conditions can appear in `eligible_comparisons` and invite
+   owner review of a further CQL study. A gain for another tool stands alone.
    Human participation relies on coordinator attestation. Scoring never
    authorizes enforcement.
 

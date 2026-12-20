@@ -299,8 +299,10 @@ def score(directory):
             priced = [value for value in costs if value is not None]
             report[arm].update(known_cost_usd=sum(priced) if priced else None,
                                unpriced=costs.count(None))
-    eligible = any(report[arm]["threshold_met"] for arm in arms if arm != "template")
-    report.update(decision="owner review of next study" if eligible else "defer",
+    # Report the optional tool's result independently. A tool-only gain
+    # cannot justify advancing either CQL comparison.
+    eligible = [arm for arm in ("manual", "assisted") if report[arm]["threshold_met"]]
+    report.update(eligible_comparisons=eligible, decision="owner review of next study" if eligible else "defer",
                   enforcement_authorized=False, human_provenance="attested by coordinator")
     return report
 
