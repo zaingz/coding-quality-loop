@@ -46,10 +46,6 @@ _MANIFEST_PREEXISTING: set[Path] = set()
 _TARGET: Path | None = None
 _OWNED: set[str] = set()
 
-# Host installs that failed (reported honestly; makes main() exit nonzero).
-_FAILURES: list[str] = []
-
-
 def _say(msg: str) -> None:
     if not _QUIET:
         print(msg)
@@ -225,11 +221,11 @@ def merge_hooks(existing: dict[str, Any], incoming: dict[str, Any]) -> dict[str,
     return out
 
 
-def _strip_control_plane_hooks(incoming: dict[str, Any]) -> dict[str, Any]:
+def _strip_control_plane_hooks(incoming: dict[str, Any], with_control: bool) -> dict[str, Any]:
     """Drop hook groups that invoke the control plane unless --with-control-plane
     opted in — wiring hooks to a script the install does not copy would make
     every session print a missing-file error."""
-    if _WITH_CONTROL_PLANE:
+    if with_control:
         return incoming
     hooks: dict[str, Any] = {}
     for event, groups in (incoming.get("hooks") or {}).items():
@@ -247,8 +243,8 @@ _HOOK_FILES = {
 }
 
 
-def _hook_config(host: str) -> dict:
-    config = _strip_control_plane_hooks(load_json(ROOT / _HOOK_FILES[host][1]))
+def _hook_config(host: str, with_control: bool) -> dict:
+    config = _strip_control_plane_hooks(load_json(ROOT / _HOOK_FILES[host][1]), with_control)
     launcher = _launcher_interpreter()
     if launcher:
         _rewrite_python_launcher(config, launcher)
@@ -257,7 +253,7 @@ def _hook_config(host: str) -> dict:
 
 def _wire_hooks(host: str, target: Path, dry_run: bool) -> None:
     rel = _HOOK_FILES[host][0]
-    incoming = _hook_config(host)
+    incoming = _hook_config(host, _WITH_CONTROL_PLANE)
     dest = target / rel
     write_json(dest, merge_hooks(load_json(dest), incoming), dry_run)
     for event in incoming["hooks"]:
@@ -288,6 +284,10 @@ def install_agents_md(target: Path, dry_run: bool) -> str:
         _, _, tail = rest.partition(AGENTS_END)
         updated = head + section + tail
     elif body in existing:
+        if not _is_owned(dest):
+            _record_file(dest)
+            _note_preexisting(dest)
+            return "Codex: AGENTS.md already contains the template"
         updated = existing.replace(body, section, 1)
     else:
         updated = (existing.rstrip("\n") + "\n\n" if existing else "") + section + "\n"
@@ -415,37 +415,25 @@ def _is_git_repo(target: Path) -> bool:
     return proc.returncode == 0 and proc.stdout.strip() == "true"
 
 
+GIT_HOOK = ROOT / "hosts/git/pre-commit"
+
+
+def _local_git_hooks(target: Path) -> bool:
+    """Never write outside the selected project, even in a nested worktree."""
+    hooks = target / ".git/hooks"
+    if not (target / ".git").is_dir() or not _resolves_inside_target(target, ".git/hooks/pre-commit"):
+        return False
+    proc = subprocess.run(
+        ["git", "rev-parse", "--git-path", "hooks"], cwd=target, text=True, capture_output=True,
+    )
+    return proc.returncode == 0 and (target / proc.stdout.strip()).resolve() == hooks.resolve()
+
+
 def install_git(target: Path, dry_run: bool) -> list[str]:
-    report: list[str] = []
-    if dry_run:
-        _say("would run hosts/git/install-git-hooks.py")
-        report.append("Git: pre-commit blocks staged diff-audit findings; --no-verify bypass remains explicit")
-    else:
-        # `target` may not exist yet on a fresh install; create it so `cwd=` does not raise.
-        target.mkdir(parents=True, exist_ok=True)
-        proc = subprocess.run(
-            [sys.executable, str(ROOT / "hosts" / "git" / "install-git-hooks.py")],
-            cwd=target,
-            check=False,
-            text=True,
-            stdout=subprocess.PIPE,
-            stderr=subprocess.PIPE,
-        )
-        if proc.returncode == 0:
-            _record_file(target / ".git" / "hooks" / "pre-commit")
-            report.append("Git: pre-commit blocks staged diff-audit findings; --no-verify bypass remains explicit")
-        else:
-            detail = (proc.stderr or proc.stdout or "").strip().splitlines()
-            reason = detail[-1] if detail else f"exit code {proc.returncode}"
-            failure = (
-                f"Git: pre-commit hook install FAILED ({reason}) — "
-                "run this inside a git repository (git init first), or run "
-                "python3 hosts/git/install-git-hooks.py there to see the full error"
-            )
-            report.append(failure)
-            _FAILURES.append(failure)
-    copy_file(ROOT / "hosts" / "git" / ".pre-commit-config.yaml", target / ".pre-commit-config.yaml", dry_run)
-    return report
+    hook = target / ".git/hooks/pre-commit"
+    if copy_file(GIT_HOOK, hook, dry_run) and not dry_run:
+        hook.chmod(0o755)
+    return ["Git: pre-commit runs the staged audit. git commit --no-verify bypasses it."]
 
 
 def install_github(target: Path, dry_run: bool) -> list[str]:
@@ -510,7 +498,7 @@ def _resolves_inside_target(target: Path, rel: str) -> bool:
 
 
 def _existing_backup(path: Path) -> Path | None:
-    """Return the backup this installer (or install-git-hooks.py) would have
+    """Return the backup this installer (including v6 Git installs) would have
     written for ``path``, if it exists on disk."""
     for backup in (
         path.with_suffix(path.suffix + ".bak"),
@@ -663,10 +651,8 @@ def uninstall(target: Path, dry_run: bool, manifest: dict) -> tuple[int, list[st
         path = target / rel
         if not path.is_file():
             continue
-        if rel == ".git/hooks/pre-commit" and "quality_loop.py diff-audit" not in path.read_text(
-            encoding="utf-8", errors="replace"
-        ):
-            report.append(f"left {rel} alone (it no longer runs the Quality Loop diff-audit)")
+        if rel == ".git/hooks/pre-commit" and path.read_bytes() != GIT_HOOK.read_bytes():
+            report.append(f"left {rel} alone (hook changed since installation)")
             continue
         backup = _existing_backup(path)
         if dry_run:
@@ -759,7 +745,7 @@ def check_install(target: Path, manifest: dict) -> list[str]:
         rel = _HOOK_FILES[host][0]
         actual = load_json(target / rel)
         events = actual.get("hooks") if isinstance(actual, dict) else None
-        for key, expected in _hook_config(host)["hooks"].items():
+        for key, expected in _hook_config(host, (rel, "SessionEnd") in groups)["hooks"].items():
             wired = events.get(key) if isinstance(events, dict) else None
             if ((rel, key) not in groups or not isinstance(wired, list)
                     or any(group not in wired for group in expected)):
@@ -770,7 +756,8 @@ def check_install(target: Path, manifest: dict) -> list[str]:
             errors.append("AGENTS.md is missing the managed section")
     if "git" in hosts:
         hook = target / ".git/hooks/pre-commit"
-        if not hook.is_file() or "quality_loop.py diff-audit --staged" not in hook.read_text(encoding="utf-8"):
+        if (not _local_git_hooks(target) or not hook.is_file() or hook.read_bytes() != GIT_HOOK.read_bytes()
+                or (os.name == "posix" and not os.access(hook, os.X_OK))):
             errors.append("Git pre-commit no longer runs the staged audit")
     return errors
 
@@ -820,7 +807,6 @@ def main() -> int:
         if not manifest:
             code, report = 1, [f"No install manifest at {MANIFEST_REL}. Run cql init first."]
         elif args.check:
-            _WITH_CONTROL_PLANE = "scripts/quality_loop_control.py" in manifest["files"]
             try:
                 errors = check_install(target, manifest)
             except (OSError, ValueError) as exc:
@@ -838,6 +824,10 @@ def main() -> int:
     _OWNED.update(set(manifest.get("files", [])) - set(manifest.get("preexisting", [])))
     selected = INSTALLERS if "all" in requested else {host: INSTALLERS[host] for host in requested}
     report: list[str] = []
+    if "git" in selected and not args.dry_run and not _local_git_hooks(target):
+        message = "Git requires a repository root with local .git/hooks. Check the target and core.hooksPath."
+        print(json.dumps({"report": [message]}) if args.json else message)
+        return 1
     if {"claude-code", "codex", "droid", "git"} & selected.keys():
         report.extend(install_runtime(target, args.dry_run))
     for installer in selected.values():
@@ -865,7 +855,6 @@ def main() -> int:
             "dry_run": args.dry_run,
             "hosts_installed": sorted(selected.keys()),
             "report": report,
-            "failures": list(_FAILURES),
             "manifest": None if args.dry_run else MANIFEST_REL,
             "footer": footer,
         }
@@ -876,7 +865,7 @@ def main() -> int:
             print(f"- {line}")
         for line in footer:
             print(f"- {line}")
-    return 1 if _FAILURES else 0
+    return 0
 
 
 if __name__ == "__main__":

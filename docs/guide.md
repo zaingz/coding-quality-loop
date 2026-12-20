@@ -254,7 +254,7 @@ The installer wires the hosts you choose.
 - `hosts/claude-code/settings.json` wires `SessionStart`, `PreToolUse`, and `Stop` command hooks. Shims are stdlib Python and delegate to the core CLI.
 - `.claude/agents/quality-loop-reviewer.md` and `.claude/agents/quality-loop-security-reviewer.md` are read-only reviewer subagents sourced from `references/reviewer-checklists.md`.
 - `hosts/codex/hooks.json` uses Codex's current project hook schema. Codex still requires hook trust review in `/hooks`.
-- `hosts/git/install-git-hooks.py` and `hosts/git/.pre-commit-config.yaml` provide the universal git backstop: staged `diff-audit` blocks secrets/test weakening.
+- `hosts/git/pre-commit` runs the staged audit. Install at the repository root with `cql add git`. The installer leaves your pre-commit framework configuration alone.
 - `action.yml` and `hosts/github/quality-loop-example.yml` provide CI wiring.
 - `scripts/install.py` installs host wiring idempotently and prints what is enforced vs advisory.
 

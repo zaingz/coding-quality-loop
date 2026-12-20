@@ -1,0 +1,5 @@
+#!/bin/sh
+set -eu
+ROOT="$(git rev-parse --show-toplevel)"
+cd "$ROOT"
+python3 scripts/quality_loop.py diff-audit --staged

@@ -296,3 +296,33 @@ test("removing a new Codex install keeps later instructions", async () => {
   assert.equal(run("remove").status, 0);
   assert.equal(await readFile(path, "utf8"), "Keep this rule.\n");
 });
+
+test("remove preserves an existing template and staged audit hook", async () => {
+  const target = await mkdtemp(join(tmpdir(), "cql-same-"));
+  const run = (...args) => spawnSync(process.execPath, [CLI, ...args, "--target", target]);
+  assert.equal(spawnSync("git", ["init", "-q", target]).status, 0);
+  const instructions = join(target, "AGENTS.md");
+  const template = await readFile(resolve(HERE, "../../../assets/AGENTS.template.md"));
+  await writeFile(instructions, template);
+  const hook = join(target, ".git/hooks/pre-commit");
+  const staged = await readFile(resolve(HERE, "../../../hosts/git/pre-commit"), "utf8");
+  await writeFile(hook, staged, { mode: 0o755 });
+  for (let i = 0; i < 2; i++) {
+    assert.equal(run("init", "--host", "codex", "--yes").status, 0);
+    assert.equal(run("check").status, 0);
+  }
+  assert.equal(run("remove").status, 0);
+  assert.deepEqual(await readFile(instructions), template);
+  assert.equal(await readFile(hook, "utf8"), staged);
+});
+
+test("a nested target never installs hooks in the parent repository", async () => {
+  const root = await mkdtemp(join(tmpdir(), "cql-root-"));
+  assert.equal(spawnSync("git", ["init", "-q", root]).status, 0);
+  const nested = join(root, "nested");
+  await mkdir(nested);
+  const result = spawnSync(process.execPath, [CLI, "init", "--host", "git", "--yes", "--target", nested]);
+  assert.notEqual(result.status, 0);
+  await assert.rejects(readFile(join(root, ".git/hooks/pre-commit")), {code: "ENOENT"});
+  await assert.rejects(readFile(join(nested, ".quality-loop/install-manifest.json")), {code: "ENOENT"});
+});
