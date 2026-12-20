@@ -1,33 +1,32 @@
 # Quickstart
 
-[Try a prompt](#a-no-install--drop-in-prompt) · [Install in your project](#b-install-in-your-project) · [Install from source](#c-install-from-source)
+[Try a prompt](#a-no-install--drop-in-prompt) · [Install in your project](#b-install-in-your-project) · [Install from source](#c-install-from-source) · [Uninstall](#remove-the-installation)
 
-Want to see a failure first? From a clone of this repo on Linux or macOS,
-run `python3 examples/comparison/demo.py --later` with Git and Python 3.10+.
-The [Undo walkthrough](outcomes.md) explains each result and how to keep
-the temporary projects. For a smaller example, [try the invoice bug](../examples/comparison/).
+Want to see a failure first? [Run the Undo demo](../README.md#run-the-demo) or
+[fix a one-cent invoice error](../examples/#an-invoice-thats-off-by-one-cent).
+The examples live in this repository. The installer leaves them out of your project.
 
 ## A. No install — drop-in prompt
 
-Copy this into your agent's system prompt, project instructions, or the top of your
-`CLAUDE.md` / `AGENTS.md` / `.cursor/rules`:
+For a single bug, use the [short prompt](../README.md#try-it-on-one-task).
+For a larger change, paste these instructions alongside your issue.
 
 ```text
 Follow the Coding Quality Loop for this task.
 
-1. Write a task contract: goal, acceptance criteria, constraints, risk tier.
-2. Map only the files, callers, and tests relevant to the change. Not the whole tree.
-3. Pick the smallest safe rung; briefly say what larger rungs you rejected and why.
-4. Plan the diff, the verification commands, and the rollback.
-5. Implement the smallest reviewable slice. No new dependencies unless the contract asks for it.
-6. Verify: run the checks, record the exact commands and outputs. Prefer a failing-then-passing test.
-7. Independent review: a distinct reviewer, fresh context, checks the diff against the contract.
-8. Ship: a completion record with evidence table, risk note, rollback line.
-
-Ship the smallest correct change with verifiable evidence, not the biggest possible diff.
+1. Agree on the goal, constraints and risk. Give one concrete
+   example of success and one behavior that must stay the same.
+2. Trace the relevant files, callers and tests. Ask me about
+   unresolved decisions that affect users.
+3. Plan the smallest safe change, a check for each example
+   and a way to undo the change.
+4. Reuse existing code where possible. Keep the diff focused.
+5. Run the checks. For a fix, show the failure on the old
+   code and the passing result on the new code.
+6. Have a separate reviewer check the diff against the examples
+   in a fresh session. Say if that review was unavailable.
+7. Report the commands, results, gaps, risks and rollback steps.
 ```
-
-Then prompt: *"Use the Coding Quality Loop to fix the invoice rounding bug and open a PR."*
 
 A prompt gives your agent the instructions. Install the project files below
 to run the checks and connect your host's hooks.
@@ -41,11 +40,15 @@ review the install as a separate change. Preview the files first if you like.
 npx coding-quality-loop init --dry-run
 ```
 
-Run the installer, select your host and decide whether to add a Git pre-commit
-check. Verify the files against the install manifest.
+Run the installer, select your host and decide whether to add a Git pre-commit check.
 
 ```sh
 npx coding-quality-loop init
+```
+
+Verify the project files and hooks against the installation manifest.
+
+```sh
 npx coding-quality-loop check
 ```
 
@@ -73,8 +76,8 @@ python3 scripts/quality_loop.py setup-models --host claude-code
 python3 scripts/quality_loop.py setup-models --host codex
 ```
 
-Start a fresh session and give the agent a [small task](#30-second-demo).
-To remove the install, run `npx coding-quality-loop remove` and review the changes.
+Start a fresh session. Pick a bug in your project and ask the agent to follow
+Coding Quality Loop. Use the [invoice conversation](#30-second-demo) as a guide.
 See the [installer commands](../packages/npm/), [all host options](guide.md#install--use-matrix)
 and [release pinning](guide.md#release--pinning) for team use.
 
@@ -91,6 +94,17 @@ python3 scripts/install.py --host codex --target /path/to/project
 Choose `--host claude-code` for Claude Code or `--host all` to include every runtime
 integration. The [control plane](control-plane.md) needs a source checkout and
 `--with-control-plane`. The npm package excludes it and the evaluation suites.
+
+## Remove the installation
+
+For an npm install, run this from the same project root.
+
+```sh
+npx coding-quality-loop remove
+```
+
+Review the changes with `git status` and `git diff`. The installer tracks the files
+and hooks it added. A configuration file you created yourself can remain.
 
 ## Check a sample record
 
