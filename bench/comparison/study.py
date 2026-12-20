@@ -167,6 +167,9 @@ def assign(directory, seed, reviewers):
     # Preserve the frozen cohort and report every such attempt before assigning.
     failed = []
     for name in sorted(cases):
+        if "tool" in arms:
+            require(isinstance(materials[name], dict) and isinstance(materials[name].get("tool"), dict),
+                    "four reviewers require a preregistered tool entry for every case")
         for arm in arms:
             info = materials[name][arm]
             if "failure" in info:
@@ -327,7 +330,7 @@ def main():
         parser.error(f"defer: {exc}")
     print(json.dumps(result, indent=2))
     if operation is assign and result.get("decision") == "defer":
-        return 2
+        raise SystemExit(2)
 
 
 if __name__ == "__main__":

@@ -1,4 +1,5 @@
 """Only plumbing controls. No fixture is a review, a participant or a study result."""
+from io import StringIO
 import json
 from pathlib import Path
 import sys
@@ -77,6 +78,8 @@ class StudyTests(unittest.TestCase):
             write(d / "materials.json", materials)
             with self.assertRaises(ValueError):
                 study.assign(d, 11, ["fixture1"] * 3)
+            with self.assertRaisesRegex(ValueError, "preregistered tool"):
+                study.assign(d, 11, reviewers + ["fixture4"])
             with (patch.dict(materials["0"]["assisted"], failure="timeout", comparison="", prep_sec=900),
                   patch.dict(materials["1"]["manual"], failure="failed", comparison="")):
                 write(d / "materials.json", materials)
@@ -86,6 +89,12 @@ class StudyTests(unittest.TestCase):
                 self.assertEqual(failed["failed_preparations"], [
                     {"case": "0", "arm": "assisted", "failure": "timeout", "prep_sec": 900},
                     {"case": "1", "arm": "manual", "failure": "failed", "prep_sec": 2}])
+                argv = ["study.py", "assign", str(d), "--seed", "11", "--reviewers", *reviewers]
+                with patch.object(sys, "argv", argv), patch.object(sys, "stdout", StringIO()) as output:
+                    with self.assertRaises(SystemExit) as stopped:
+                        study.main()
+                self.assertEqual(stopped.exception.code, 2)
+                self.assertEqual(json.loads(output.getvalue()), failed)
                 self.assertEqual(study.read(d / "materials.json"), materials)
                 self.assertFalse((d / "allocation.json").exists())
                 self.assertFalse((d / "responses.json").exists())

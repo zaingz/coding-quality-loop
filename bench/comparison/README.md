@@ -85,8 +85,8 @@ filled from simulated judges or from these unit tests.
    Require their decision, reason and elapsed seconds. Stop each review at
    480 seconds. A reviewer who reaches the cap supplies `unknown` and the
    reason. Record 480 seconds for that timeout. Never supply a response for
-   a missing participant. Mark `human` only for an actual participant. The coordinator transcribes
-   these into `responses.json`.
+   a missing participant. Mark `human` only for an actual participant.
+   The coordinator transcribes these into `responses.json`.
 6. Run `blind`. Give the separate human scorer only the generated
    `blind.json`. The scorer assigns `material_reason_correct` and their
    `scorer` code to each opaque row after resolving any disagreement.
