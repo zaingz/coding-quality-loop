@@ -265,6 +265,14 @@ class Delivery(unittest.TestCase):
             shutil.copytree(ROOT / name, source / name, ignore=shutil.ignore_patterns("dist", "node_modules", "__pycache__"))
         for name in ("SKILL.md", "LICENSE"):
             shutil.copyfile(ROOT / name, source / name)
+        invoke(source, "git", "init", "-q")
+        invoke(source, "git", "add", ".")
+        excluded = [".claude/worktrees/other/README.md", ".claude/agents/local.md",
+                    ".claude/settings.json", "scripts/local.py", "assets/notes.md"]
+        for path in excluded:
+            extra = source / path
+            extra.parent.mkdir(parents=True, exist_ok=True)
+            extra.write_text("local only")
         package = source / "packages/npm"
         invoke(package, "node", "scripts/prepack.mjs")
         env = {"HOME": str(self.root), "PATH": os.environ["PATH"], "npm_config_offline": "true"}
@@ -274,12 +282,17 @@ class Delivery(unittest.TestCase):
         invoke(dest, "npm", "install", "--no-audit", "--no-fund", "--ignore-scripts", str(package / tar), env=env)
         binary = str(dest / "node_modules/.bin/cql")
         bundled = dest / "node_modules/coding-quality-loop/dist/skill"
-        for name in ["scripts/quality_loop.py", "assets/prompts/outcomes.md", "scripts/install.py",
+        for path in excluded:
+            self.assertFalse((bundled / path).exists(), path)
+        self.assertIn("dashboard", invoke(dest, binary, "--help"))
+        self.assertIn("--port", invoke(dest, binary, "dashboard", "--help"))
+        for name in ["assets/control-plane/dashboard.html", "scripts/quality_loop_control.py",
+                     "scripts/quality_loop.py", "assets/prompts/outcomes.md", "scripts/install.py",
                      "skills/test-integrity-gate/scripts/quality_loop_compare.py",
                      "skills/test-integrity-gate/scripts/quality_loop_observer.py"]:
             self.assertEqual((ROOT / name).read_bytes(), (bundled / name).read_bytes())
         self.assertIn("compare", invoke(dest, binary, "--help"))
-        self.assertIn("--base", invoke(dest, binary, "compare", "--help"))
+        self.assertIn("cql compare", invoke(dest, binary, "compare", "--help"))
         repo = linked(self.root / "packed")
         without_install = json.loads(invoke(repo, binary, "compare", "--base", "shared", "--json"))
         self.assertTrue(without_install["reproduce"].startswith("cql compare "))

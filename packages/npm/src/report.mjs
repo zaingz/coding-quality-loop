@@ -11,16 +11,12 @@ export const c = {
   red: wrap("31"),
   green: wrap("32"),
   yellow: wrap("33"),
-  blue: wrap("34"),
   cyan: wrap("36"),
-  gray: wrap("90"),
 };
 
 export function header(title, subtitle) {
-  const line = "─".repeat(Math.max(0, 62 - title.length));
-  console.log(`\n${c.bold(c.cyan("┌─ " + title + " " + line + "┐"))}`);
-  if (subtitle) console.log(c.cyan("│ ") + subtitle);
-  console.log(c.bold(c.cyan("└" + "─".repeat(65) + "┘")));
+  console.log(c.bold(title));
+  if (subtitle) console.log(c.dim(subtitle));
 }
 
 export const ok = (msg) => console.log(`${c.green("\u2713")} ${msg}`);

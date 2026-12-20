@@ -1,6 +1,4 @@
-// Argv parser tests. The CLI is hand-rolled (zero deps), so this parser has to
-// stay simple and correct. These tests pin the shapes the rest of the code
-// relies on.
+// CLI arguments must be checked before any project files change.
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { parseArgs } from "../src/cli.mjs";
@@ -76,8 +74,8 @@ test("value flags still consume the following token", () => {
   assert.deepEqual(a._, ["remove"]);
 });
 
-test("unknown flags default to boolean", () => {
-  const a = parseArgs(["init", "--verbose", "extra"]);
-  assert.equal(a.flags.verbose, true);
-  assert.deepEqual(a._, ["init", "extra"]);
+test("invalid options cannot silently trigger a real install", () => {
+  for (const argv of [["init", "--dryrun"], ["--target"], ["--host"], ["--dry-run=false"]]) {
+    assert.throws(() => parseArgs(argv));
+  }
 });

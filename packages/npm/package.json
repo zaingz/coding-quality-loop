@@ -1,7 +1,7 @@
 {
   "name": "coding-quality-loop",
   "version": "6.9.0",
-  "description": "Make your AI coding agent ship changes you can trust. One-command installer for the Coding Quality Loop skill.",
+  "description": "Install Coding Quality Loop, compare outcomes and inspect the evidence locally.",
   "keywords": [
     "agent-skills",
     "claude-code",
@@ -32,18 +32,17 @@
     "cql": "bin/cql.mjs"
   },
   "files": [
-    "bin",
-    "src",
-    "dist",
+    "bin/cql.mjs",
+    "src/*.mjs",
+    "dist/skill",
     "README.md",
     "LICENSE"
   ],
   "engines": {
-    "node": ">=18"
+    "node": ">=22"
   },
   "scripts": {
     "prepack": "node scripts/prepack.mjs",
     "test": "node --test test/*.test.mjs"
-  },
-  "dependencies": {}
+  }
 }

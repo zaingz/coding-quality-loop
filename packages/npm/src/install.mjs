@@ -2,17 +2,18 @@
 // install.py, which is the same script the repo ships. This keeps the Node
 // layer as a thin UX shell and means the two installers (CLI and repo-local)
 // can never disagree.
-import { spawn, spawnSync } from "node:child_process";
+import { spawnSync } from "node:child_process";
 import { access, readFile } from "node:fs/promises";
-import { fileURLToPath } from "node:url";
-import { dirname, join, resolve } from "node:path";
-import { c, info, ok, warn } from "./report.mjs";
+import { existsSync } from "node:fs";
+import { join, resolve } from "node:path";
+import { info, ok, warn } from "./report.mjs";
 
-const HERE = dirname(fileURLToPath(import.meta.url));
-// dist/skill is populated at prepack time. During local development it may
-// point at the repo root (see resolveSkillRoot below).
-const PACKAGE_ROOT = resolve(HERE, "..");
-const DIST_SKILL = join(PACKAGE_ROOT, "dist", "skill");
+const PACKAGE_ROOT = resolve(import.meta.dirname, "..");
+// The build script exists only in the source checkout. Never search a
+// consumer's parent directories for executable code.
+const SKILL_ROOT = existsSync(join(PACKAGE_ROOT, "scripts/prepack.mjs"))
+  ? resolve(PACKAGE_ROOT, "../..")
+  : join(PACKAGE_ROOT, "dist/skill");
 
 async function pathExists(p) {
   try {
@@ -23,67 +24,16 @@ async function pathExists(p) {
   }
 }
 
-/**
- * Locate the vendored skill files.
- *
- * Source-checkout dev takes precedence: when the repo root (two levels up from
- * packages/npm/) is the ACTUAL CQL repo, use its live scripts — otherwise a
- * stale, gitignored dist/skill built by a previous prepack would shadow current
- * sources, so `cql` and the integration tests would exercise old code (the
- * v6.1.0 review caught exactly this: an evidence row that only passed after an
- * unrecorded dist refresh).
- *
- * The probe is guarded by a CQL-specific marker (packages/npm/package.json with
- * name === "coding-quality-loop"), NOT the generic scripts/install.py — in a
- * published install PACKAGE_ROOT is <proj>/node_modules/coding-quality-loop, so
- * resolve(..,"..","..") is the CONSUMER's project root, which could itself have
- * a scripts/install.py. When the marker is absent (a normal tarball install) we
- * fall to dist/skill, which the tarball ships.
- */
-async function isCqlRepoRoot(root) {
-  try {
-    const pkg = JSON.parse(
-      await readFile(join(root, "packages", "npm", "package.json"), "utf8"),
-    );
-    return pkg && pkg.name === "coding-quality-loop";
-  } catch {
-    return false;
+function python() {
+  for (const cmd of process.platform === "win32" ? ["python", "python3"] : ["python3"]) {
+    const probe = spawnSync(cmd, ["-c", "import sys; sys.exit(sys.version_info < (3, 10))"], { stdio: "ignore" });
+    if (probe.status === 0) return cmd;
   }
+  throw new Error("Python 3.10 or newer is required on PATH.");
 }
 
-async function resolveSkillRoot() {
-  const repoRoot = resolve(PACKAGE_ROOT, "..", "..");
-  if (
-    (await isCqlRepoRoot(repoRoot)) &&
-    (await pathExists(join(repoRoot, "scripts", "install.py")))
-  ) {
-    return repoRoot;
-  }
-  if (await pathExists(join(DIST_SKILL, "scripts", "install.py"))) {
-    return DIST_SKILL;
-  }
-  throw new Error(
-    "Skill files not found. Expected the CQL repo root (local dev) or dist/skill/ (published).",
-  );
-}
-
-/**
- * Pick a python3 binary. Prefers `python3`, falls back to `python`.
- */
-function resolvePython() {
-  for (const candidate of ["python3", "python"]) {
-    const probe = spawnSync(candidate, ["--version"], { stdio: "ignore" });
-    if (probe.status === 0) return candidate;
-  }
-  throw new Error(
-    "Python 3 is required but was not found on PATH. Install from https://www.python.org/downloads/ and re-run.",
-  );
-}
-
-// Use the same trusted helper and pass arguments verbatim. No shell parsing.
-export async function runCompare(argv) {
-  const root = await resolveSkillRoot();
-  const result = spawnSync(resolvePython(), [join(root, "scripts", "quality_loop.py"), "compare", ...argv], {
+export function runHelper(command, args) {
+  const result = spawnSync(python(), [join(SKILL_ROOT, "scripts/quality_loop.py"), command, ...args], {
     stdio: "inherit",
     env: { ...process.env, CQL_NPM_CLI: "1" },
   });
@@ -91,93 +41,18 @@ export async function runCompare(argv) {
   return result.status ?? 1;
 }
 
-/**
- * @param {object} opts
- * @param {string} opts.host
- * @param {string} opts.target absolute path
- * @param {boolean} [opts.dryRun]
- * @returns {Promise<{code: number, report: string[], hostsInstalled: string[]}>}
- */
-export async function runInstall({ host, target, dryRun = false }) {
-  const skillRoot = await resolveSkillRoot();
-  const python = resolvePython();
-  const installScript = join(skillRoot, "scripts", "install.py");
-
-  const args = [installScript, "--target", target, "--host", host, "--json"];
+export function runInstall({ host, target, dryRun, wireGit, uninstall }) {
+  const args = [join(SKILL_ROOT, "scripts/install.py"), "--target", target, "--json"];
+  if (uninstall) args.push("--uninstall");
+  else args.push("--host", host);
+  if (wireGit) args.push("--host", "git");
   if (dryRun) args.push("--dry-run");
-
-  info(`Running ${c.dim(`${python} ${args.map((a) => (a.includes(" ") ? `"${a}"` : a)).join(" ")}`)}`);
-
-  return await new Promise((resolvePromise, reject) => {
-    const child = spawn(python, args, { stdio: ["ignore", "pipe", "inherit"] });
-    let stdout = "";
-    child.stdout.on("data", (chunk) => {
-      stdout += chunk.toString();
-    });
-    child.on("error", reject);
-    child.on("close", (code) => {
-      if (code !== 0) {
-        // A nonzero exit still emits the JSON report; surface its failures
-        // instead of a bare exit code so the user sees what to fix.
-        let detail = "";
-        try {
-          const failures = JSON.parse(stdout).failures ?? [];
-          if (failures.length > 0) detail = `\n${failures.join("\n")}`;
-        } catch {
-          // stdout was not JSON; the bare exit code is all we have.
-        }
-        reject(new Error(`install.py exited with code ${code}${detail}`));
-        return;
-      }
-      try {
-        const payload = JSON.parse(stdout);
-        resolvePromise({
-          code,
-          report: payload.report ?? [],
-          hostsInstalled: payload.hosts_installed ?? [],
-          footer: payload.footer ?? [],
-        });
-      } catch (err) {
-        reject(new Error(`Could not parse install.py output as JSON: ${err.message}\n---\n${stdout}`));
-      }
-    });
-  });
-}
-
-/**
- * Reverse a manifest-recorded install via install.py --uninstall.
- * Resolves even on a nonzero exit (e.g. missing manifest) so the caller can
- * show the report; rejects only if the output is unusable.
- * @param {object} opts
- * @param {string} opts.target absolute path
- * @param {boolean} [opts.dryRun]
- * @returns {Promise<{code: number, report: string[]}>}
- */
-export async function runUninstall({ target, dryRun = false }) {
-  const skillRoot = await resolveSkillRoot();
-  const python = resolvePython();
-  const installScript = join(skillRoot, "scripts", "install.py");
-  const args = [installScript, "--target", target, "--uninstall", "--json"];
-  if (dryRun) args.push("--dry-run");
-
-  info(`Running ${c.dim(`${python} ${args.map((a) => (a.includes(" ") ? `"${a}"` : a)).join(" ")}`)}`);
-
-  return await new Promise((resolvePromise, reject) => {
-    const child = spawn(python, args, { stdio: ["ignore", "pipe", "inherit"] });
-    let stdout = "";
-    child.stdout.on("data", (chunk) => {
-      stdout += chunk.toString();
-    });
-    child.on("error", reject);
-    child.on("close", (code) => {
-      try {
-        const payload = JSON.parse(stdout);
-        resolvePromise({ code: code ?? 1, report: payload.report ?? [] });
-      } catch (err) {
-        reject(new Error(`Could not parse install.py output as JSON: ${err.message}\n---\n${stdout}`));
-      }
-    });
-  });
+  const result = spawnSync(python(), args, { encoding: "utf8", stdio: ["ignore", "pipe", "inherit"] });
+  if (result.error) throw result.error;
+  if (!result.stdout) throw new Error("Installer exited without a report.");
+  const payload = JSON.parse(result.stdout);
+  if (host && result.status !== 0) throw new Error(payload.failures.join("\n"));
+  return { ...payload, code: result.status ?? 1 };
 }
 
 /**
@@ -206,12 +81,10 @@ export async function checkInstall(target) {
   // empty files, traversing paths) must FAIL the check, not read as healthy.
   const SUPPORTED_HOSTS = new Set(["claude-code", "codex", "cursor", "droid", "pi", "git", "github"]);
   const hosts = String(manifest.host ?? "").split(",").filter(Boolean);
-  const allFiles = (Array.isArray(manifest.files) ? manifest.files : []).filter(
-    (f) => typeof f === "string",
-  );
+  const allFiles = Array.isArray(manifest.files) ? manifest.files : [];
   const isUnsafe = (f) =>
-    f.trim() === "" ||
-    f.startsWith("/") ||
+    typeof f !== "string" || f.trim() === "" ||
+    /^[\\/]/.test(f) ||
     /^[A-Za-z]:[\\/]/.test(f) ||
     f.split(/[\\/]+/).includes("..");
   const files = allFiles.filter((f) => !isUnsafe(f));
@@ -246,18 +119,28 @@ export async function checkInstall(target) {
     }
   }
   ok(`${present}/${files.length} recorded files present (host${hosts.length === 1 ? "" : "s"}: ${hosts.join(", ") || "unknown"})`);
-  const groups = (Array.isArray(manifest.hook_groups) ? manifest.hook_groups : []).filter(
-    (g) => g && typeof g.file === "string" && typeof g.key === "string",
-  );
+  const groups = manifest.hook_groups;
+  if (!Array.isArray(groups)) {
+    warn("Missing hook groups in the install manifest.");
+    return { findings: [...findings, "hook_groups"], foundHosts: hosts };
+  }
   for (const g of groups) {
+    if (isUnsafe(g?.file) || typeof g.key !== "string") {
+      findings.push("invalid hook group");
+      continue;
+    }
     let wired = false;
     try {
       const body = await readFile(join(target, g.file), "utf8");
       if (g.key === "managed-section") {
-        wired = body.includes("BEGIN coding-quality-loop");
+        wired = body.includes("BEGIN coding-quality-loop") && body.includes("END coding-quality-loop");
       } else {
         const wiredGroups = JSON.parse(body)?.hooks?.[g.key];
-        wired = Array.isArray(wiredGroups) && wiredGroups.length > 0;
+        const script = { SessionStart: "sessionstart_context", SessionEnd: "control_plane",
+          PreToolUse: "pretooluse_guard", Stop: "stop_gate" }[g.key];
+        wired = script && Array.isArray(wiredGroups) && wiredGroups.some(group =>
+          group.hooks?.some(hook => [hook.command, ...(hook.args ?? [])]
+            .some(arg => arg.includes(`hosts/claude-code/${script}.py`))));
       }
     } catch {
       wired = false;
@@ -272,17 +155,6 @@ export async function checkInstall(target) {
   return { findings, foundHosts: hosts };
 }
 
-/**
- * Read the version to display in --version from the package's own
- * package.json, returning "unknown" if it can't be read.
- */
 export async function readSkillVersion() {
-  try {
-    const pkg = JSON.parse(
-      await readFile(join(PACKAGE_ROOT, "package.json"), "utf8"),
-    );
-    return pkg.version;
-  } catch {
-    return "unknown";
-  }
+  return JSON.parse(await readFile(join(PACKAGE_ROOT, "package.json"), "utf8")).version;
 }

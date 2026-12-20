@@ -88,7 +88,8 @@ test("post-install next steps never suggest running the evals (not installed)", 
     { encoding: "utf8" },
   );
   assert.equal(r.status, 0, `expected exit 0, got ${r.status}. stderr:\n${r.stderr}`);
-  assert.doesNotMatch(stripAnsi(r.stdout), /run_evals\.py/);
+  assert.doesNotMatch(stripAnsi(r.stdout), /run_evals\.py|git add|commit the install/i);
+  assert.match(r.stdout, /No files changed/);
 });
 
 test(
@@ -160,6 +161,19 @@ test(
     assert.equal(after, shipped, "pre-existing user file was deleted or altered by uninstall");
   },
 );
+
+test("check rejects an unrelated hook under the right event", async () => {
+  const target = await mkdtemp(join(tmpdir(), "cql-hooks-"));
+  const run = (...args) => spawnSync(process.execPath, [CLI, ...args, "--target", target], {encoding: "utf8"});
+  assert.equal(run("init", "--host", "codex", "--yes").status, 0);
+  const path = join(target, ".codex/hooks.json");
+  const settings = JSON.parse(await readFile(path, "utf8"));
+  settings.hooks.Stop = [{hooks: [{type: "command", command: "unrelated"}]}];
+  await writeFile(path, JSON.stringify(settings));
+  const result = run("check");
+  assert.equal(result.status, 1);
+  assert.match(result.stdout, /no longer wires Stop/);
+});
 
 test("check rejects an empty {} manifest as unhealthy", async () => {
   const target = await mkdtemp(join(tmpdir(), "cql-check-shape-"));

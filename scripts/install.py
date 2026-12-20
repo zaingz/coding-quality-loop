@@ -10,6 +10,7 @@ import shutil
 import re
 import shlex
 import subprocess
+import sys
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
@@ -27,7 +28,7 @@ AGENTS_SECTION_KEY = "managed-section"
 _QUIET = False
 
 # Opt-in for the control plane (quality_loop_control.py, the control_plane.py
-# hook shim, the dashboard, and routing variants). Off by default since v6.
+# hook shim and dashboard). Off by default since v6.
 _WITH_CONTROL_PLANE = False
 
 # Manifest bookkeeping: every path written and every hook group merged, so
@@ -264,7 +265,7 @@ def install_claude(target: Path, dry_run: bool) -> list[str]:
     write_json(dest, merge_hooks(load_json(dest), incoming), dry_run)
     for event in (incoming.get("hooks") or {}):
         _record_hook_group(".claude/settings.json", event)
-    for src in (ROOT / ".claude" / "agents").glob("*.md"):
+    for src in (ROOT / ".claude" / "agents").glob("quality-loop-*.md"):
         copy_agent_neutral(src, target / ".claude" / "agents" / src.name, dry_run)
     return report
 
@@ -371,8 +372,7 @@ def install_skill_bundle(dest_skill_dir: Path, dry_run: bool) -> None:
     # assets/ — templates the skill references (validation contract, plans,
     # routing variants, etc.). Only the control-plane dashboard is opt-in;
     # routing is core (SKILL.md references assets/routing/ on every install).
-    skip = () if _WITH_CONTROL_PLANE else ("control-plane",)
-    _copy_tree(ROOT / "assets", dest_skill_dir / "assets", dry_run, skip_dirs=skip)
+    _copy_tree(ROOT / "assets", dest_skill_dir / "assets", dry_run, skip_dirs=("control-plane",))
 
 
 def install_cursor(target: Path, dry_run: bool) -> list[str]:
@@ -391,20 +391,6 @@ def install_pi(target: Path, dry_run: bool) -> list[str]:
     return report
 
 
-def _resolve_python() -> str:
-    """Return the first Python interpreter that works on this platform.
-    Mirrors the Node-side resolver so Windows users with only `python` on PATH
-    still install the git hook cleanly."""
-    import sys
-    # Prefer the interpreter running us — always correct if we got this far.
-    if sys.executable:
-        return sys.executable
-    for candidate in ("python3", "python"):
-        if shutil.which(candidate):
-            return candidate
-    return "python3"  # last-resort; subprocess will surface a clear error
-
-
 def _launcher_interpreter() -> str | None:
     """Interpreter to write into hook JSON, or None to keep the portable
     ``python3`` literal. Only substitute when ``python3`` is genuinely absent
@@ -413,7 +399,7 @@ def _launcher_interpreter() -> str | None:
     file silently disables the gates on every other machine."""
     if shutil.which("python3"):
         return None
-    return _resolve_python()
+    return sys.executable
 
 
 def _rewrite_python_launcher(obj: Any, interpreter: str) -> None:
@@ -468,7 +454,7 @@ def install_git(target: Path, dry_run: bool) -> list[str]:
         # `target` may not exist yet on a fresh install; create it so `cwd=` does not raise.
         target.mkdir(parents=True, exist_ok=True)
         proc = subprocess.run(
-            [_resolve_python(), str(ROOT / "hosts" / "git" / "install-git-hooks.py")],
+            [sys.executable, str(ROOT / "hosts" / "git" / "install-git-hooks.py")],
             cwd=target,
             check=False,
             text=True,
@@ -780,14 +766,14 @@ def main() -> int:
     parser.add_argument(
         "--host",
         choices=["all", "claude-code", "codex", "cursor", "droid", "pi", "git", "github"],
-        default="all",
+        action="append", help="Repeat to install multiple hosts together (default all runtime hosts)",
     )
     parser.add_argument("--dry-run", action="store_true")
     parser.add_argument("--json", action="store_true", help="emit the wiring report as JSON on stdout")
     parser.add_argument(
         "--with-control-plane",
         action="store_true",
-        help="also install the optional control plane (quality_loop_control.py, hook shim, dashboard, routing variants)",
+        help="also install the optional control plane (quality_loop_control.py, hook shim and dashboard)",
     )
     parser.add_argument(
         "--uninstall",
@@ -798,10 +784,8 @@ def main() -> int:
 
     global _QUIET, _WITH_CONTROL_PLANE, _TARGET
     _QUIET = args.json
-    # The npm tarball excludes the control-plane module; opting in only works
-    # from a repo checkout, so the flag degrades to off with an honest report.
-    control_plane_available = (ROOT / "scripts" / "quality_loop_control.py").is_file()
-    _WITH_CONTROL_PLANE = args.with_control_plane and control_plane_available
+    _WITH_CONTROL_PLANE = args.with_control_plane
+    requested = args.host or ["all"]
 
     target = Path(args.target).resolve()
     _TARGET = target
@@ -839,61 +823,32 @@ def main() -> int:
     }
     # cursor/pi are demoted to advisory rules recipes (see README): an explicit
     # --host cursor/pi still copies them, but "all" wires only runtime hosts.
-    if args.host == "all":
+    if "all" in requested:
         selected = {h: fn for h, fn in installers.items() if h not in ("cursor", "pi")}
     else:
-        selected = {args.host: installers[args.host]}
+        selected = {host: installers[host] for host in requested}
     report: list[str] = []
-    if args.with_control_plane and not control_plane_available:
-        report.append(
-            "Control plane: --with-control-plane was requested but quality_loop_control.py is "
-            "not in this distribution (the npm tarball excludes it) — clone "
-            "https://github.com/zaingz/coding-quality-loop and run scripts/install.py from the repo"
-        )
     if {"claude-code", "codex", "droid", "pi", "git"} & set(selected):
         report.extend(install_runtime(target, args.dry_run))
     for installer in selected.values():
         report.extend(installer(target, args.dry_run))
     write_manifest(target, sorted(selected.keys()), args.dry_run)
-    if (target / ".quality-loop" / "config.json").is_file():
-        report.append(
-            "Config: legacy .quality-loop/config.json found — the canonical config is "
-            "quality-loop.config.json at the project root; move your keys there "
-            "(only the PreToolUse guard still reads the legacy file, as a one-release "
-            "fallback with a warning; routing and the gates already read only the root config)"
-        )
-    # Host to point model_routing.host at (matches the npm CLI's modelRoutedHost:
-    # a single-host default of claude-code when the install spanned every host).
-    # git/github are hook/CI targets, not model-routing hosts — for those the
-    # config/setup-models step is suppressed (mirrors the npm CLI's
-    # showSetupModels gating) instead of recommending an unsupported host.
-    routing_hosts = {"claude-code", "codex", "droid", "pi"}
-    show_setup_models = args.host == "all" or args.host in routing_hosts
-    host_hint = args.host if args.host in routing_hosts else "claude-code"
-    footer = [
-        "Core gates remain scripts/quality_loop.py; host hooks are advisory unless your host config requires them.",
-        'Step 0 — commit the install so it stays out of your task diff: git add -A && git commit -m "chore: install coding-quality-loop"',
-    ]
-    if show_setup_models:
-        if (target / "quality-loop.config.json").is_file():
-            footer.append(
-                "Next: review quality-loop.config.json (make sure model_routing.host is set), then run: "
-                "python3 scripts/quality_loop.py setup-models"
-            )
-        else:
-            footer.append(
-                "Next: copy assets/quality-loop.config.example.json to quality-loop.config.json and set "
-                f'model_routing.host to "{host_hint}" (the host you just installed) so cross-family '
-                "review enforcement activates, then run: python3 scripts/quality_loop.py setup-models"
-            )
-    footer.append(
-        "Then wire the CI anchor: add the GitHub Action (action.yml / "
-        "hosts/github/quality-loop-example.yml) — merge-base anti-evasion and helper integrity are "
-        "enforced in CI, so a local install alone does not activate them"
-    )
+    if args.dry_run:
+        footer = ["No files changed. Run without --dry-run to install."]
+    else:
+        footer = ["Review the installed files and commit them separately from your task."]
+        if (target / ".quality-loop" / "config.json").is_file():
+            footer.append("Move .quality-loop/config.json settings to the project root quality-loop.config.json.")
+        if {"claude-code", "codex", "droid", "pi"} & selected.keys():
+            footer.append("Ask your agent to use Coding Quality Loop on one small change.")
+            footer.append("For cross-family review, follow assets/routing/README.md and check the actual models.")
+        if "github" in selected:
+            footer.append("Review the base and action pin in .github/workflows/quality-loop.yml.")
+    if args.dry_run:
+        report = [f"Preview — {line}" for line in report]
     if args.json:
         payload = {
-            "host": args.host,
+            "host": ",".join(requested),
             "target": str(target),
             "dry_run": args.dry_run,
             "hosts_installed": sorted(selected.keys()),

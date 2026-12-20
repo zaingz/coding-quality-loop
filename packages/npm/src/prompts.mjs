@@ -34,27 +34,26 @@ export async function confirm({ question, default: def = true, assumeYes = false
  * @param {boolean} [opts.assumeYes=false]
  */
 export async function select({ question, choices, default: def, assumeYes = false }) {
-  const fallback = def ?? choices[0];
+  const preferred = def ?? choices[0];
   if (assumeYes || !input.isTTY) {
-    console.log(`${c.cyan("?")} ${question} ${c.dim(`[${choices.join(", ")}]`)} ${c.green(fallback)}`);
-    return fallback;
+    console.log(`${c.cyan("?")} ${question} ${c.dim(`[${choices.join(", ")}]`)} ${c.green(preferred)}`);
+    return preferred;
   }
   console.log(`${c.cyan("?")} ${question}`);
   choices.forEach((choice, i) => {
-    const marker = choice === fallback ? c.green(" (default)") : "";
+    const marker = choice === preferred ? c.green(" (default)") : "";
     console.log(`  ${c.dim(`${i + 1}.`)} ${choice}${marker}`);
   });
   const rl = createInterface({ input, output });
   try {
     const raw = (await rl.question(c.dim("  choice (number or name): "))).trim();
-    if (raw === "") return fallback;
-    const asNumber = Number.parseInt(raw, 10);
+    if (raw === "") return preferred;
+    const asNumber = Number(raw);
     if (Number.isInteger(asNumber) && asNumber >= 1 && asNumber <= choices.length) {
       return choices[asNumber - 1];
     }
     if (choices.includes(raw)) return raw;
-    console.log(c.yellow(`  '${raw}' not recognised; using ${fallback}`));
-    return fallback;
+    throw new Error("Unknown host. Choose a listed name or number.");
   } finally {
     rl.close();
   }
