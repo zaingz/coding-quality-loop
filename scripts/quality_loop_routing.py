@@ -3,7 +3,7 @@
 
 Reads a ``model_routing`` section from the orchestration config and applies it
 to host-native agent files (Claude Code ``.claude/agents/*.md``, Droid
-``.factory/droids/*.md``) or prints the settings to apply (Codex ``config.toml``,
+``.factory/droids/*.md``) or prints the settings to apply (Codex agent TOML,
 Pi ``/model`` commands).  Stdlib-only, no runtime dependencies.
 """
 
@@ -20,22 +20,12 @@ import quality_loop_core as qlcore
 
 SUPPORTED_HOSTS = ("claude-code", "droid", "codex", "pi")
 MODEL_CLASSES = ("cheap_fast", "strong_reasoning", "code_specialized")
-THINKING_VALUES = ("minimal", "low", "medium", "high", "xhigh", "max")
-
-# Reasoning effort is per-step, not per-task endurance. xhigh/max don't let a model
-# work longer -- they make it overthink and overspend on every single step, and they
-# make reviews noisier. `high` is the ceiling for routine routing; reserve xhigh/max
-# for a genuinely ambiguous, architecture-sensitive one-off by setting
-# "allow_overthink": true on that specific model_class block.
-ROUTINE_EFFORT_CEILING = "high"
-OVERTHINK_LEVELS = ("xhigh", "max")
-
 HOSTS: dict[str, dict[str, Any]] = {
     "claude-code": {
         "kind": "files",
         "agent_dir": ".claude/agents",
         "thinking_key": "effort",
-        "supported_thinking": {"low", "medium", "high", "xhigh", "max"},
+        "supported_thinking": {"low", "medium", "high"},
     },
     "droid": {
         "kind": "files",
@@ -47,13 +37,13 @@ HOSTS: dict[str, dict[str, Any]] = {
         "kind": "print",
         "agent_dir": None,
         "thinking_key": None,
-        "supported_thinking": {"minimal", "low", "medium", "high", "xhigh"},
+        "supported_thinking": {"minimal", "low", "medium", "high"},
     },
     "pi": {
         "kind": "print",
         "agent_dir": None,
         "thinking_key": None,
-        "supported_thinking": {"minimal", "low", "medium", "high", "xhigh"},
+        "supported_thinking": {"minimal", "low", "medium", "high"},
     },
 }
 
@@ -85,6 +75,7 @@ WELL_KNOWN_FAMILIES = {
     "fable": "claude",
     "gpt": "gpt",
     "codex": "gpt",
+    "astra": "gpt",
     "sol": "gpt",
     "terra": "gpt",
     "luna": "gpt",
@@ -234,29 +225,19 @@ def validate_model_routing(section: Any) -> list[str]:
                         f"model_routing.host_models.{hname}.{cname}.model must be a string or null"
                     )
                 thinking = cblock.get("thinking")
-                if thinking is not None and thinking not in THINKING_VALUES:
-                    errors.append(
-                        f"model_routing.host_models.{hname}.{cname}.thinking must be one of "
-                        f"{list(THINKING_VALUES)} or null, got {thinking!r}"
-                    )
-                allow_overthink = cblock.get("allow_overthink")
-                if allow_overthink is not None and not isinstance(allow_overthink, bool):
-                    errors.append(
-                        f"model_routing.host_models.{hname}.{cname}.allow_overthink must be a boolean"
-                    )
+                key = f"model_routing.host_models.{hname}.{cname}"
+                if thinking in ("xhigh", "max"):
+                    errors.append(f"{key}.thinking={thinking!r} exceeds the project effort ceiling of high")
+                elif thinking is not None and (
+                    not isinstance(thinking, str) or thinking not in HOSTS[hname]["supported_thinking"]
+                ):
+                    errors.append(f"{key}.thinking={thinking!r} is not supported by {hname}")
+                if "allow_overthink" in cblock:
+                    errors.append(f"remove {key}.allow_overthink and use high or lower")
                 family = cblock.get("family")
                 if family is not None and not isinstance(family, str):
                     errors.append(
                         f"model_routing.host_models.{hname}.{cname}.family must be a string or null"
-                    )
-                if thinking in OVERTHINK_LEVELS and allow_overthink is not True:
-                    errors.append(
-                        f"model_routing.host_models.{hname}.{cname}.thinking={thinking!r} exceeds the "
-                        f"'{ROUTINE_EFFORT_CEILING}' effort ceiling. Reasoning effort is per-step, not "
-                        f"per-task endurance: xhigh/max overthink and overspend on every step and make "
-                        f"reviews noisier without solving harder problems. Route at '{ROUTINE_EFFORT_CEILING}', "
-                        f"or set \"allow_overthink\": true on this block for a genuinely ambiguous, "
-                        f"architecture-sensitive case."
                     )
     agents = section.get("agents", {})
     if not isinstance(agents, dict):
@@ -306,9 +287,8 @@ def validate_model_routing(section: Any) -> list[str]:
                     "model_routing.host -- a hostless main_session cannot be resolved and "
                     "would silently skip the reviewer-heterogeneity check"
                 )
-    allow_same_family = section.get("allow_same_family")
-    if allow_same_family is not None and not isinstance(allow_same_family, bool):
-        errors.append("model_routing.allow_same_family must be a boolean")
+    if "allow_same_family" in section:
+        errors.append("remove model_routing.allow_same_family and use a different reviewer family")
     families = section.get("families")
     if families is not None:
         if not isinstance(families, dict):
@@ -335,6 +315,8 @@ def validate_model_routing(section: Any) -> list[str]:
             entry = _agent_entry(aval)
             if entry is None:
                 continue
+            if entry["host"] is not None and entry["host"] not in SUPPORTED_HOSTS:
+                continue
             if entry["host"] is not None and entry["host"] not in host_models:
                 # An explicit pin to a host with no host_models block is a config
                 # mistake, not an unfilled default: the role would resolve to
@@ -345,7 +327,7 @@ def validate_model_routing(section: Any) -> list[str]:
                 )
                 continue
             ahost = entry["host"] or host
-            if ahost is None or ahost not in host_models:
+            if not isinstance(ahost, str) or ahost not in host_models:
                 continue
             if isinstance(host_models[ahost], dict) and entry["class"] not in host_models[ahost]:
                 errors.append(
@@ -372,7 +354,6 @@ def resolve_routing(
         historical meaning (retarget the default) while object entries stay pinned.
       - ``main_session``: ``{"host", "class", "model"}`` or None -- a declaration of
         where the implementer runs; nothing is ever rewritten for it.
-      - ``allow_same_family``: bool escape hatch for the family heterogeneity check.
       - ``families``: normalized user family table (see ``merged_families``).
       - ``hosts_in_use``: hosts (SUPPORTED_HOSTS order) with at least one resolved
         agent or the main session.
@@ -382,7 +363,6 @@ def resolve_routing(
         "host_models": {},
         "agents": {},
         "main_session": None,
-        "allow_same_family": False,
         "families": {},
         "hosts_in_use": [],
     }
@@ -426,10 +406,10 @@ def resolve_routing(
             main_session = None
     else:
         main_session = None
-    used = {e["host"] for e in agents.values() if e["host"]}
-    if main_session:
+    used = {e["host"] for e in agents.values() if e["host"] in SUPPORTED_HOSTS}
+    if main_session and main_session["host"] in SUPPORTED_HOSTS:
         used.add(main_session["host"])
-    if default_host:
+    if default_host in SUPPORTED_HOSTS:
         # A configured default host is in use even with zero resolved agents
         # (v4.1 allowed agents: {}): setup-models reports "nothing to rewrite"
         # and brief shows its classes instead of claiming "not configured".
@@ -439,7 +419,6 @@ def resolve_routing(
         "host_models": host_models,
         "agents": agents,
         "main_session": main_session,
-        "allow_same_family": section.get("allow_same_family") is True,
         "families": merged_families(section),
         "hosts_in_use": [h for h in SUPPORTED_HOSTS if h in used],
     }
@@ -535,26 +514,6 @@ _atomic_write = qlcore.atomic_write_text
 # Setup command
 # ---------------------------------------------------------------------------
 
-def _thinking_warnings(host: str, class_settings: dict[str, dict[str, Any]]) -> list[str]:
-    supported = HOSTS[host]["supported_thinking"]
-    warnings: list[str] = []
-    for cname, cblock in class_settings.items():
-        thinking = cblock.get("thinking") if isinstance(cblock, dict) else None
-        allow_overthink = cblock.get("allow_overthink") if isinstance(cblock, dict) else None
-        if thinking and thinking not in supported:
-            warnings.append(
-                f"thinking {thinking!r} for {cname} is not supported by {host} "
-                f"(supports: {sorted(supported)}); omitting it"
-            )
-        if thinking in OVERTHINK_LEVELS and allow_overthink is not True:
-            warnings.append(
-                f"thinking {thinking!r} for {cname} exceeds the '{ROUTINE_EFFORT_CEILING}' ceiling; "
-                f"xhigh/max overthink and overspend per step. Route at '{ROUTINE_EFFORT_CEILING}' or set "
-                f"\"allow_overthink\": true on this block. (run check-config to enforce)"
-            )
-    return warnings
-
-
 def _setup_files_host(
     host: str,
     class_settings: dict[str, dict[str, Any]],
@@ -567,7 +526,6 @@ def _setup_files_host(
     spec = HOSTS[host]
     agent_dir = target / spec["agent_dir"]
     thinking_key = spec["thinking_key"]
-    warnings = _thinking_warnings(host, class_settings)
     if not agents:
         note = f"no agent files assigned to {host}; nothing to rewrite"
         if main_session and main_session.get("host") == host:
@@ -583,10 +541,8 @@ def _setup_files_host(
         if not json_out:
             print(f"setup-models for {host} (target: {target})")
             print(f"  {note}")
-        for w in warnings:
-            print(f"warning: {w}", file=sys.stderr)
-        return (1 if warnings else 0), {
-            "host": host, "changed": 0, "results": [], "note": note, "warnings": warnings,
+        return 0, {
+            "host": host, "changed": 0, "results": [], "note": note,
         }
     if not agent_dir.is_dir():
         print(f"error: agent directory not found: {agent_dir}", file=sys.stderr)
@@ -607,8 +563,6 @@ def _setup_files_host(
             continue
         model = cblock.get("model")
         thinking = cblock.get("thinking")
-        if thinking and thinking not in spec["supported_thinking"]:
-            thinking = None
         if is_placeholder_model(model):
             # null/empty/inherit/<class>-style ids must never land in frontmatter.
             results.append(
@@ -637,7 +591,7 @@ def _setup_files_host(
                 "thinking": thinking,
             }
         )
-    payload = {"host": host, "changed": changed_count, "results": results, "warnings": warnings}
+    payload = {"host": host, "changed": changed_count, "results": results}
     if not json_out:
         prefix = "[dry-run] " if dry_run else ""
         print(f"{prefix}setup-models for {host} (target: {target})")
@@ -651,12 +605,10 @@ def _setup_files_host(
                 print(f"  {r['agent']}: skipped ({r['reason']})")
             elif r["status"] == "missing":
                 print(f"  {r['agent']}: MISSING ({r['path']})")
-        for w in warnings:
-            print(f"warning: {w}", file=sys.stderr)
         verb = "would change" if dry_run else "updated"
         unchanged = len([r for r in results if r["status"] == "unchanged"])
         print(f"\n{changed_count} agent file(s) {verb}; {unchanged} unchanged")
-    return (1 if warnings else 0), payload
+    return 0, payload
 
 
 def _render_codex(
@@ -664,48 +616,38 @@ def _render_codex(
     agents: dict[str, str],
     main: dict[str, Any],
 ) -> str:
-    supported = HOSTS["codex"]["supported_thinking"]
-    lines = [
-        "# Codex model routing -- add to ~/.codex/config.toml",
-        "# (or a trusted project .codex/config.toml).",
-    ]
+    lines = ["# Save each section in the indicated file. Set permissions on the parent session."]
     if main.get("elsewhere"):
-        lines.append(
-            f"# Main session (implementer) runs on host {main['elsewhere']!r} -- "
-            f"see that host's section."
-        )
+        lines.append(f"# Main session (implementer) runs on host {main['elsewhere']!r}.")
     else:
-        main_model = main.get("model") or "<code-specialized-model>"
-        main_thinking = main.get("thinking")
-        lines.append("# Main session (implementer):")
-        lines.append(f'model = "{main_model}"')
-        if main_thinking and main_thinking in supported:
-            lines.append(f'model_reasoning_effort = "{main_thinking}"')
-    lines.append("")
-    lines.append("# Per-role subagent routing:")
-    layers: list[tuple[str, str, str | None]] = []
-    for aname, aclass in agents.items():
-        cblock = class_settings.get(aclass, {})
-        if not isinstance(cblock, dict):
-            cblock = {}
-        model = cblock.get("model") or f"<{aclass}-model>"
-        thinking = cblock.get("thinking")
-        if thinking and thinking not in supported:
-            thinking = None
-        note = AGENT_ROLE_NOTES.get(aname, aclass)
-        layer_path = f".codex/{aname}.toml"
-        lines.append(f"[agents.{aname}]")
-        lines.append(f'description = "{note} ({aclass})"')
-        lines.append(f'config_file = "{layer_path}"')
-        lines.append("")
-        layers.append((layer_path, model, thinking))
-    lines.append("# --- Per-role config_file layer contents (create each file) ---")
-    for layer_path, model, thinking in layers:
-        lines.append("")
-        lines.append(f"# === {layer_path} ===")
-        lines.append(f'model = "{model}"')
-        if thinking:
-            lines.append(f'model_reasoning_effort = "{thinking}"')
+        lines.append("# === .codex/config.toml ===")
+        if not is_placeholder_model(main.get("model")):
+            lines.append(f'model = {json.dumps(main["model"])}')
+        if main.get("thinking"):
+            lines.append(f'model_reasoning_effort = "{main["thinking"]}"')
+    for name, role in agents.items():
+        block = class_settings.get(role, {})
+        note = AGENT_ROLE_NOTES.get(name, role)
+        card = {
+            "quality-loop-context-mapper": "context-map",
+            "quality-loop-planner": "planner",
+            "quality-loop-reviewer": "reviewer",
+            "quality-loop-security-reviewer": "security-reviewer",
+        }.get(name)
+        instructions = f"{note}. Do not edit files."
+        if card:
+            instructions += f" Follow assets/prompts/{card}.md and return its requested output."
+        lines.extend([
+            "",
+            f"# === .codex/agents/{name}.toml ===",
+            f"name = {json.dumps(name)}",
+            f"description = {json.dumps(note)}",
+            f"developer_instructions = {json.dumps(instructions)}",
+        ])
+        if not is_placeholder_model(block.get("model")):
+            lines.append(f'model = {json.dumps(block["model"])}')
+        if block.get("thinking"):
+            lines.append(f'model_reasoning_effort = "{block["thinking"]}"')
     return "\n".join(lines)
 
 
@@ -714,7 +656,6 @@ def _render_pi(
     agents: dict[str, str],
     main: dict[str, Any],
 ) -> str:
-    supported = HOSTS["pi"]["supported_thinking"]
     lines = [
         "# Pi model routing -- apply in your Pi session before each role.",
         "# The implementer is the main session; reviewers run in a fresh session.",
@@ -729,7 +670,7 @@ def _render_pi(
         main_model = main.get("model") or "<code-specialized-model>"
         lines.append("# Main session (implementer):")
         lines.append(f"/model {main_model}")
-        if main.get("thinking") and main.get("thinking") in supported:
+        if main.get("thinking"):
             lines.append(f"# thinking: {main['thinking']}")
     lines.append("")
     for aname, aclass in agents.items():
@@ -738,8 +679,6 @@ def _render_pi(
             cblock = {}
         model = cblock.get("model") or f"<{aclass}-model>"
         thinking = cblock.get("thinking")
-        if thinking and thinking not in supported:
-            thinking = None
         note = AGENT_ROLE_NOTES.get(aname, aclass)
         lines.append(f"# {aname} -- {note} ({aclass})")
         lines.append(f"/model {model}")
@@ -762,7 +701,6 @@ def _setup_print_host(
     json_out: bool,
     main_session: dict[str, Any] | None = None,
 ) -> tuple[int, dict[str, Any]]:
-    warnings = _thinking_warnings(host, class_settings)
     if main_session and main_session.get("host") == host:
         cls = main_session.get("class") or "code_specialized"
         cblock = class_settings.get(cls, {})
@@ -781,14 +719,12 @@ def _setup_print_host(
         main = {"model": cblock.get("model"), "thinking": cblock.get("thinking")}
     render = _render_codex if host == "codex" else _render_pi
     text = f"# {host}: {PRINT_ONLY_BANNER}\n" + render(class_settings, agents, main)
-    payload = {"host": host, "output": text, "warnings": warnings}
+    payload = {"host": host, "output": text}
     if not json_out:
         if dry_run:
             print("[dry-run] setup-models for {} (print-only host, no files written)".format(host))
         print(text)
-    for w in warnings:
-        print(f"warning: {w}", file=sys.stderr)
-    return (1 if warnings else 0), payload
+    return 0, payload
 
 
 def cmd_setup_models(args: Any) -> int:
@@ -806,6 +742,14 @@ def cmd_setup_models(args: Any) -> int:
     except (json.JSONDecodeError, OSError) as exc:
         print(f"error: could not read config {config_path}: {exc}", file=sys.stderr)
         return 2
+    section = config.get("model_routing") if isinstance(config, dict) else None
+    errors = validate_model_routing(section)
+    if not errors and config.get("steps"):
+        errors = resolve_heterogeneity(config)["errors"]
+    if errors:
+        for error in errors:
+            print(f"error: {error}", file=sys.stderr)
+        return 1
     host_filter = getattr(args, "host", None)
     topo = resolve_routing(config, host_filter)
     hosts = list(topo["hosts_in_use"])
@@ -874,8 +818,7 @@ def resolve_heterogeneity(config: Any) -> dict[str, Any]:
     implementer leg; the quality-loop-reviewer agents entry wins the reviewer
     leg (it is what setup-models applies; disagreeing with steps.REVIEW is
     itself an error); steps[].model_class fills whichever side has no
-    override. Placeholders and unknown families skip loudly; allow_same_family
-    is the same-family escape hatch; the same model never passes.
+    override. Unknown families are reported as skipped. Matching families fail.
 
     Returns ``{status, line, errors, skip_reason, implementer, reviewer}``
     with each leg's resolved ``{host, class, model, family}``.
@@ -1017,7 +960,7 @@ def resolve_heterogeneity(config: Any) -> dict[str, Any]:
             errors, impl_leg, rev_leg, skip_reason=f"{leg} model is a placeholder",
         )
 
-    # Case-insensitive: `GPT-5.6-SOL` vs `gpt-5.6-sol` is one model, not two.
+    # Case-insensitive: `GPT-6.2-SOL` vs `gpt-6.2-sol` is one model, not two.
     if impl_model.strip().lower() == rev_model.strip().lower():
         if proceed:
             errors.append(
@@ -1045,12 +988,6 @@ def resolve_heterogeneity(config: Any) -> dict[str, Any]:
                 errors, impl_leg, rev_leg, skip_reason=f"unknown family for {model_id}",
             )
     if impl_family == rev_family:
-        if topo["allow_same_family"]:
-            return result(
-                "same-family-allowed",
-                f"same family ({impl_family}) — accepted via allow_same_family",
-                errors, impl_leg, rev_leg,
-            )
         # Name the families table when it (not the built-in table) classified a
         # leg, so a user who taught the id sees which knob fired.
         via = (
@@ -1063,9 +1000,7 @@ def resolve_heterogeneity(config: Any) -> dict[str, Any]:
             f"reviewer heterogeneity: implementer ({impl_model!r} on host "
             f"{impl_host!r}) and fresh_reviewer ({rev_model!r} on host "
             f"{rev_host!r}) resolve to the same model family {impl_family!r}; "
-            f"harness diversity does not guarantee model heterogeneity -- use a "
-            f"different family for review, or set \"allow_same_family\": true "
-            f"to accept the risk explicitly" + via
+            "use a different family for review" + via
         )
         return result(
             "same-family",
@@ -1107,7 +1042,7 @@ def brief_routing_info(cwd: Path, config_path: Path | None = None) -> dict[str, 
             "host": None,
             "lines": [
                 "Model routing: host not set in config",
-                "  Set model_routing.host and run: python3 scripts/quality_loop.py setup-models",
+                "  Choose a preset in assets/routing/README.md and run setup-models",
             ],
         }
     host_models = topo["host_models"]

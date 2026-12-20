@@ -780,7 +780,6 @@ async function routing(stale) {
       ${topo.main_session ? `<dt>main session</dt><dd>${esc(JSON.stringify(topo.main_session))}</dd>` : ""}
       ${Object.entries(topo.agents || {}).map(([name, a]) =>
         `<dt>${esc(name)}</dt><dd>${esc(a.class || "?")} @ ${esc(a.host || "default")}</dd>`).join("")}
-      <dt>allow_same_family</dt><dd>${topo.allow_same_family ? "true" : "false"}</dd>
     </dl></div>` : ""}`;
 }
 async function memory(stale) {

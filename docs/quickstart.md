@@ -66,15 +66,18 @@ copy the example only if you don't already have a project config.
 cp -n assets/quality-loop.config.example.json quality-loop.config.json
 ```
 
-Set `model_routing.host` in the config to `claude-code` or `codex`.
-Run the matching command. Claude Code updates project agent files.
-Codex prints settings for you to review and apply.
+For independent review, use the [two-host setup](../assets/routing/README.md).
+Replace the entire `model_routing` section with `assets/routing/balanced.json`.
+After installing both hosts, check that you see `verified (claude vs gpt)`.
 
 ```sh
-python3 scripts/quality_loop.py setup-models --host claude-code
-# or
-python3 scripts/quality_loop.py setup-models --host codex
+python3 scripts/quality_loop.py check-config quality-loop.config.json
+python3 scripts/quality_loop.py setup-models --dry-run
+python3 scripts/quality_loop.py setup-models
 ```
+
+Claude Code updates its project agent files. Select the implementation model in
+your Claude session and save the printed Codex roles in the indicated TOML files.
 
 Start a fresh session. Pick a bug in your project and ask the agent to follow
 Coding Quality Loop. Use the [invoice conversation](#30-second-demo) as a guide.

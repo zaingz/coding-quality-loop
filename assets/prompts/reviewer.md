@@ -32,8 +32,5 @@ Return JSON:
   Otherwise return false and explain the limitation.
 - patched: false
 - ran_checks: true if you executed tests/benchmarks, false if you only read evidence
-- same_family_fallback + same_family_fallback_reason: only when the orchestrator
-  explicitly confirms a different-family reviewer is unavailable; never valid
-  for high-risk work
 - findings: array of {severity, description, suggested_fix}
 - out_of_scope: array of valid findings outside this contract's scope

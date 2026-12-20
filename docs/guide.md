@@ -249,7 +249,7 @@ python3 scripts/install.py --host all --target /path/to/project
 
 This copies the stdlib Quality Loop runtime scripts, host hook shims, `.claude/settings.json`, `.codex/hooks.json`, read-only reviewer agents, pre-commit config, and an example GitHub workflow with backups. Claude Code and Codex hooks remain advisory unless the host trusts/enables them; git hooks and CI are the portable backstop.
 
-Release 1.6 adds first-class host wiring without making any host mandatory:
+The installer wires the hosts you choose.
 
 - `hosts/claude-code/settings.json` wires `SessionStart`, `PreToolUse`, and `Stop` command hooks. Shims are stdlib Python and delegate to the core CLI.
 - `.claude/agents/quality-loop-reviewer.md` and `.claude/agents/quality-loop-security-reviewer.md` are read-only reviewer subagents sourced from `references/reviewer-checklists.md`.
@@ -258,9 +258,11 @@ Release 1.6 adds first-class host wiring without making any host mandatory:
 - `action.yml` and `hosts/github/quality-loop-example.yml` provide CI wiring.
 - `scripts/install.py` installs host wiring idempotently and prints what is enforced vs advisory.
 
-**Config-based model routing** — the `model_routing` section in `quality-loop.config.json` maps each model class to a real model per host. `python3 scripts/quality_loop.py setup-models --host <host>` applies it: it rewrites `model:` frontmatter for Claude Code (`.claude/agents/*.md`) and Droid (`.factory/droids/*.md`), or prints the Codex `config.toml` / Pi `/model` settings to apply. Multi-host topologies are first-class: an `agents` entry may pin a role to another harness (`{"host": "codex", "class": "strong_reasoning"}`), `main_session` declares where the implementer runs, and one `setup-models` run applies every host — print hosts (codex, pi) are labeled `PRINT-ONLY — settings not applied or verified by CQL`. Reviewer independence is enforced on the resolved model **family** across hosts (`family` field or well-known prefix; unknown ids skip; `allow_same_family` is the explicit escape hatch). Three pre-validated variants along the intelligence↔cost dial ship in [`assets/routing/`](../assets/routing/). `brief` shows the active routing per host and flags drift on file hosts. Agent files ship with `model: inherit` so they are host-neutral at rest. Route reasoning effort at **`high`**: `check-config` rejects `xhigh`/`max` unless a model-class block sets `"allow_overthink": true`, because effort is per-step, not per-task endurance — above `high`, models overthink and overspend each step. See the [model capability glossary](../references/agentic-orchestration.md#model-capability-glossary) (intelligence / taste / cost, the effort ceiling, and the escalation policy) and [config-driven model setup](../references/agentic-orchestration.md#config-driven-model-setup).
-
-One user's personal cross-CLI setup (an external harness that overrides CQL routing) is documented — labeled as exactly that — in [`docs/cross-cli-recipe.md`](cross-cli-recipe.md#one-users-setup-not-shipped-the-agent-os-override).
+**Model routing.** Choose a [preset](../assets/routing/README.md), validate the
+configuration, then run `python3 scripts/quality_loop.py setup-models`.
+The command updates Claude Code and Droid agent files and prints the Codex and
+Pi settings for you to apply. The [review recipe](cross-cli-recipe.md) explains
+how to start a fresh review, verify model families and record the result.
 
 A repo can opt into required edit-before-plan blocking in the canonical root config, `quality-loop.config.json`:
 

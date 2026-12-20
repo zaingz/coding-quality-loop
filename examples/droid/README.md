@@ -50,8 +50,7 @@ python3 scripts/quality_loop.py setup-models --host droid
 ```
 
 This rewrites each droid's `model:` frontmatter to the configured Factory model
-id (e.g. `claude-sonnet-5`, `gpt-5.6-sol`, or `custom:<id>` for
-BYOK) and sets `reasoningEffort:` (`low`/`medium`/`high`) where configured. The
+id from your Factory model picker (or `custom:<id>` for your own provider) and sets `reasoningEffort:` (`low`/`medium`/`high`) where configured. The
 `assets/quality-loop.config.example.json` profiles are the canonical
 role-to-model-class mapping; the droid frontmatter is the Droid-native
 expression of the same routing data. Run `brief` to see the active routing and

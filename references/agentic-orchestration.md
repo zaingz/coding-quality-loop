@@ -184,90 +184,36 @@ Rule of thumb: the orchestrator and the independent reviewer want the highest in
 model that matches conventions; map/verify/package want the cheap/fast tier. Never route real
 reasoning or implementation to a minimal-capability tier.
 
-**Escalation and the reasoning-effort ceiling.** Model classes are defaults, not ceilings. Use
-the cheap/fast tier to explore, draft, and gather information; when its output does not clear
-the bar, escalate to a more capable model and redo the work — without asking. Judge the output,
-not the price tag.
-
-Route reasoning effort at **`high`**. Effort is *per step*, not per-task endurance: a higher
-setting does not buy more steps, it makes the model think harder on each one. Above `high`
-(`xhigh`, `max`), models second-guess, over-produce, and ship larger diffs at higher cost, and
-their reviews get noisier rather than sharper. `check-config` rejects `xhigh`/`max` in
-`model_routing` unless the specific model-class block sets `"allow_overthink": true` — an
-explicit, greppable escape hatch for a genuinely ambiguous, architecture-sensitive one-off,
-never a default and never bulk work.
-
-A higher-level harness may own effort routing instead of `model_routing`. One user's agent-os
-setup (not shipped; see `docs/cross-cli-recipe.md` §One user's setup) does this explicitly:
-planning uses max, review/read/computer-use use xhigh, and execution uses high. Keep CQL
-routing host-neutral in that topology; `check-config` cannot apply or verify an external
-wrapper's effort pin, so the wrapper and supervisor must verify it directly.
+**Escalation.** Move to a stronger model only after a recorded failing check.
+Project routing caps reasoning effort at `high`. Both `check-config` and `setup-models`
+reject unsupported effort settings.
 
 ### Enforced heterogeneity
 
-`check-config` is the arbiter of independence: on medium+ work it verifies the implementer and
-the `fresh_reviewer` resolve to a different concrete model **and** a different model **family**,
-across hosts. Family is the explicit `family` field on a `host_models` block when set, else a
-well-known-prefix match — the checker recognizes the major vendor prefixes (claude/sonnet/opus/
-haiku, gpt/codex, and other vendors) so harness diversity is never mistaken for model
-heterogeneity; unknown or BYOK ids are skipped, never failed. This closes the alias hole —
-`sonnet` vs `claude-sonnet-4-5` is not two reviewers — and the cross-host hole: running review
-on a different CLI is not by itself model diversity. `"allow_same_family": true` is the
-explicit, greppable escape hatch for same-family (never same-model) setups. `verify-gates`
-additionally string-compares reviewer ≠ implementer on the record.
-
-The same agent-os setup intentionally uses GPT-5.6 Sol in separate Droid implementation and
-Codex review sessions. That external same-model route is not model heterogeneity and must
-never be reported as if `check-config` proved it. Its independence comes from fresh context, separate hosts, a
-non-editing reviewer, deterministic gates, and supervisor verification; CQL `model_routing`
-stays host-neutral for this explicit harness-level exception.
+For medium and high risk work, use a fresh reviewer from a different model family.
+`check-config` compares the configured implementer and reviewer across hosts.
+A declared family or a known model prefix identifies the family. For unfamiliar
+IDs supply `model_routing.families` or a per-model `family`. A skipped check
+leaves independence unverified. Record actual model IDs so `verify-gates`
+can check the review against the implementation.
 
 ## Config-driven model setup
 
-`assets/quality-loop.config.example.json` ships a `model_routing` section mapping each model
-class (`cheap_fast`, `strong_reasoning`, `code_specialized`) to a real model identifier and
-optional thinking level, per host. Fill it once and `setup-models` applies it through each
-host's native mechanism:
+Replace `model_routing` with a [preset](../assets/routing/README.md).
+An agent entry can use a model class or pin a role to a host and class.
+`main_session` declares where implementation runs. Select that model yourself.
 
-| Host | Mechanism | What `setup-models` does |
-|---|---|---|
-| Claude Code | `.claude/agents/*.md` `model:` + `effort:` frontmatter | rewrites agent files in place |
-| Codex | `config.toml` `model` / `model_reasoning_effort` + per-role `config_file` layers | prints the TOML to add |
-| Droid | `.factory/droids/*.md` `model:` + `reasoningEffort:` frontmatter | rewrites droid files in place |
-| Pi | `/model` commands + thinking levels | prints the commands to run per role |
-
-Claude Code and Codex are the routed loop; Droid and Pi are install targets `setup-models` can
-still wire.
-
-```bash
-cp assets/quality-loop.config.example.json quality-loop.config.json   # fill model_routing
-python3 scripts/quality_loop.py setup-models --host claude-code        # apply (or codex/droid/pi)
-python3 scripts/quality_loop.py check-config quality-loop.config.json  # validate routing + heterogeneity
-python3 scripts/quality_loop.py brief                                  # active routing + drift at session start
+```sh
+python3 scripts/quality_loop.py check-config quality-loop.config.json
+python3 scripts/quality_loop.py setup-models --dry-run
+python3 scripts/quality_loop.py setup-models
+python3 scripts/quality_loop.py brief
 ```
 
-Agent files ship with `model: inherit` so they are host-neutral at rest. Thinking levels are
-generic (`minimal`–`max`) and mapped per host; an unsupported level is warned and omitted and
-`setup-models` exits non-zero so CI catches the divergence. `brief` detects drift between the
-config and the actual agent-file `model:` values for file-based hosts. Reviewers run in a fresh
-session so they do not inherit the implementer's context.
-
-**Multi-host topologies.** An `agents` entry may be an object `{"host": ..., "class": ...}` to
-pin that role to another harness, and `main_session {host, class, model}` declares where the
-implementer runs (a declaration only — nothing is rewritten for it; it feeds the heterogeneity
-check, `brief`, and print-host output; it must resolve to a host, so set `main_session.host`
-or `model_routing.host` — check-config errors on a hostless main session). `setup-models` with
-no `--host` then applies every host in the topology: file hosts get frontmatter rewrites; print
-hosts (codex, pi) print behind an explicit `PRINT-ONLY — settings not applied or verified by
-CQL` banner, and there is no print-host drift detection because their config lives outside the
-repo — `brief` says "declared, not verified" instead of pretending. `--host` splits by config
-shape: on a single-host config it keeps its historical meaning (retarget the default host); on a
-multi-host topology it is a pure filter — it applies only that host's slice and never drags
-default-host roles onto the selected host. Three pre-validated variants along the
-intelligence↔cost dial (`max-intelligence` / `balanced` / `max-throughput`) ship in
-`assets/routing/` with a dated model-menu README; each is pinned by an eval case that requires
-`check-config` to pass with the floors held (strong-reasoning tier for plan/review classes,
-different-family review, effort at the `high` ceiling).
+With a multi-host preset, omit `--host` to process every role. Supplying it selects
+one host. Claude Code and Droid get model settings in their agent files. Codex
+gets printable TOML for each `.codex/agents/` file. Pi gets commands for manual
+use. Only file-based roles can be checked for drift by `brief`.
 
 ### Per-host role wiring
 
@@ -276,7 +222,7 @@ expresses the same config through its native mechanism. Per-role prompt cards li
 `assets/prompts/` (`intake.md`, `context-map.md`, `minimality.md`, `planner.md`,
 `implementer.md`, `reviewer.md`, `security-reviewer.md`, `package.md`) — any harness or human
 can run any role by pasting one card. Claude Code (implementer) and Codex (reviewer) are the
-routed loop; the remaining columns are install-target conveniences.
+routed loop; Droid has installable roles and Cursor and Pi have example recipes.
 
 | Role | Claude Code | Codex | Droid | Cursor | Pi |
 |---|---|---|---|---|---|
@@ -319,8 +265,5 @@ topology (single-threaded writes, clean-context reviewer, files-as-continuity) i
 
 ## Cross-CLI recipe
 
-The one-page cross-CLI recipe (claude ⇄ codex headless commands with verified flags) lives at
-`docs/cross-cli-recipe.md`; running review on a different CLI usually gives model heterogeneity
-because a harness can host another vendor's model, but harness difference is not a proxy for
-model difference — `check-config` remains the arbiter, comparing resolved model families, not
-the CLIs.
+Use the [cross-CLI recipe](../docs/cross-cli-recipe.md) to prepare the packet
+and start an independent review in a read-only session.

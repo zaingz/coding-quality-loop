@@ -1,7 +1,7 @@
 {
   "$schema": "assets/quality-loop.config.schema.json",
-  "version": "5.1.0",
-  "description": "CQL's own orchestration config (dogfood). Since v6.5.0 this is the full orchestration shape consumers run \u2014 profiles/steps stay host-neutral placeholders; concrete routing lives in model_routing (pasted from assets/routing/max-intelligence.json, applied via setup-models, enforced by check-config: cross-family review is the load-bearing leg). Gate-config keys kept from the pre-v6.5.0 gate-only file: tests.path_markers teaches the gates that evals/cases/ IS this repo's pinned test-fixture suite (deliberately NOT evals/ wholesale: the eval runners embed weakening-marker fixture strings to test the detector itself). protect_harness is false HERE ONLY because this repo IS the harness: its gate scripts are the workpiece under constant edit; the always-on destructive-command layer still applies, and consumer installs keep the default (on). high_risk_paths pins hosts/ because hook code executes at tool time in consumer sessions and the v6.3.0 regressed outcome rode a hook-layer change (v6.2.0's rode the control add-on); memory.location local keeps dogfood lessons out of the shipped tree (a memory eval pins the checked-in store empty).",
+  "version": "7.0.0",
+  "description": "CQL's own orchestration config (dogfood). Since v6.5.0 this is the full orchestration shape consumers run — profiles/steps stay host-neutral placeholders; concrete routing lives in model_routing (pasted from assets/routing/max-intelligence.json, applied via setup-models, enforced by check-config: cross-family review is the load-bearing leg). Gate-config keys kept from the pre-v6.5.0 gate-only file: tests.path_markers teaches the gates that evals/cases/ IS this repo's pinned test-fixture suite (deliberately NOT evals/ wholesale: the eval runners embed weakening-marker fixture strings to test the detector itself). protect_harness is false HERE ONLY because this repo IS the harness: its gate scripts are the workpiece under constant edit; the always-on destructive-command layer still applies, and consumer installs keep the default (on). high_risk_paths pins hosts/ because hook code executes at tool time in consumer sessions and the v6.3.0 regressed outcome rode a hook-layer change (v6.2.0's rode the control add-on); memory.location local keeps dogfood lessons out of the shipped tree (a memory eval pins the checked-in store empty).",
   "tests": {
     "path_markers": [
       "evals/cases/"
@@ -304,32 +304,32 @@
     ]
   },
   "model_routing": {
-    "as_of": "2026-07-12",
+    "description": "Claude Code plans and implements with Fable. Codex reviews with Astra.",
+    "as_of": "2026-12-20",
     "host": "claude-code",
     "host_models": {
       "claude-code": {
         "cheap_fast": {
-          "model": "claude-sonnet-5",
+          "model": "claude-sonnet-5-5",
           "family": "claude",
           "thinking": "low"
         },
         "strong_reasoning": {
-          "model": "claude-fable-5",
+          "model": "claude-fable-5-2",
           "family": "claude",
           "thinking": "high"
         },
         "code_specialized": {
-          "model": "claude-fable-5",
+          "model": "claude-fable-5-2",
           "family": "claude",
           "thinking": "high"
         }
       },
       "codex": {
         "strong_reasoning": {
-          "model": "gpt-5.6-sol",
+          "model": "gpt-6.3-astra",
           "family": "gpt",
-          "thinking": "high",
-          "note": "Reviewer leg. Reviews stay advisory beneath deterministic gates; verify findings locally."
+          "thinking": "high"
         }
       }
     },
@@ -347,9 +347,7 @@
     },
     "main_session": {
       "host": "claude-code",
-      "class": "code_specialized",
-      "note": "Implementer runs in the Claude Code main session on Fable 5."
-    },
-    "allow_same_family": false
+      "class": "code_specialized"
+    }
   }
 }

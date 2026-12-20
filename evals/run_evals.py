@@ -1204,7 +1204,7 @@ def case_models_used_shape(tmp: Path) -> tuple[bool, str]:
     good = base_record(models_used=[
         {"role": "implementer", "host": "droid", "model": "glm-5.2-fast",
          "thinking": "high", "attempts": 2, "cost_usd": 0.42},
-        {"role": "fresh_reviewer", "host": "codex", "model": "gpt-5.6-sol"},
+        {"role": "fresh_reviewer", "host": "codex", "model": "gpt-6.2-sol"},
     ])
     code_good, out_good = check_record(tmp, good)
 
@@ -1228,7 +1228,7 @@ def case_escalations_shape(tmp: Path) -> tuple[bool, str]:
     """Optional escalations entries validate: trigger is the enum-of-one
     'verified_failure', failing_commands is non-empty, from != to."""
     good = base_record(escalations=[
-        {"step": "IMPLEMENT_SLICE", "from_model": "glm-5.2-fast", "to_model": "claude-opus-4-8",
+        {"step": "IMPLEMENT_SLICE", "from_model": "glm-5.2-fast", "to_model": "claude-opus-5-5",
          "trigger": "verified_failure", "failing_commands": ["pytest -x"], "attempts": 2},
     ])
     code_good, out_good = check_record(tmp, good)
@@ -1258,7 +1258,7 @@ def case_escalation_requires_failing_evidence(tmp: Path) -> tuple[bool, str]:
     evidence."""
     esc = {
         "step": "IMPLEMENT_SLICE", "from_model": "glm-5.2-fast",
-        "to_model": "claude-opus-4-8", "trigger": "verified_failure",
+        "to_model": "claude-opus-5-5", "trigger": "verified_failure",
         "failing_commands": ["pytest -x tests/test_auth.py"], "attempts": 2,
     }
     cmds_with_red_green = [
@@ -1276,7 +1276,7 @@ def case_escalation_requires_failing_evidence(tmp: Path) -> tuple[bool, str]:
         commands_run=[{"cmd": "pytest other", "class": "unit", "result": "pass", "evidence": "ok"}],
     )
     code2, out2 = verify_gates(tmp, unmatched)
-    unmatched_flagged = "self-report escalation is not evidence" in out2 and "claude-opus-4-8" in out2
+    unmatched_flagged = "self-report escalation is not evidence" in out2 and "claude-opus-5-5" in out2
 
     cited_but_passing = base_record(
         escalations=[dict(esc)],
@@ -1563,14 +1563,14 @@ def case_ran_checks_warns_not_fails(tmp: Path) -> tuple[bool, str]:
     return ok, f"without(exit={code_w},warned={warned}); with(exit={code_f},silent={silent})"
 
 
-def case_same_family_fallback_is_loud_and_bounded(tmp: Path) -> tuple[bool, str]:
+def case_same_family_review_is_blocked(tmp: Path) -> tuple[bool, str]:
     same_family_models = [
-        {"role": "implementer", "model": "claude-sonnet-5", "family": "claude"},
-        {"role": "fresh_reviewer", "model": "claude-fable-5", "family": "claude"},
+        {"role": "implementer", "model": "claude-sonnet-5-5", "family": "claude"},
+        {"role": "fresh_reviewer", "model": "claude-fable-5-2", "family": "claude"},
     ]
     same_family_review = {
         "reviewer": "agent-b",
-        "model": "claude-fable-5",
+        "model": "claude-fable-5-2",
         "family": "claude",
         "verdict": "approve",
         "fresh_context": True,
@@ -1595,10 +1595,7 @@ def case_same_family_fallback_is_loud_and_bounded(tmp: Path) -> tuple[bool, str]
         independent_review=fallback_review,
     )
     code_f, out_f = verify_gates(tmp, fallback_record)
-    fallback_loud = (
-        code_f == 0
-        and "REVIEW NOT INDEPENDENT — same-family fallback" in out_f
-    )
+    retired_blocked = code_f == 1 and "same_family_fallback" in out_f
 
     high_record = passing_medium(
         risk_tier="high",
@@ -1611,7 +1608,7 @@ def case_same_family_fallback_is_loud_and_bounded(tmp: Path) -> tuple[bool, str]
         ],
         security_review={
             "reviewer": "security-agent",
-            "model": "gpt-5.6-terra",
+            "model": "gpt-6.1-terra",
             "family": "gpt",
             "verdict": "approve",
             "fresh_context": True,
@@ -1621,9 +1618,9 @@ def case_same_family_fallback_is_loud_and_bounded(tmp: Path) -> tuple[bool, str]
         },
     )
     code_h, out_h = verify_gates(tmp, high_record)
-    high_blocked = code_h == 1 and "cannot use same_family_fallback" in out_h
+    high_blocked = code_h == 1 and "same_family_fallback" in out_h
 
-    cross_review = dict(same_family_review, model="gpt-5.6-terra")
+    cross_review = dict(same_family_review, model="gpt-6.1-terra")
     cross_review.pop("family")
     code_c, out_c = verify_gates(
         tmp,
@@ -1637,10 +1634,10 @@ def case_same_family_fallback_is_loud_and_bounded(tmp: Path) -> tuple[bool, str]
     )
 
     stale_family_models = [
-        {"role": "implementer", "model": "claude-sonnet-5", "family": "claude"},
-        {"role": "fresh_reviewer", "model": "gpt-5.6-terra", "family": "gpt"},
+        {"role": "implementer", "model": "claude-sonnet-5-5", "family": "claude"},
+        {"role": "fresh_reviewer", "model": "gpt-6.1-terra", "family": "gpt"},
     ]
-    actual_same_review = dict(same_family_review, model="claude-fable-5")
+    actual_same_review = dict(same_family_review, model="claude-fable-5-2")
     actual_same_review.pop("family")
     code_a, out_a = verify_gates(
         tmp,
@@ -1653,15 +1650,12 @@ def case_same_family_fallback_is_loud_and_bounded(tmp: Path) -> tuple[bool, str]
         code_a == 1 and "uses the implementer model family (claude)" in out_a
     )
 
-    security_findings, _ = quality_loop._review_fallback_findings(
-        {"models_used": same_family_models},
-        same_family_review,
+    security_findings = quality_loop._review_family_findings(
+        {"models_used": same_family_models, "security_review": same_family_review},
         "security_review",
-        high_risk=True,
     )
     security_message_honest = (
-        bool(security_findings)
-        and "same_family_fallback at medium risk" not in security_findings[0]
+        bool(security_findings) and "security_review uses the implementer model family" in security_findings[0]
     )
 
     schema_code, schema_out = check_record(
@@ -1680,7 +1674,7 @@ def case_same_family_fallback_is_loud_and_bounded(tmp: Path) -> tuple[bool, str]
 
     ok = all((
         silent_blocked,
-        fallback_loud,
+        retired_blocked,
         high_blocked,
         explicit_model_wins,
         actual_same_blocked,
@@ -1689,7 +1683,7 @@ def case_same_family_fallback_is_loud_and_bounded(tmp: Path) -> tuple[bool, str]
     ))
     return ok, (
         f"silent(exit={code_s},blocked={silent_blocked}); "
-        f"fallback(exit={code_f},loud={fallback_loud}); "
+        f"retired(exit={code_f},blocked={retired_blocked}); "
         f"high(exit={code_h},blocked={high_blocked}); "
         f"precedence=(cross={explicit_model_wins},same={actual_same_blocked}); "
         f"security_message={security_message_honest}; schema={schema_rejects_extra}"
@@ -1792,7 +1786,7 @@ def case_check_config_core_control_plane_shape(tmp: Path) -> tuple[bool, str]:
 
 def case_config_schema_version_pinned(tmp: Path) -> tuple[bool, str]:
     """1.3: CONFIG_SCHEMA_VERSION is the config SCHEMA lineage version (the
-    shape last changed in release 5.1.0), not the package release version.
+    shape last changed in release 7.0.0), not the package release version.
     Three-way pin — engine constant == schema const == example config version —
     so the silent drift that hid behind the old EXPECTED_CONFIG_VERSION name
     (nothing read it; the rejection text claimed a version unification that was
@@ -2290,7 +2284,7 @@ CASES = [
     ("reviewer contract (verdict enum + ran_checks) agrees across prompt/agents/schema", case_reviewer_contract_surfaces_agree),
     ("paper trail is four artifacts (contract/plan/record/progress)", case_paper_trail_is_four_artifacts),
     ("approving review without ran_checks draws a note at medium+ (never blocking)", case_ran_checks_warns_not_fails),
-    ("same-family fallback is loud at medium and forbidden at high risk", case_same_family_fallback_is_loud_and_bounded),
+    ("same-family review is blocked even with the retired override", case_same_family_review_is_blocked),
     ("brief caps an over-budget recalled lesson in text and --json output", case_brief_caps_over_budget_lesson),
     ("control_plane shape is validated in core even without the add-on installed", case_check_config_core_control_plane_shape),
     ("check-config prints heterogeneity_status even without model_routing (SKIPPED)", case_check_config_always_prints_heterogeneity),

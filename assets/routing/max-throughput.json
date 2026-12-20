@@ -1,32 +1,30 @@
 {
-  "description": "Routing variant: max-throughput (as_of 2026-07-12). Cheapest legs that hold the floors: strong_reasoning stays strong-tier (Sonnet 5), the reviewer stays in a different family (GPT-5.6 Terra), effort stays high. Anthropic + OpenAI only, two hosts. Paste over the model_routing section of quality-loop.config.json, then run setup-models and check-config.",
-  "as_of": "2026-07-12",
+  "description": "Claude Code plans and implements with Sonnet. Codex reviews with Terra.",
+  "as_of": "2026-12-20",
   "host": "claude-code",
   "host_models": {
     "claude-code": {
       "cheap_fast": {
-        "model": "claude-haiku-4-5",
+        "model": "claude-haiku-5-5",
         "family": "claude",
         "thinking": "low"
       },
       "strong_reasoning": {
-        "model": "claude-sonnet-5",
+        "model": "claude-sonnet-5-5",
         "family": "claude",
-        "thinking": "high",
-        "note": "Floor: planning and risk classes never drop below a strong-tier model."
+        "thinking": "high"
       },
       "code_specialized": {
-        "model": "claude-sonnet-5",
+        "model": "claude-sonnet-5-5",
         "family": "claude",
         "thinking": "high"
       }
     },
     "codex": {
       "strong_reasoning": {
-        "model": "gpt-5.6-terra",
+        "model": "gpt-6.1-terra",
         "family": "gpt",
-        "thinking": "high",
-        "note": "Cheaper reviewer tier, still a different family than the implementer."
+        "thinking": "high"
       }
     }
   },
@@ -44,8 +42,6 @@
   },
   "main_session": {
     "host": "claude-code",
-    "class": "code_specialized",
-    "note": "Implementer runs in the Claude Code main session on Sonnet 5."
-  },
-  "allow_same_family": false
+    "class": "code_specialized"
+  }
 }

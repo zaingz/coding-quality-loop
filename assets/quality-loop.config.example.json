@@ -1,11 +1,11 @@
 {
   "$schema": "./quality-loop.config.schema.json",
-  "version": "5.1.0",
+  "version": "7.0.0",
   "tests": {
     "path_markers": []
   },
   "high_risk_paths": [],
-  "description": "Agentic routing data for the Coding Quality Loop. Map each profile to a real model on your platform. Models are placeholders; replace with your provider's identifiers. This is routing DATA consumed by hosts (Claude subagents, Droid droids, Codex subagents, Pi providers) \u2014 it is not a runtime. Per-role model routing is the host's job via the config profiles and the harness-agnostic role pack in assets/prompts/ and .claude/agents/. orchestrator and security_reviewer are mission/boundary roles, not per-step profiles.",
+  "description": "Agentic routing data for the Coding Quality Loop. Map each profile to a real model on your platform. Models are placeholders; replace with your provider's identifiers. This is routing DATA consumed by hosts (Claude subagents, Droid droids, Codex subagents, Pi providers) — it is not a runtime. Per-role model routing is the host's job via the config profiles and the harness-agnostic role pack in assets/prompts/ and .claude/agents/. orchestrator and security_reviewer are mission/boundary roles, not per-step profiles.",
   "profiles": {
     "orchestrator": {
       "role": "Mission: scope, classify, context, spec/validation contract, decompose, assign workers, collect findings, stop if unsafe",
@@ -310,16 +310,16 @@
     "prices": {}
   },
   "model_routing": {
-    "description": "Per-model-class routing applied by setup-models. Copy this file to quality-loop.config.json at your repo root, set host to your platform, adjust your host's block, then run: python3 scripts/quality_loop.py setup-models. Hosts that use frontmatter (claude-code, droid) get their agent .md files rewritten; codex and pi print the settings to apply (PRINT-ONLY: never applied or verified by CQL). model_class values (cheap_fast, strong_reasoning, code_specialized) match the steps[].model_class field above. Capability annotations: cheap_fast = map, package, summarize, verify-orchestration; strong_reasoning = plan, review, debug, risk-assess; code_specialized = implement, test. Multi-host topologies: an agents entry may be an object {host, class} to pin that role to another harness, and main_session {host, class, model} declares where the implementer runs -- see assets/routing/ for three pre-validated variants (max-intelligence / balanced / max-throughput). check-config enforces reviewer heterogeneity across hosts on the model FAMILY (explicit family field or well-known prefix; unknown skips LOUDLY -- brief and check-config report SKIPPED naming the id): implementer and fresh_reviewer must not resolve to the same model, nor the same family unless allow_same_family:true, on medium+ tasks. Teach families for new/BYOK model ids via families ({model-id-or-prefix: family}, merged over the built-in table) so the check stays alive without a release. Effort ceiling: route at 'high' -- reasoning effort is per-step, not per-task endurance, so xhigh/max only overthink and overspend each step; check-config rejects xhigh/max unless a block sets allow_overthink:true for a genuinely ambiguous, architecture-sensitive case.",
+    "description": "Replace this section with assets/routing/balanced.json for Claude Code and Codex. Run check-config, then setup-models. Codex and Pi settings are printed for manual application. A skipped family check does not establish independence.",
     "host": null,
     "host_models": {
       "claude-code": {
         "cheap_fast": {
-          "model": "haiku",
+          "model": "claude-haiku-5-5",
           "family": "claude"
         },
         "strong_reasoning": {
-          "model": "sonnet",
+          "model": "claude-opus-5-5",
           "family": "claude"
         },
         "code_specialized": {
@@ -340,17 +340,17 @@
       },
       "codex": {
         "cheap_fast": {
-          "model": "gpt-5.6-luna",
+          "model": "gpt-6-luna",
           "family": "gpt",
           "thinking": "low"
         },
         "strong_reasoning": {
-          "model": "gpt-5.6-sol",
+          "model": "gpt-6.2-sol",
           "family": "gpt",
           "thinking": "high"
         },
         "code_specialized": {
-          "model": "gpt-5.6-terra",
+          "model": "gpt-6.1-terra",
           "family": "gpt",
           "thinking": "high"
         }

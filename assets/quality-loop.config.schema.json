@@ -15,8 +15,8 @@
     },
     "version": {
       "type": "string",
-      "const": "5.1.0",
-      "description": "Config SCHEMA lineage version — the version of this config's shape, which last changed in release 5.1.0. It does not track the package release version. check-config and an eval pin this const against the engine constant (CONFIG_SCHEMA_VERSION) and the example config."
+      "const": "7.0.0",
+      "description": "Config SCHEMA lineage version — the version of this config's shape, which last changed in release 7.0.0. It does not track the package release version. check-config and an eval pin this const against the engine constant (CONFIG_SCHEMA_VERSION) and the example config."
     },
     "description": {
       "type": "string"
@@ -56,7 +56,10 @@
     },
     "enforcement": {
       "type": "string",
-      "enum": ["required", "advisory"],
+      "enum": [
+        "required",
+        "advisory"
+      ],
       "description": "PreToolUse-guard key (not a gate key). \"required\" makes the guard block medium/high-risk edits until the record passes PLAN + MINIMALITY_GATE; any other or absent value is advisory. Read best-effort by the guard; not shape-validated by check-config today."
     },
     "profiles": {
@@ -350,15 +353,9 @@
                     "low",
                     "medium",
                     "high",
-                    "xhigh",
-                    "max",
                     null
                   ],
-                  "description": "Reasoning effort. 'high' is the routine ceiling; effort is per-step, not per-task endurance, so xhigh/max only overthink and overspend each step. check-config rejects xhigh/max unless allow_overthink is true on this block."
-                },
-                "allow_overthink": {
-                  "type": "boolean",
-                  "description": "Set true to permit xhigh/max on this model_class for a genuinely ambiguous, architecture-sensitive case. Without it, check-config fails on xhigh/max."
+                  "description": "Project routing caps reasoning effort at high. Use a level supported by your host and model."
                 },
                 "note": {
                   "type": "string"
@@ -448,10 +445,6 @@
             }
           },
           "additionalProperties": true
-        },
-        "allow_same_family": {
-          "type": "boolean",
-          "description": "Explicit escape hatch: accept implementer and fresh_reviewer resolving to the same model FAMILY (never the same model). Without it, check-config fails same-family review on medium+."
         },
         "families": {
           "type": "object",

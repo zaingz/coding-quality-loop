@@ -150,8 +150,8 @@ def case_droid_rewrite(tmp: Path) -> tuple[bool, str]:
     target = make_droid_target(tmp)
     droids_dir = target / ".factory" / "droids"
     cfg = write_routing_config(tmp / "config.json", "droid", {
-        "cheap_fast": {"model": "claude-haiku-4-5-20251001", "thinking": "low"},
-        "strong_reasoning": {"model": "claude-sonnet-4-5-20250929", "thinking": "high"},
+        "cheap_fast": {"model": "claude-haiku-5-5-20251001", "thinking": "low"},
+        "strong_reasoning": {"model": "claude-opus-5-5-20250929", "thinking": "high"},
         "code_specialized": {"model": "inherit"},
     })
     code, out, err = run_cli(
@@ -161,9 +161,9 @@ def case_droid_rewrite(tmp: Path) -> tuple[bool, str]:
     planner = (droids_dir / "quality-loop-planner.md").read_text()
     ok = (
         code == 0
-        and "model: claude-haiku-4-5-20251001" in mapper
+        and "model: claude-haiku-5-5-20251001" in mapper
         and "reasoningEffort: low" in mapper
-        and "model: claude-sonnet-4-5-20250929" in planner
+        and "model: claude-opus-5-5-20250929" in planner
         and "reasoningEffort: high" in planner
     )
     return ok, f"exit={code}; mapper_ok={('claude-haiku' in mapper and 'reasoningEffort: low' in mapper)}; planner_ok={('claude-sonnet' in planner and 'reasoningEffort: high' in planner)}"
@@ -188,18 +188,28 @@ def case_codex_print(tmp: Path) -> tuple[bool, str]:
     target = tmp / "project"
     target.mkdir()
     cfg = write_routing_config(tmp / "config.json", "codex", {
-        "cheap_fast": {"model": "gpt-5.5", "thinking": "low"},
-        "strong_reasoning": {"model": "gpt-5.5", "thinking": "medium"},
-        "code_specialized": {"model": "gpt-5.5", "thinking": "medium"},
+        "cheap_fast": {"model": "gpt-6.2-sol", "thinking": "low"},
+        "strong_reasoning": {"model": "gpt-6.2-sol", "thinking": "medium"},
+        "code_specialized": {"model": "gpt-6.2-sol", "thinking": "medium"},
     })
     code, out, err = run_cli(
         "setup-models", "--config", str(cfg), "--host", "codex", "--target", str(target)
     )
-    has_model = 'model = "gpt-5.5"' in out
+    has_model = 'model = "gpt-6.2-sol"' in out
     has_low = 'model_reasoning_effort = "low"' in out
     has_medium = 'model_reasoning_effort = "medium"' in out
     no_files = not (target / ".codex").exists()
-    ok = code == 0 and has_model and has_low and has_medium and no_files
+    files = out.split("# === .codex/agents/")[1:]
+    complete = len(files) == len(AGENT_NAMES) and "config_file" not in out and "sandbox_mode" not in out
+    for section in files:
+        path, body = section.split(".toml ===", 1)
+        complete &= path in AGENT_NAMES and f'name = "{path}"' in body
+        complete &= all(f"{key} = " in body for key in ("description", "developer_instructions", "model"))
+        if sys.version_info >= (3, 11):
+            import tomllib
+            role = tomllib.loads(body)
+            complete &= role["model"] == "gpt-6.2-sol" and "assets/prompts/" in role["developer_instructions"]
+    ok = code == 0 and has_model and has_low and has_medium and no_files and complete
     return ok, f"exit={code}; model={has_model}; low={has_low}; medium={has_medium}; no_files={no_files}"
 
 
@@ -207,14 +217,14 @@ def case_pi_print(tmp: Path) -> tuple[bool, str]:
     target = tmp / "project"
     target.mkdir()
     cfg = write_routing_config(tmp / "config.json", "pi", {
-        "cheap_fast": {"model": "gpt-5.5", "thinking": "low"},
+        "cheap_fast": {"model": "gpt-6.2-sol", "thinking": "low"},
         "strong_reasoning": {"model": "o3-pro", "thinking": "high"},
-        "code_specialized": {"model": "gpt-5.5"},
+        "code_specialized": {"model": "gpt-6.2-sol"},
     })
     code, out, err = run_cli(
         "setup-models", "--config", str(cfg), "--host", "pi", "--target", str(target)
     )
-    has_model = "/model gpt-5.5" in out
+    has_model = "/model gpt-6.2-sol" in out
     has_thinking = "thinking: low" in out
     has_fresh = "fresh session" in out.lower()
     no_files = not (target / ".pi").exists() and not (target / ".codex").exists()
@@ -226,15 +236,15 @@ def case_unsupported_thinking(tmp: Path) -> tuple[bool, str]:
     target = tmp / "project"
     target.mkdir()
     cfg = write_routing_config(tmp / "config.json", "codex", {
-        "cheap_fast": {"model": "gpt-5.5", "thinking": "max"},
-        "strong_reasoning": {"model": "gpt-5.5", "thinking": "medium"},
-        "code_specialized": {"model": "gpt-5.5"},
+        "cheap_fast": {"model": "gpt-6.2-sol", "thinking": "turbo"},
+        "strong_reasoning": {"model": "gpt-6.2-sol", "thinking": "medium"},
+        "code_specialized": {"model": "gpt-6.2-sol"},
     })
     code, out, err = run_cli(
         "setup-models", "--config", str(cfg), "--host", "codex", "--target", str(target)
     )
-    ok = code == 1 and "max" in err and "not supported" in err
-    return ok, f"exit={code}; max_in_err={'max' in err}; not_supported={'not supported' in err}"
+    ok = code == 1 and "turbo" in err and "not supported" in err
+    return ok, f"exit={code}; turbo_in_err={'turbo' in err}; not_supported={'not supported' in err}"
 
 
 def case_check_config(tmp: Path) -> tuple[bool, str]:
@@ -281,7 +291,8 @@ def case_check_config_same_model_class(tmp: Path) -> tuple[bool, str]:
     # Same model_class + concrete model -> fail.
     cfg_bad = load_example()
     cfg_bad["model_routing"]["host"] = "claude-code"
-    cfg_bad["model_routing"]["host_models"]["claude-code"]["code_specialized"]["model"] = "claude-sonnet-4-5"
+    cfg_bad["model_routing"]["host_models"]["claude-code"]["code_specialized"]["model"] = "claude-sonnet-5-5"
+    cfg_bad["model_routing"]["agents"]["quality-loop-reviewer"] = "code_specialized"
     for step in cfg_bad["steps"]:
         if step.get("step") == "REVIEW":
             step["model_class"] = "code_specialized"  # same as IMPLEMENT_SLICE
@@ -293,6 +304,7 @@ def case_check_config_same_model_class(tmp: Path) -> tuple[bool, str]:
     # Same model_class + placeholder resolved model (inherit) -> no false positive.
     cfg_ph = load_example()
     cfg_ph["model_routing"]["host"] = "claude-code"
+    cfg_ph["model_routing"]["agents"]["quality-loop-reviewer"] = "code_specialized"
     # code_specialized stays "inherit" (placeholder) in the example
     for step in cfg_ph["steps"]:
         if step.get("step") == "REVIEW":
@@ -378,47 +390,20 @@ def case_example_config_schema_valid(tmp: Path) -> tuple[bool, str]:
 
 
 def case_effort_ceiling(tmp: Path) -> tuple[bool, str]:
-    """xhigh/max exceed the 'high' ceiling: check-config rejects them unless the
-    block sets allow_overthink; setup-models surfaces an advisory warning."""
-    # xhigh without allow_overthink -> check-config fails with a ceiling message.
-    cfg_over = load_example()
-    cfg_over["model_routing"]["host_models"]["codex"]["strong_reasoning"]["thinking"] = "xhigh"
-    p1 = tmp / "over.json"
-    p1.write_text(json.dumps(cfg_over, indent=2), encoding="utf-8")
-    code1, _, err1 = run_cli("check-config", str(p1))
-    over_fails = code1 == 1 and "ceiling" in err1 and "allow_overthink" in err1
-
-    # max (the other over-ceiling level) without allow_overthink -> also rejected.
-    cfg_max = load_example()
-    cfg_max["model_routing"]["host_models"]["codex"]["code_specialized"]["thinking"] = "max"
-    pmax = tmp / "max.json"
-    pmax.write_text(json.dumps(cfg_max, indent=2), encoding="utf-8")
-    code_max, _, err_max = run_cli("check-config", str(pmax))
-    max_fails = code_max == 1 and "ceiling" in err_max and "allow_overthink" in err_max
-
-    # xhigh WITH allow_overthink -> check-config passes (explicit escape hatch).
-    cfg_ok = load_example()
-    block = cfg_ok["model_routing"]["host_models"]["codex"]["strong_reasoning"]
-    block["thinking"] = "xhigh"
-    block["allow_overthink"] = True
-    p2 = tmp / "over-ok.json"
-    p2.write_text(json.dumps(cfg_ok, indent=2), encoding="utf-8")
-    code2, _, err2 = run_cli("check-config", str(p2))
-    escape_ok = code2 == 0
-
-    # setup-models surfaces an advisory ceiling warning (codex supports xhigh).
-    target = tmp / "project"
-    target.mkdir()
-    cfg3 = write_routing_config(tmp / "warn.json", "codex", {
-        "cheap_fast": {"model": "gpt-5.5", "thinking": "low"},
-        "strong_reasoning": {"model": "gpt-5.5", "thinking": "xhigh"},
-        "code_specialized": {"model": "gpt-5.5", "thinking": "high"},
-    })
-    code3, _, err3 = run_cli("setup-models", "--config", str(cfg3), "--host", "codex", "--target", str(target))
-    warns = code3 == 1 and "ceiling" in err3
-
-    ok = over_fails and max_fails and escape_ok and warns
-    return ok, f"xhigh_fails(exit={code1})={over_fails}; max_fails(exit={code_max})={max_fails}; escape_ok(exit={code2})={escape_ok}; setup_warn(exit={code3})={warns}"
+    for effort in ("xhigh", "max"):
+        for override in (False, True):
+            cfg = load_example()
+            block = cfg["model_routing"]["host_models"]["codex"]["strong_reasoning"]
+            block["thinking"] = effort
+            if override:
+                block["allow_overthink"] = True
+            path = tmp / "config.json"
+            path.write_text(json.dumps(cfg), encoding="utf-8")
+            for cmd in (("check-config", str(path)), ("setup-models", "--config", str(path), "--host", "codex")):
+                code, out, err = run_cli(*cmd)
+                if code != 1 or "ceiling" not in err or "model =" in out:
+                    return False, f"{cmd}: {effort}, override={override}, exit={code}, {err}"
+    return True, "both commands reject effort above high before emitting settings"
 
 
 def case_brief_routing(tmp: Path) -> tuple[bool, str]:
@@ -477,14 +462,14 @@ MULTIHOST_ROUTING = {
     "host": "claude-code",
     "host_models": {
         "claude-code": {
-            "cheap_fast": {"model": "claude-haiku-4-5", "family": "claude", "thinking": "low"},
-            "strong_reasoning": {"model": "claude-fable-5", "family": "claude", "thinking": "high"},
+            "cheap_fast": {"model": "claude-haiku-5-5", "family": "claude", "thinking": "low"},
+            "strong_reasoning": {"model": "claude-fable-5-2", "family": "claude", "thinking": "high"},
         },
         "droid": {
             "code_specialized": {"model": "glm-5.2-fast", "family": "glm", "thinking": "high"},
         },
         "codex": {
-            "strong_reasoning": {"model": "gpt-5.6-sol", "family": "gpt", "thinking": "high"},
+            "strong_reasoning": {"model": "gpt-6.2-sol", "family": "gpt", "thinking": "high"},
         },
     },
     "agents": {
@@ -494,7 +479,6 @@ MULTIHOST_ROUTING = {
         "quality-loop-security-reviewer": {"host": "codex", "class": "strong_reasoning"},
     },
     "main_session": {"host": "droid", "class": "code_specialized", "model": "glm-5.2-fast"},
-    "allow_same_family": False,
 }
 
 
@@ -560,19 +544,19 @@ def case_multihost_apply(tmp: Path) -> tuple[bool, str]:
     planner = (target / ".claude/agents/quality-loop-planner.md").read_text()
     droid_untouched = "model: inherit" in (target / ".factory/droids/quality-loop-reviewer.md").read_text()
     banner = "PRINT-ONLY" in out and "not applied or verified" in out
-    codex_models = 'model = "gpt-5.6-sol"' in out
+    codex_models = 'model = "gpt-6.2-sol"' in out
     droid_note = "no agent files assigned to droid" in out
     main_elsewhere = "runs on host 'droid'" in out
     no_applied_checkmark = "applied" not in out.lower() or "not applied" in out.lower()
     ok = (
         code == 0
-        and "model: claude-haiku-4-5" in mapper
-        and "model: claude-fable-5" in planner
+        and "model: claude-haiku-5-5" in mapper
+        and "model: claude-fable-5-2" in planner
         and droid_untouched and banner and codex_models and droid_note
         and main_elsewhere and no_applied_checkmark
     )
     return ok, (
-        f"exit={code}; mapper={'claude-haiku-4-5' in mapper}; planner={'claude-fable-5' in planner}; "
+        f"exit={code}; mapper={'claude-haiku-5-5' in mapper}; planner={'claude-fable-5-2' in planner}; "
         f"droid_untouched={droid_untouched}; banner={banner}; codex={codex_models}; "
         f"droid_note={droid_note}; main_elsewhere={main_elsewhere}"
     )
@@ -596,7 +580,7 @@ def case_multihost_host_filter(tmp: Path) -> tuple[bool, str]:
         target / ".factory/droids/quality-loop-planner.md"
     ).read_text()
     no_retarget = "quality-loop-planner: model" not in out
-    no_codex = "gpt-5.6-sol" not in out
+    no_codex = "gpt-6.2-sol" not in out
     ok = (
         code == 0 and "model: glm-5.2" in droid_mapper and claude_untouched
         and droid_planner_untouched and no_retarget and no_codex
@@ -608,35 +592,33 @@ def case_multihost_host_filter(tmp: Path) -> tuple[bool, str]:
 
 
 def case_cross_host_family(tmp: Path) -> tuple[bool, str]:
-    """Cross-host reviewer heterogeneity on model family: same family across
-    hosts fails; allow_same_family suppresses the family error but never the
-    same-model error."""
+    """Different hosts must still resolve to different families."""
     # Implementer on droid resolves to a claude-family model; reviewer pinned to
     # codex also resolves to claude family -> error.
     base = load_example()
     routing = json.loads(json.dumps(MULTIHOST_ROUTING))
-    routing["host_models"]["droid"]["code_specialized"] = {"model": "anthropic/claude-sonnet-5"}
+    routing["host_models"]["droid"]["code_specialized"] = {"model": "anthropic/claude-sonnet-5-5"}
     routing["main_session"] = {"host": "droid", "class": "code_specialized"}
-    routing["host_models"]["codex"]["strong_reasoning"] = {"model": "claude-sonnet-4-5"}
+    routing["host_models"]["codex"]["strong_reasoning"] = {"model": "claude-opus-5-5"}
     base["model_routing"] = routing
     p1 = tmp / "same-family.json"
     p1.write_text(json.dumps(base), encoding="utf-8")
     code1, _, err1 = run_cli("check-config", str(p1))
-    family_flagged = code1 == 1 and "same model family" in err1 and "allow_same_family" in err1
+    family_flagged = code1 == 1 and "same model family" in err1
 
-    # allow_same_family: true -> family error suppressed.
+    # Obsolete flags are rejected.
     base2 = json.loads(json.dumps(base))
     base2["model_routing"]["allow_same_family"] = True
     p2 = tmp / "same-family-allowed.json"
     p2.write_text(json.dumps(base2), encoding="utf-8")
     code2, _, err2 = run_cli("check-config", str(p2))
-    allowed_ok = code2 == 0
+    retired_blocked = code2 == 1 and "allow_same_family" in err2
 
-    # Same concrete model across hosts -> error even with allow_same_family,
+    # The same concrete model across hosts must fail,
     # and the comparison is case-insensitive (one model is not two models
     # because of capitalization).
-    base3 = json.loads(json.dumps(base2))
-    base3["model_routing"]["host_models"]["codex"]["strong_reasoning"]["model"] = "ANTHROPIC/CLAUDE-SONNET-5"
+    base3 = json.loads(json.dumps(base))
+    base3["model_routing"]["host_models"]["codex"]["strong_reasoning"]["model"] = "ANTHROPIC/CLAUDE-SONNET-5-5"
     p3 = tmp / "same-model.json"
     p3.write_text(json.dumps(base3), encoding="utf-8")
     code3, _, err3 = run_cli("check-config", str(p3))
@@ -655,8 +637,8 @@ def case_cross_host_family(tmp: Path) -> tuple[bool, str]:
     # even though the REVIEW step class differs.
     base5 = load_example()
     base5["model_routing"]["host"] = "claude-code"
-    base5["model_routing"]["host_models"]["claude-code"]["code_specialized"] = {"model": "claude-opus-4-8"}
-    base5["model_routing"]["host_models"]["claude-code"]["strong_reasoning"] = {"model": "gpt-5.6-sol", "family": "gpt"}
+    base5["model_routing"]["host_models"]["claude-code"]["code_specialized"] = {"model": "claude-opus-5-5"}
+    base5["model_routing"]["host_models"]["claude-code"]["strong_reasoning"] = {"model": "gpt-6.2-sol", "family": "gpt"}
     base5["model_routing"]["agents"]["quality-loop-reviewer"] = {"class": "code_specialized"}
     p5 = tmp / "hostless-reviewer.json"
     p5.write_text(json.dumps(base5), encoding="utf-8")
@@ -667,18 +649,18 @@ def case_cross_host_family(tmp: Path) -> tuple[bool, str]:
     # share the reviewer's class and host.
     base6 = load_example()
     base6["model_routing"]["host"] = "claude-code"
-    base6["model_routing"]["host_models"]["claude-code"]["strong_reasoning"] = {"model": "claude-sonnet-5", "family": "claude"}
+    base6["model_routing"]["host_models"]["claude-code"]["strong_reasoning"] = {"model": "claude-sonnet-5-5", "family": "claude"}
     for step in base6["steps"]:
         if step.get("step") == "IMPLEMENT_SLICE":
             step["model_class"] = "strong_reasoning"
-    base6["model_routing"]["main_session"] = {"host": "claude-code", "class": "strong_reasoning", "model": "gpt-5.6-terra"}
+    base6["model_routing"]["main_session"] = {"host": "claude-code", "class": "strong_reasoning", "model": "gpt-6.1-terra"}
     p6 = tmp / "ms-distinct.json"
     p6.write_text(json.dumps(base6), encoding="utf-8")
     code6, _, err6 = run_cli("check-config", str(p6))
     ms_override_ok = code6 == 0 and "reviewer heterogeneity" not in err6
 
     ok = (
-        family_flagged and allowed_ok and same_model_flagged and hetero_ok
+        family_flagged and retired_blocked and same_model_flagged and hetero_ok
         and blind_spot_flagged and ms_override_ok
     )
     return ok, (
@@ -689,13 +671,13 @@ def case_cross_host_family(tmp: Path) -> tuple[bool, str]:
 
 
 def case_family_alias_hole(tmp: Path) -> tuple[bool, str]:
-    """The alias hole: implementer 'sonnet' and reviewer 'claude-sonnet-4-5' are
+    """The alias hole: implementer 'sonnet' and reviewer 'claude-opus-5-5' are
     different strings but the same family -- must now fail on a single host."""
     cfg = load_example()
     cfg["model_routing"]["host"] = "claude-code"
     cfg["model_routing"]["host_models"]["claude-code"]["code_specialized"] = {"model": "sonnet"}
-    # strong_reasoning stays "sonnet"-family ("claude-sonnet-4-5") for REVIEW.
-    cfg["model_routing"]["host_models"]["claude-code"]["strong_reasoning"] = {"model": "claude-sonnet-4-5"}
+    # strong_reasoning stays in the same family as the short alias ("claude-opus-5-5") for REVIEW.
+    cfg["model_routing"]["host_models"]["claude-code"]["strong_reasoning"] = {"model": "claude-opus-5-5"}
     p = tmp / "alias.json"
     p.write_text(json.dumps(cfg), encoding="utf-8")
     code, _, err = run_cli("check-config", str(p))
@@ -784,9 +766,9 @@ def case_brief_multihost(tmp: Path) -> tuple[bool, str]:
     no_drift_yet = "drift" not in out
     # Introduce drift on the file host: planner file says another model.
     planner = target / ".claude/agents/quality-loop-planner.md"
-    planner.write_text(planner.read_text().replace("model: claude-fable-5", "model: stale-model"))
+    planner.write_text(planner.read_text().replace("model: claude-fable-5-2", "model: stale-model"))
     code2, out2, _ = run_cli("brief", "--config", str(cfg), "--cwd", str(target))
-    drift = "drift: quality-loop-planner model=stale-model, config says claude-fable-5" in out2
+    drift = "drift: quality-loop-planner model=stale-model, config says claude-fable-5-2" in out2
     ok = code == 0 and hosts_line and print_only and main_line and no_drift_yet and drift
     return ok, (
         f"hosts_line={hosts_line}; print_only={print_only}; main={main_line}; "
@@ -812,13 +794,16 @@ def case_routing_variants_validate(tmp: Path) -> tuple[bool, str]:
         code, _, err = run_cli("check-config", str(p))
         clean = code == 0
         # Guard rails of the knob, checked on the data itself.
-        same_family_off = variant.get("allow_same_family") is False
+        resolved = qlroute.resolve_heterogeneity(cfg)
+        independent = resolved["status"] == "verified" and not resolved["errors"]
+        if vf.stem == "max-intelligence":
+            independent &= json.loads((ROOT / "quality-loop.config.json").read_text())["model_routing"] == variant
         efforts_ok = all(
             block.get("thinking") in (None, "minimal", "low", "medium", "high")
             for hblock in variant.get("host_models", {}).values()
             for block in hblock.values()
         )
-        results.append((vf.name, clean and same_family_off and efforts_ok))
+        results.append((vf.name, clean and independent and efforts_ok))
     ok = all(passed for _, passed in results)
     return ok, "; ".join(f"{name}={passed}" for name, passed in results)
 
@@ -892,14 +877,14 @@ def case_families_config_unskips_enforcement(tmp: Path) -> tuple[bool, str]:
     allowed = json.loads(json.dumps(same))
     allowed["allow_same_family"] = True
     code4, err4 = check(allowed)
-    escape_ok = code4 == 0
+    retired_blocked = code4 == 1 and "allow_same_family" in err4
 
     bad = json.loads(json.dumps(UNKNOWN_FAMILY_ROUTING))
     bad["families"] = {"acme-": ""}
     code5, err5 = check(bad)
     bad_flagged = code5 == 1 and "families" in err5
 
-    ok = skipped_silently and enforced and distinct_clean and escape_ok and bad_flagged
+    ok = skipped_silently and enforced and distinct_clean and retired_blocked and bad_flagged
     return ok, (
         f"skip(exit={code1}); enforced(exit={code2},flagged={enforced}); "
         f"distinct(exit={code3}); allow(exit={code4}); bad_value(exit={code5},flagged={bad_flagged})"
@@ -941,8 +926,8 @@ def case_display_never_verified_when_unenforced(tmp: Path) -> tuple[bool, str]:
         "host": "claude-code",
         "host_models": {
             "claude-code": {
-                "code_specialized": {"model": "claude-opus-4-8", "family": "claude"},
-                "strong_reasoning": {"model": "gpt-5.6-sol", "family": "gpt"},
+                "code_specialized": {"model": "claude-opus-5-5", "family": "claude"},
+                "strong_reasoning": {"model": "gpt-6.2-sol", "family": "gpt"},
             }
         },
         "agents": {},
@@ -1017,19 +1002,19 @@ CASES = [
     ("droid missing .factory/droids/ exits non-zero with install hint", case_droid_missing_dir),
     ("codex print contains model + effort levels, no file writes", case_codex_print),
     ("pi print contains /model + thinking + fresh-session note", case_pi_print),
-    ("unsupported thinking on codex warns and exits 1", case_unsupported_thinking),
+    ("unsupported thinking on codex fails before printing roles and exits 1", case_unsupported_thinking),
     ("check-config: rejects unknown host/class/thinking, accepts valid", case_check_config),
     ("check-config: same model_class on IMPLEMENT_SLICE+REVIEW fails; placeholder does not", case_check_config_same_model_class),
     ("check-config: planner/orchestrator step must route to strong_reasoning", case_check_config_planner_strong_reasoning),
     ("example config is schema-valid AND checker-valid (P2.13)", case_example_config_schema_valid),
-    ("effort ceiling: xhigh/max rejected without allow_overthink, warned in setup", case_effort_ceiling),
+    ("effort ceiling holds in check-config and setup-models", case_effort_ceiling),
     ("brief: routing section, drift detection, unconfigured hint", case_brief_routing),
     ("dry-run leaves files untouched", case_dry_run),
     ("v4.1 shape and object-form equivalent produce byte-identical files", case_v41_shape_backcompat),
     ("multi-host: one run applies file hosts, prints codex behind PRINT-ONLY banner", case_multihost_apply),
     ("multi-host: --host filters to that host's slice only", case_multihost_host_filter),
-    ("cross-host family heterogeneity: same family fails; allow_same_family suppresses; same model never", case_cross_host_family),
-    ("alias hole: 'sonnet' vs 'claude-sonnet-4-5' same family fails on one host", case_family_alias_hole),
+    ("cross-host family heterogeneity: reject shared families and retired overrides", case_cross_host_family),
+    ("alias hole: 'sonnet' vs 'claude-opus-5-5' same family fails on one host", case_family_alias_hole),
     ("unknown/BYOK/placeholder ids skip the family check; declared family wins", case_family_unknown_skips),
     ("topology validation rejects malformed host/class/main_session/family fields", case_topology_validation),
     ("brief multi-host: per-host lines, print-only label, main session, drift", case_brief_multihost),

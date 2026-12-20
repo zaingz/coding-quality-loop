@@ -2181,7 +2181,6 @@ def _routing_snapshot(root: Path) -> dict[str, Any]:
                 "hosts_in_use": topo["hosts_in_use"],
                 "agents": topo["agents"],
                 "main_session": topo["main_session"],
-                "allow_same_family": topo["allow_same_family"],
             }
         except (ValueError, OSError):
             pass

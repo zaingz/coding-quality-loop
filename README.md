@@ -182,7 +182,7 @@ keep simple fixes simple. [What we measured](docs/guide.md#what-the-loop-costs)
 <summary><strong>Do I need both Claude Code and Codex?</strong></summary>
 
 You can start with either. The default pairing uses Claude Code to implement and Codex
-to review. For high-risk changes the reviewer must come from another model family.
+to review. Medium- and high-risk changes require a reviewer from a different model family.
 [Review rules](SKILL.md#lifecycle) · [Set up both tools](docs/cross-cli-recipe.md)
 
 </details>

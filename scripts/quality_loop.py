@@ -366,55 +366,21 @@ def _resolved_review_families(
     )
 
 
-def _review_fallback_findings(
-    record: dict[str, Any],
-    review: Any,
-    label: str,
-    *,
-    high_risk: bool,
-) -> tuple[list[str], list[str]]:
-    if not isinstance(review, dict):
-        return [], []
-    findings: list[str] = []
-    warnings: list[str] = []
-    fallback = review.get("same_family_fallback") is True
-    reason = review.get("same_family_fallback_reason")
-    reason_ok = isinstance(reason, str) and bool(reason.strip())
-    impl_family, reviewer_family = _resolved_review_families(record, review, label)
-    same_family = bool(
-        impl_family and reviewer_family and impl_family == reviewer_family
-    )
+def _retired_review_fields(review: dict[str, Any], label: str) -> list[str]:
+    if "same_family_fallback" in review or "same_family_fallback_reason" in review:
+        return [f"{label} no longer accepts same_family_fallback. Use a different family."]
+    return []
 
-    if fallback:
-        if not reason_ok:
-            findings.append(
-                f"{label}.same_family_fallback requires a non-empty "
-                "same_family_fallback_reason"
-            )
-        elif impl_family and reviewer_family and not same_family:
-            findings.append(
-                f"{label}.same_family_fallback contradicts the recorded model families "
-                f"({impl_family} vs {reviewer_family})"
-            )
-        elif high_risk:
-            findings.append(
-                f"{label} cannot use same_family_fallback at a high-risk boundary"
-            )
-        else:
-            warnings.append(
-                "REVIEW NOT INDEPENDENT — same-family fallback: " + reason.strip()
-            )
-    elif same_family:
-        fallback_hint = (
-            ""
-            if high_risk
-            else " or record an explicit same_family_fallback at medium risk"
-        )
-        findings.append(
-            f"{label} uses the implementer model family ({impl_family}); use a "
-            f"different family{fallback_hint}"
-        )
-    return findings, warnings
+
+def _review_family_findings(record: dict[str, Any], label: str) -> list[str]:
+    review = record.get(label)
+    if not isinstance(review, dict):
+        return []
+    findings = _retired_review_fields(review, label)
+    impl_family, reviewer_family = _resolved_review_families(record, review, label)
+    if impl_family and impl_family == reviewer_family:
+        findings.append(f"{label} uses the implementer model family ({impl_family}). Use a different family.")
+    return findings
 
 
 def detect_risk_floor(record: dict[str, Any]) -> tuple[str, list[str]]:
@@ -978,7 +944,7 @@ def record_validation_issues(record: dict) -> tuple[list[str], list[str]]:
                 f"{review_key}.verdict must be one of "
                 f"{sorted(REVIEW_VERDICTS)} (got {review.get('verdict')!r})"
             )
-        for key in ("model", "family", "same_family_fallback_reason"):
+        for key in ("model", "family"):
             value = review.get(key)
             if value is not None and (
                 not isinstance(value, str) or not value.strip()
@@ -986,10 +952,7 @@ def record_validation_issues(record: dict) -> tuple[list[str], list[str]]:
                 errors.append(
                     f"{review_key}.{key} must be a non-empty string when present"
                 )
-        if "same_family_fallback" in review and not isinstance(
-            review.get("same_family_fallback"), bool
-        ):
-            errors.append(f"{review_key}.same_family_fallback must be a boolean")
+        errors.extend(_retired_review_fields(review, review_key))
 
     if status in POST_INTAKE_STATUSES:
         if not record.get("acceptance_criteria"):
@@ -1503,14 +1466,7 @@ def collect_gate_findings(
         findings.extend(
             review_findings(record.get("independent_review"), "independent_review", implementer)
         )
-        fallback_findings, fallback_warnings = _review_fallback_findings(
-            record,
-            record.get("independent_review"),
-            "independent_review",
-            high_risk=security_sensitive or risk == "high",
-        )
-        findings.extend(fallback_findings)
-        soft_warnings.extend(fallback_warnings)
+        findings.extend(_review_family_findings(record, "independent_review"))
         # make-ran-checks-real: an approving review that never says it executed
         # the checks is flagged as advisory (WARN, not fail) so "I read the
         # evidence" cannot silently stand in for "I ran the checks".
@@ -1551,14 +1507,7 @@ def collect_gate_findings(
         findings.extend(
             review_findings(record.get("security_review"), "security_review", implementer)
         )
-        fallback_findings, fallback_warnings = _review_fallback_findings(
-            record,
-            record.get("security_review"),
-            "security_review",
-            high_risk=True,
-        )
-        findings.extend(fallback_findings)
-        soft_warnings.extend(fallback_warnings)
+        findings.extend(_review_family_findings(record, "security_review"))
 
     repair_attempts = record.get("repair_attempts")
     repeated = bool(record.get("repeated_failure")) or (
@@ -1673,13 +1622,8 @@ REQUIRED_STEPS = [
     "RETROSPECT",
 ]
 
-# Config SCHEMA lineage version — the version of the config's SHAPE, which
-# last changed in release 5.1.0. It deliberately does NOT track the package
-# release version (the schema did not change in 6.0.x, so it stays 5.1.0).
-# check_config rejects a config declaring any other value, and an eval pins
-# this constant against the shipped schema's `const` and the example config so
-# a silent three-way drift cannot recur.
-CONFIG_SCHEMA_VERSION = "5.1.0"
+# Bump only for config shape changes. v7 removes both routing overrides.
+CONFIG_SCHEMA_VERSION = "7.0.0"
 
 # Step model-class floor (P3.18): the planner (PLAN) step must route to the
 # strongest reasoning class so "the right LLM for the right job" is
@@ -2074,13 +2018,13 @@ def _heterogeneity_warning(cwd: Path, config_path: Path | None) -> str | None:
             config = None
     het = qlroute.resolve_heterogeneity(config if isinstance(config, dict) else {})
     if het.get("status") != "skipped":
-        # verified / same-family-allowed (enforcement active) or same-model /
+        # verified (enforcement active) or same-model /
         # same-family (a real violation check-config blocks) — nothing dormant.
         return None
     reason = het.get("skip_reason") or "model_routing.host unset"
     return (
         f"reviewer heterogeneity: NOT ENFORCED — {reason} "
-        f"(set model_routing.host + run setup-models to activate cross-family review)"
+        f"(choose a preset in assets/routing/README.md and run setup-models)"
     )
 
 

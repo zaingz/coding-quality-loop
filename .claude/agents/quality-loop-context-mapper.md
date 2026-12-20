@@ -2,7 +2,7 @@
 name: quality-loop-context-mapper
 description: Quality Loop context mapper. Use during EXPLORE to map the smallest relevant code surface before editing.
 tools: Read, Grep, Glob
-model: claude-sonnet-5
+model: claude-sonnet-5-5
 effort: low
 ---
 
