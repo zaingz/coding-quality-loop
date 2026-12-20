@@ -92,8 +92,9 @@ rule unverified.
    `--host claude-code`. Inspect and commit the install separately. Confirm
    hook trust in the host. Both installations include the same
    [on-demand instructions](../assets/prompts/outcomes.md). The CLI also
-   works without hooks. In a local build of the npm package use
-   `cql compare --base <commit>`. Published v6.7.0 predates this command.
+   works without hooks. From a project with a trusted agreement, use
+   `npx coding-quality-loop@6.9.0 compare --base <commit>` or install the
+   pinned package first and use its `cql` binary offline.
 2. Start with the raw request or issue. Ask the host to follow that card.
    Reuse earlier decisions, callers, prior incidents, existing tests and
    the public boundary. Record purpose, scope, reason and disputed examples
@@ -148,7 +149,7 @@ rule unverified.
 | Kind | What counts |
 | --- | --- |
 | `repair` | The same named subtest reports the specified `was` with a failing assertion on the base and `want` with a passing assertion on the candidate. An import error cannot establish the failure. |
-| `preserve` | The agreed value is observed on both builds. |
+| `preserve` | The agreed value is observed on both builds. If only the base violates it, check the selected base and whether this is a repair before editing the candidate. |
 | `capability` | The candidate demonstrates the public example. An absent old interface leaves the base unobserved. |
 | `invariant` | Candidate observations over the stated `domain`. Ordinary generated tests can check many sequences. No extrapolation outside the domain. |
 | `absence` | An empty observed event stream, positive control timestamps, drained work and a measured window at least `through_ms`. A witnessed event is a counterexample even in a shorter window. |
@@ -207,7 +208,9 @@ call trusts a saved report or a passing local marker.
 Use only reviewed inputs on a disposable, credential-free machine with
 network disabled and no private files. Python process isolation is **not a
 security sandbox**. Tests import application code, which has the operating
-system permissions of the runner. Do not run untrusted forks on a developer
+system permissions of the runner. Application code shares the observer's
+process and can corrupt its output. A supported result assumes reviewed,
+non-adversarial code. Do not run untrusted forks on a developer
 machine or privileged self-hosted runner. Git snapshots contain only tracked
 regular blobs. No hooks, smudge filters, symlinks, submodules or working
 tree overlays. The reader rejects unsupported trees over 64 MiB or 20,000
@@ -220,8 +223,10 @@ An observer and its process group are stopped after a run or timeout.
 If permission to stop the group is denied, `cleanup unconfirmed` withholds
 support from that run and retains measured violations. Discard that
 environment before retrying. Process groups cannot contain arbitrary code.
-Free-form command output is discarded. Observation text and objects are
-redacted. Only agreed case names are listed in the command inventory.
+Free-form command output is discarded. Use public numbers, booleans, null,
+short decimal strings or short lists for observations. Other text and objects
+are redacted, so a text mismatch can show two redacted values. Inspect
+the native assertion locally. Only agreed case names appear in the inventory.
 Treat approved prose, repository paths, test IDs, commands, numbers,
 Python version and OS family as public. The report fingerprints the
 interpreter build and platform without printing their full strings.
@@ -230,7 +235,7 @@ source, fixtures and domain really measure the stated effect.
 
 The [workflow example](../hosts/github/quality-loop-example.yml) shows
 read-only permissions, no persisted checkout credentials and both event
-bases. After a reviewed version is available, pin its full SHA and enable
+bases. Review the action, pin its full commit SHA and enable
 `compare: "true"` on a disposable runner. Set `compare-record` if the
 trusted criteria live in an existing v6 record. Use the actual PR merge or
 `merge_group` checkout with complete history. The step runs the pinned

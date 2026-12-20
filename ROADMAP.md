@@ -6,10 +6,10 @@
 
 ## Current baseline and next decision
 
-The checked-out release baseline is v6.7.0. The subtraction pass, routing
+The current release is v6.9.0. The subtraction pass, routing
 activation, risk classification and test-integrity replay followed v6.3.
 See the [changelog](CHANGELOG.md). The optional [outcome comparison](docs/outcomes.md)
-is local and unreleased. Keep all new findings advisory.
+runs locally and in the GitHub Action. Its findings remain advisory.
 
 1. Complete the [separate feasibility study](bench/comparison/protocol.md).
    Compare the template, manual comparison and host-assisted preparation.

@@ -22,14 +22,13 @@ jobs:
       # quality_loop.py cannot defeat CI. That pinned copy is the trust anchor;
       # an unpinned/floating ref would surrender it. The release process bumps
       # this @vX.Y.Z pin on every tagged release.
-      - uses: zaingz/coding-quality-loop@v6.7.0
+      - uses: zaingz/coding-quality-loop@v6.9.0
         with:
           # Canonical record path; the action falls back to a root-level
           # agent-record.json when this is absent.
           record: .quality-loop/agent-record.json
           base: ${{ github.event.merge_group.base_sha || github.event.pull_request.base.sha || 'origin/main' }}
           red-green: "false"
-          # For the unreleased advisory path, first replace the release tag
-          # above with a reviewed full CQL commit containing the compare input.
-          # Use only an isolated, disposable runner without secrets.
+          # Optional advisory comparison. Pin the reviewed action by full SHA.
+          # Use only reviewed projects on isolated runners without secrets.
           # compare: "true"

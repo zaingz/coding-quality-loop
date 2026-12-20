@@ -9,8 +9,8 @@
 [![License: MIT](https://img.shields.io/badge/license-MIT-111111?style=flat-square)](LICENSE)
 [![npm](https://img.shields.io/npm/v/coding-quality-loop?style=flat-square&color=111111&label=npm)](https://www.npmjs.com/package/coding-quality-loop)
 [![npm downloads](https://img.shields.io/npm/dm/coding-quality-loop?style=flat-square&color=111111&label=downloads)](https://www.npmjs.com/package/coding-quality-loop)
-[![signed provenance](https://img.shields.io/badge/provenance-signed-111111?style=flat-square&logo=sigstore&logoColor=white)](https://search.sigstore.dev/?logIndex=2050768324)
-[![version](https://img.shields.io/badge/version-6.7.0-111111?style=flat-square)](CHANGELOG.md)
+[![signed provenance](https://img.shields.io/badge/provenance-signed-111111?style=flat-square&logo=sigstore&logoColor=white)](https://registry.npmjs.org/-/npm/v1/attestations/coding-quality-loop@6.9.0)
+[![version](https://img.shields.io/badge/version-6.9.0-111111?style=flat-square)](CHANGELOG.md)
 [![Agent Skills spec](https://img.shields.io/badge/agent--skills-spec%20compatible-111111?style=flat-square)](https://agentskills.io/specification)
 [![evals](https://github.com/zaingz/coding-quality-loop/actions/workflows/evals.yml/badge.svg)](https://github.com/zaingz/coding-quality-loop/actions/workflows/evals.yml)
 [![offline gates](https://img.shields.io/badge/offline%20gates-262%20core%20cases-111111?style=flat-square)](evals/)
@@ -33,7 +33,7 @@ It is a portable [Agent Skill](https://agentskills.io/specification). The loop *
 
 ### Did we deliver the intended behavior and preserve what matters?
 
-Try the unreleased, opt-in comparison from this checkout on Linux or macOS
+Try the opt-in comparison from this checkout on Linux or macOS
 with Git and Python 3.10+. It installs into temporary projects.
 
 ```sh
@@ -43,7 +43,7 @@ python3 examples/comparison/demo.py --later
 Watch a cancelled message leak a push preview, check the fix at the
 receiver, then see two independently passing changes conflict after merge.
 The same [advisory report](docs/outcomes.md) works on a human PR, in both
-installed hosts and in the local package. Missing observations stay
+installed hosts and in the npm package. Missing observations stay
 unknown. The existing gates keep their own result. [Study status](bench/comparison/README.md).
 
 ### The v6.7 test-integrity gate
@@ -341,7 +341,9 @@ Pick your host. Full copy-paste files live in [`examples/`](examples/); every pa
 
 Cursor and Pi are no longer offered by the npm installer's host picker: they load the *instructions* but none of the hook runtime, so they get honest advisory-only labels instead of surface parity.
 
-> **Provenance note:** the `npx` installer ships from the [`coding-quality-loop`](https://www.npmjs.com/package/coding-quality-loop) npm package (source: [`packages/npm/`](packages/npm/)) with signed [Sigstore provenance](https://search.sigstore.dev/?logIndex=2050768324) tying the tarball to a specific GitHub Actions build. It is a thin UX wrapper around [`scripts/install.py`](scripts/install.py), so both paths land the exact same files. This repo is not yet on the [agentskills.io](https://agentskills.io) Skills Hub; `gh skill install` works once a maintainer publishes a release. See [Release & pinning](#release--pinning).
+> The [npm installer](https://www.npmjs.com/package/coding-quality-loop) wraps
+> [the Python installer](scripts/install.py). Check the [release provenance](https://registry.npmjs.org/-/npm/v1/attestations/coding-quality-loop@6.9.0)
+> for the GitHub Actions build that produced the tarball. See [Release & pinning](#release--pinning).
 
 The matrix rows above are the full per-host install + invoke commands; copy-paste host files live in [`examples/`](examples/).
 
@@ -545,19 +547,17 @@ Read the full manifesto: problem framing, trends, honestly-cited inspirations, a
   network access, no build step; the helper is stdlib-only.
 - **Pin for team use.** Install from a tagged release or a pinned tree SHA, not a moving branch.
   The packaged version is in `SKILL.md` frontmatter (`metadata.version`) and [`CHANGELOG.md`](CHANGELOG.md).
-- **`gh skill` once published.** When a maintainer runs `gh skill publish` (validates against the
-  Agent Skills spec and writes repo/ref/tree-SHA provenance into the frontmatter), consumers can
-  `gh skill install <repo> --pin <tag|sha>`. Until then, copy-to-folder is the supported install —
-  provenance is not hand-faked.
-- **Skills Hub publish checklist.** Before publishing to the
-  [agentskills.io](https://agentskills.io) Skills Hub:
-  1. Bump `packages/npm/package.json` and tag a release (`git tag v6.0.0 && git push --tags`). The [`publish npm`](.github/workflows/publish-npm.yml) workflow will verify the tag matches, run a full `npm pack` + tarball-install smoke, and publish with `--provenance`.
-  2. Verify `SKILL.md` frontmatter has `name`, `description`, `license`, `compatibility`,
-     and `metadata.version` matching `CHANGELOG.md`.
-  3. Run `python3 scripts/quality_loop.py check-config assets/quality-loop.config.example.json`
-     and the full eval suite (all suites green: 22 static + 65 behavioral + 33 memory + 56 reality + 30 routing + 56 hook = 262 gate cases, plus 40 add-on cases for the control plane).
-  4. Run `gh skill publish` to validate against the Agent Skills spec and write provenance.
-  5. Confirm `gh skill install <repo> --pin <tag>` works on a clean checkout.
+- **Standalone skill.** With GitHub CLI, use
+  `gh skill install zaingz/coding-quality-loop skills/test-integrity-gate --pin v6.9.0 --agent codex --scope project`.
+  Review the files before use. This installs the standalone reader. Use the
+  npm or Python installer for project hooks.
+- **Release checklist.** Match the npm version, root skill, marketplace,
+  plugin, Action example and changelog. Run the [full checks](CONTRIBUTING.md)
+  and install the packed tarball in a clean project. Check the hosted runs
+  on the exact commit. Publish one GitHub release at the matching
+  `vX.Y.Z` tag. The [npm workflow](.github/workflows/publish-npm.yml)
+  checks that tag, tests an installed tarball and publishes with provenance.
+  Verify the registry version, provenance and pinned install afterwards.
 - **Enforce the non-negotiables with hooks.** Advisory text drifts; wire the `policy_guard` rules
   (secrets, destructive migrations, auth/billing, diff-size limits) as deterministic host hooks.
 

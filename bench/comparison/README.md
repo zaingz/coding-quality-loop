@@ -83,8 +83,9 @@ filled from simulated judges or from these unit tests.
    person one exposure per case and a balanced mix of treatments. Provide
    each person only their own packet file. Keep the allocation secret.
    Require their decision, reason and elapsed seconds. Stop each review at
-   480 seconds. A real timed-out reviewer supplies unknown and the reason.
-   Mark `human` only for an actual participant. The coordinator transcribes
+   480 seconds. A reviewer who reaches the cap supplies `unknown` and the
+   reason. Record 480 seconds for that timeout. Never supply a response for
+   a missing participant. Mark `human` only for an actual participant. The coordinator transcribes
    these into `responses.json`.
 6. Run `blind`. Give the separate human scorer only the generated
    `blind.json`. The scorer assigns `material_reason_correct` and their

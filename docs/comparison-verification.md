@@ -5,9 +5,10 @@ with `python3 examples/comparison/demo.py --later` in this checkout.
 
 **Use locally for advisory review on small, trusted unittest projects.**
 Keep blocking policy off. The installed paths ran under scripted control.
-Interactive host adoption, hosted CI, human benefit and release approval
-remain open. The reader deliberately supports one runner and explicit
-measurements. It cannot verify by itself that a test measures the right
+This report covers local verification before publication. For hosted
+results, see [the release runs](https://github.com/zaingz/coding-quality-loop/actions).
+Interactive adoption and human benefit remain open. The reader
+deliberately supports one runner and explicit measurements. It cannot verify by itself that a test measures the right
 thing, or that people understand a design.
 
 ## What the maintainer sees
@@ -81,10 +82,10 @@ with local loopback access. The comparison suites are counted separately.
 
 The new suites ran locally on macOS with Python 3.10.17, 3.11.15 and
 3.15.2. The Action exercise compares parsed job-summary JSON to CLI output
-apart from timing and executable location. No GitHub workflow was dispatched.
+apart from timing and executable location. This comparison used the local Action scripts.
 The installed hook exercises used their actual configured commands and
 event payloads. Interactive trust dialogs and end-to-end interactive
-adoption in either host remain unverified. No claim about Linux or Windows execution.
+adoption in either host remain unverified. These local runs covered macOS only.
 
 Five sequential local repetitions per path at `191aab1`, alternating order,
 gave these median wall times including process startup. Git 2.54.0, Python
@@ -158,8 +159,11 @@ and the list before running them. The opt-in comparison reads its allowed
 selectors from the trusted reference instead.
 The example workflow pins the event's actual base for new adopters.
 The Action's default inputs and strict legacy checks remain unchanged.
-The separate local record binds the actual reviewer verdicts to the
-tested revision. No same-family waiver, publication or release.
+At `75bcaa8`, separate functional and safety reviewers from another
+model family approved local advisory use. Two clean clones passed terminal
+verification against `9f91292` without a same-family waiver. The check
+also rejected the reviews after a further tracked change. Those approvals
+cover the implementation commit. Release packaging requires its own check.
 
 For rollback, remove the Action comparison inputs and stop running
 `compare`. Keep native checks, decisions and prior verification. No

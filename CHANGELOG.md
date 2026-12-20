@@ -1,14 +1,16 @@
 # Changelog
 
-## Unreleased
+## 6.9.0
 
 - Optional `compare` reports named unittest observations on pinned Git builds,
   including preservation, missing effects, conflicts and human decisions.
-  Both installed hosts, the local npm package, standalone skill and opt-in
+  Both installed hosts, the npm package, standalone skill and opt-in
   Action summary share the reader. Legacy verification remains separate.
 - Added [runnable examples](docs/outcomes.md) and a separately frozen
   [feasibility study](bench/comparison/README.md). No enforcement change or
   effectiveness claim.
+- Use only reviewed projects and synthetic data in an isolated, credential-free
+  environment. The observer runs project code with the permissions of the runner.
 
 ## 6.7.0
 

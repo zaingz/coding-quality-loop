@@ -1,7 +1,7 @@
 # coding-quality-loop
 
 [![npm](https://img.shields.io/npm/v/coding-quality-loop?style=flat-square&color=111111&label=npm)](https://www.npmjs.com/package/coding-quality-loop)
-[![signed provenance](https://img.shields.io/badge/provenance-signed-111111?style=flat-square&logo=sigstore&logoColor=white)](https://search.sigstore.dev/?logIndex=2050768324)
+[![signed provenance](https://img.shields.io/badge/provenance-signed-111111?style=flat-square&logo=sigstore&logoColor=white)](https://registry.npmjs.org/-/npm/v1/attestations/coding-quality-loop@6.9.0)
 [![zero deps](https://img.shields.io/badge/runtime%20deps-none-111111?style=flat-square)](package.json)
 
 One-command installer for the [Coding Quality Loop](https://github.com/zaingz/coding-quality-loop) skill — an engineering operating system that makes AI coding agents ship small, verified changes you can trust.
@@ -16,11 +16,12 @@ That's it. The installer auto-detects your host, copies the skill files, wires t
 
 ## Commands
 
-With the local unreleased build, run `cql compare --base <trusted-commit>`
-inside a disposable project containing a pinned agreement. Add `--json`
-for evidence. See the installed `assets/prompts/outcomes.md` for the native
-unittest example. Requires Git, Python 3.10+ and POSIX process groups.
-The shadow result has no effect on existing verification.
+Use `npx coding-quality-loop@6.9.0 compare --base <trusted-commit>` in a
+disposable project with a [pinned agreement](https://github.com/zaingz/coding-quality-loop/blob/v6.9.0/docs/outcomes.md).
+Add `--json` to print the evidence. The comparison requires Git, Python 3.10+
+and POSIX process groups. It runs application code with the runner's
+permissions. Install first, then use the local `cql` binary offline with
+reviewed code, synthetic inputs and no credentials. The report is advisory.
 
 ```bash
 npx coding-quality-loop init              # interactive install
@@ -30,7 +31,7 @@ npx coding-quality-loop init --dry-run    # preview without writing
 npx coding-quality-loop add git           # add a single host later
 npx coding-quality-loop check             # verify a prior install against its manifest
 npx coding-quality-loop remove            # uninstall: remove installed files, reverse hook wiring
-npx cql --help                            # short alias also works
+npx coding-quality-loop compare --help    # optional outcome comparison
 ```
 
 Every install writes a manifest at `.quality-loop/install-manifest.json` recording each file written and each hook group merged. `cql check` verifies the install against that manifest, and `cql remove` uninstalls from it — restoring any `.bak` backups of your pre-install files and leaving your own files alone.

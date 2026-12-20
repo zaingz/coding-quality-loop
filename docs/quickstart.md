@@ -1,6 +1,6 @@
 # Quickstart
 
-For the local, unreleased comparison run `python3 examples/comparison/demo.py --later`
+For the opt-in comparison run `python3 examples/comparison/demo.py --later`
 from this checkout with Git and Python 3.10+ on Linux or macOS. See
 [the user journey](outcomes.md) for keeping the builds, using a trusted
 reference on a human PR and reviewing the receiver evidence.
