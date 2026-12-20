@@ -1,4 +1,4 @@
-import { existsSync } from "node:fs";
+import { existsSync, lstatSync } from "node:fs";
 import { join } from "node:path";
 
 const signals = {
@@ -16,5 +16,7 @@ export function detectHosts(target) {
     if (hint) hints.push(hint);
     return Boolean(hint);
   });
-  return { hosts, hints, gitRepo: existsSync(join(target, ".git")) };
+  // Linked worktrees have a .git file and share the parent repo's hooks.
+  const gitRepo = lstatSync(join(target, ".git"), { throwIfNoEntry: false })?.isDirectory() === true;
+  return { hosts, hints, gitRepo };
 }

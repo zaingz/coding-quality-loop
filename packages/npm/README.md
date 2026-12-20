@@ -51,6 +51,8 @@ npx coding-quality-loop remove
 ```
 
 `check` uses the installation manifest to check files and hook wiring.
+The installer stops before writing if a required `.bak` name is already taken.
+It records the backups it creates. Keep them until removal.
 Removal preserves changes outside the managed instructions and hook groups.
 Review edits to installed scripts first. Removing those files restores any
 pre-install backups and can replace later edits.

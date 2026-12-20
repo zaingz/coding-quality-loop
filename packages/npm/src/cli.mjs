@@ -63,7 +63,7 @@ async function commandInit(args) {
     info("No existing host wiring detected.");
   }
   ok(`Target: ${c.bold(target)}`);
-  ok(`Git repo: ${gitRepo ? "yes" : c.yellow("no (git backstop will be skipped)")}`);
+  ok(`Local Git directory: ${gitRepo ? "yes" : c.yellow("no (git backstop will be skipped)")}`);
 
   let host = args.flags.host;
   if (host === undefined) {

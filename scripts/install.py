@@ -31,30 +31,16 @@ _QUIET = False
 # hook shim and dashboard). Off by default since v6.
 _WITH_CONTROL_PLANE = False
 
-# Manifest bookkeeping: every path written and every hook group merged, so
-# `cql check` can verify the install and --uninstall can reverse it.
-_MANIFEST_FILES: list[Path] = []
+# Build one plan for preview and install. Check every destination before the
+# first write so an unrelated backup cannot leave a half-installed project.
+_FILES: dict[Path, Path | bytes] = {}
 _MANIFEST_HOOK_GROUPS: list[dict[str, str]] = []
-# Files that already existed (and were not ours from a prior install) when we
-# first touched them — byte-identical coincidences we must NOT delete on
-# uninstall. Overwritten user files are handled separately via .bak restore.
-_MANIFEST_PREEXISTING: set[Path] = set()
-
-# Paths a previous install manifest already records as ours. Overwriting our
-# own files (idempotent re-install, upgrade) must NOT create .bak backups —
-# a .bak always means "the user's pre-install file", which uninstall restores.
-_TARGET: Path | None = None
-_OWNED: set[str] = set()
+_OWNED: set[Path] = set()
 
 
 def _say(msg: str) -> None:
     if not _QUIET:
         print(msg)
-
-
-def _record_file(dest: Path) -> None:
-    if dest not in _MANIFEST_FILES:
-        _MANIFEST_FILES.append(dest)
 
 
 def _record_hook_group(rel_file: str, key: str) -> None:
@@ -63,24 +49,46 @@ def _record_hook_group(rel_file: str, key: str) -> None:
         _MANIFEST_HOOK_GROUPS.append(entry)
 
 
-def _is_owned(dest: Path) -> bool:
-    if _TARGET is None:
-        return False
-    try:
-        return dest.relative_to(_TARGET).as_posix() in _OWNED
-    except ValueError:
-        return False
+def apply_files(target: Path, backups: dict[str, str], dry_run: bool) -> set[str]:
+    preexisting = set()
+    writes = {}
+    for path, source in _FILES.items():
+        rel = path.relative_to(target).as_posix()
+        if path.is_symlink() or not _resolves_inside_target(target, rel):
+            raise ValueError(f"Unsafe installation path: {rel}")
+        body = source.read_bytes() if isinstance(source, Path) else source
+        if path.exists():
+            if path.read_bytes() == body:
+                if path not in _OWNED:
+                    preexisting.add(rel)
+                continue
+            if path not in _OWNED:
+                backup = Path(str(path) + ".bak")
+                if backup.exists() or backup.is_symlink():
+                    raise ValueError(f"Backup already exists: {backup}. Move it before installing.")
+                backups[rel] = ".bak"
+            elif source == GIT_HOOK:
+                raise ValueError(f"Git hook changed since installation. Review {rel} before reinstalling.")
+        if dry_run:
+            _say(f"would copy {source} -> {path}" if isinstance(source, Path) else f"would write {path}")
+        else:
+            writes[path] = source
 
-
-def _backup_before_overwrite(path: Path) -> None:
-    """Back up a user's pre-install file before we overwrite it. Files a prior
-    manifest records as ours are overwritten in place — no backup."""
-    if not path.exists() or _is_owned(path):
-        return
-    backup = path.with_suffix(path.suffix + ".bak")
-    if not backup.exists():
-        shutil.copy2(path, backup)
-        _say(f"backup: {backup}")
+    for path, source in writes.items():
+        path.parent.mkdir(parents=True, exist_ok=True)
+        if path.exists() and path not in _OWNED:
+            backup = Path(str(path) + ".bak")
+            with path.open("rb") as original, backup.open("xb") as saved:
+                shutil.copyfileobj(original, saved)
+            shutil.copymode(path, backup)
+            _say(f"backup: {backup}")
+        if isinstance(source, Path):
+            shutil.copy2(source, path)
+            if source == GIT_HOOK:
+                path.chmod(0o755)
+        else:
+            path.write_bytes(source)
+    return preexisting
 
 
 def load_json(path: Path) -> dict[str, Any]:
@@ -89,48 +97,12 @@ def load_json(path: Path) -> dict[str, Any]:
     return json.loads(path.read_text(encoding="utf-8"))
 
 
-def _note_preexisting(path: Path) -> None:
-    """A file that exists, isn't already ours, is a coincidental match — record
-    it so uninstall never deletes a user file it did not create."""
-    if path.exists() and not _is_owned(path):
-        _MANIFEST_PREEXISTING.add(path)
-
-
-def write_json(path: Path, data: dict[str, Any], dry_run: bool) -> bool:
-    _record_file(path)
-    body = json.dumps(data, indent=2) + "\n"
-    if path.exists() and path.read_text(encoding="utf-8") == body:
-        _note_preexisting(path)
-        return False
-    if dry_run:
-        _say(f"would write {path}")
-        return True
-    path.parent.mkdir(parents=True, exist_ok=True)
-    _backup_before_overwrite(path)
-    path.write_text(body, encoding="utf-8")
-    return True
-
-
-def copy_file(src: Path, dest: Path, dry_run: bool) -> bool:
-    _record_file(dest)
-    if dest.exists() and dest.read_bytes() == src.read_bytes():
-        _note_preexisting(dest)
-        return False
-    if dry_run:
-        _say(f"would copy {src} -> {dest}")
-        return True
-    dest.parent.mkdir(parents=True, exist_ok=True)
-    _backup_before_overwrite(dest)
-    shutil.copy2(src, dest)
-    return True
-
-
 _AGENT_MODEL_LINE = re.compile(r"^model:.*$", flags=re.MULTILINE)
 _AGENT_THINKING_LINE = re.compile(r"^(?:effort|reasoningEffort):.*\n", flags=re.MULTILINE)
 
 
-def copy_agent_neutral(src: Path, dest: Path, dry_run: bool) -> bool:
-    """Copy a role-subagent file with any routing pins neutralized.
+def plan_agent(src: Path, dest: Path) -> None:
+    """Prepare a role-subagent file with any routing pins neutralized.
 
     The source repo's agent files may carry an operator's activated routing
     (``model:`` / ``effort:`` frontmatter written by ``setup-models``), but
@@ -146,53 +118,33 @@ def copy_agent_neutral(src: Path, dest: Path, dry_run: bool) -> bool:
             head = _AGENT_MODEL_LINE.sub("model: inherit", body[: end + 4])
             head = _AGENT_THINKING_LINE.sub("", head)
             body = head + body[end + 4:]
-    _record_file(dest)
-    if dest.exists() and dest.read_text(encoding="utf-8") == body:
-        _note_preexisting(dest)
-        return False
-    if dry_run:
-        _say(f"would copy (model-neutral) {src} -> {dest}")
-        return True
-    dest.parent.mkdir(parents=True, exist_ok=True)
-    _backup_before_overwrite(dest)
-    dest.write_text(body, encoding="utf-8")
-    return True
+    _FILES[dest] = body.encode("utf-8")
 
 
-def _write_text(path: Path, body: str, dry_run: bool) -> None:
-    """Write text with the same backup discipline as copy_file/write_json."""
-    if dry_run:
-        _say(f"would write {path}")
-        return
-    path.parent.mkdir(parents=True, exist_ok=True)
-    _backup_before_overwrite(path)
-    path.write_text(body, encoding="utf-8")
-
-
-def install_runtime(target: Path, dry_run: bool, hosts: set[str]) -> list[str]:
+def install_runtime(target: Path, hosts: set[str]) -> list[str]:
     # One implementation for the standalone skill, packaged CLI and both hosts.
     for src in (ROOT / "skills" / "test-integrity-gate" / "scripts").glob("quality_loop_*.py"):
-        copy_file(src, target / "scripts" / src.name, dry_run)
+        _FILES[target / "scripts" / src.name] = src
     for src in (ROOT / "scripts").glob("quality_loop*.py"):
         if src.name == "quality_loop_control.py" and not _WITH_CONTROL_PLANE:
             continue
-        copy_file(src, target / "scripts" / src.name, dry_run)
+        _FILES[target / "scripts" / src.name] = src
     report = ["Runtime: copied the Python checks"]
     if hosts & {"claude-code", "codex"} or _WITH_CONTROL_PLANE:
         for src in (ROOT / "hosts/claude-code").glob("*.py"):
             if src.name != "control_plane.py" or _WITH_CONTROL_PLANE:
-                copy_file(src, target / src.relative_to(ROOT), dry_run)
+                _FILES[target / src.relative_to(ROOT)] = src
     if hosts & {"claude-code", "codex", "droid"}:
         # Keep one project copy for render-prompt, setup-models and the skill.
         for pattern in ("quality-loop.config.*.json", "prompts/*.md", "routing/*.json", "routing/README.md"):
             for src in sorted((ROOT / "assets").glob(pattern)):
-                copy_file(src, target / src.relative_to(ROOT), dry_run)
+                _FILES[target / src.relative_to(ROOT)] = src
         report.append("Project: model presets, prompt cards and configuration example in assets/")
     if _WITH_CONTROL_PLANE:
         # Control-plane dashboard: control-serve looks for it next to scripts/.
         for src in sorted((ROOT / "assets" / "control-plane").glob("*")):
             if src.is_file():
-                copy_file(src, target / "assets" / "control-plane" / src.name, dry_run)
+                _FILES[target / "assets" / "control-plane" / src.name] = src
         report.append(
             "Control plane: opted in — copied quality_loop_control.py, the control_plane.py "
             "hook shim, and the dashboard"
@@ -243,61 +195,68 @@ def _hook_config(host: str, with_control: bool) -> dict:
     return config
 
 
-def _wire_hooks(host: str, target: Path, dry_run: bool) -> None:
+def _wire_hooks(host: str, target: Path) -> None:
     rel = _HOOK_FILES[host][0]
     incoming = _hook_config(host, _WITH_CONTROL_PLANE)
     dest = target / rel
-    write_json(dest, merge_hooks(load_json(dest), incoming), dry_run)
+    existing = load_json(dest)
+    data = merge_hooks(existing, incoming)
+    _FILES[dest] = dest.read_bytes() if data == existing else (json.dumps(data, indent=2) + "\n").encode("utf-8")
     for event in incoming["hooks"]:
         _record_hook_group(rel, event)
 
 
-def install_claude(target: Path, dry_run: bool) -> list[str]:
+def install_claude(target: Path) -> list[str]:
     report = [
         "Claude Code: SKILL.md + references/ + assets/ copied to .claude/skills/coding-quality-loop/",
         "Claude Code: advisory project hooks merged into .claude/settings.json",
         "Claude Code: role subagents copied to .claude/agents/",
     ]
-    install_skill_bundle(target / ".claude" / "skills" / "coding-quality-loop", dry_run)
-    _wire_hooks("claude-code", target, dry_run)
+    install_skill_bundle(target / ".claude" / "skills" / "coding-quality-loop")
+    _wire_hooks("claude-code", target)
     for src in (ROOT / ".claude" / "agents").glob("quality-loop-*.md"):
-        copy_agent_neutral(src, target / ".claude" / "agents" / src.name, dry_run)
+        plan_agent(src, target / ".claude" / "agents" / src.name)
     return report
 
 
-def install_agents_md(target: Path, dry_run: bool) -> str:
+def _instructions() -> tuple[str, str]:
+    # Leave project-specific commands and notes outside the managed section.
+    template = (ROOT / "assets/AGENTS.template.md").read_text(encoding="utf-8").rstrip("\n")
+    return template, template[template.index("## How To Work Here"):template.index("## Project-Specific Notes")].strip()
+
+
+def _agent_text(path: Path) -> tuple[str, str]:
+    text = path.read_bytes().decode("utf-8") if path.exists() else ""
+    return text.replace("\r\n", "\n"), "\r\n" if "\r\n" in text else "\n"
+
+
+def install_agents_md(target: Path) -> str:
     """Manage one marked section, even when CQL creates AGENTS.md."""
     dest = target / "AGENTS.md"
-    template = (ROOT / "assets/AGENTS.template.md").read_text(encoding="utf-8").rstrip("\n")
-    # Commands and project notes are for manual adoption. Keep them out of
-    # managed instructions so a reinstall cannot overwrite filled-in examples.
-    body = template[template.index("## How To Work Here"):template.index("## Project-Specific Notes")].strip()
-    existing = dest.read_text(encoding="utf-8") if dest.exists() else ""
+    template, body = _instructions()
+    existing, newline = _agent_text(dest)
     section = f"{AGENTS_BEGIN}\n{body}\n{AGENTS_END}"
-    if AGENTS_BEGIN in existing and AGENTS_END in existing:
+    if AGENTS_BEGIN in existing or AGENTS_END in existing:
         head, _, rest = existing.partition(AGENTS_BEGIN)
-        _, _, tail = rest.partition(AGENTS_END)
+        content, end, tail = rest.partition(AGENTS_END)
+        if not end or content.strip() not in (template, body):
+            raise ValueError("AGENTS.md has an edited managed section. Move your edits outside the markers first.")
         updated = head + section + tail
     elif body in existing:
-        if not _is_owned(dest):
-            _record_file(dest)
-            _note_preexisting(dest)
+        if dest not in _OWNED:
+            _FILES[dest] = dest.read_bytes()
             return "Codex: AGENTS.md already contains the template"
         updated = existing.replace(template if template in existing else body, section, 1)
     else:
         updated = (existing.rstrip("\n") + "\n\n" if existing else "") + section + "\n"
-    _record_file(dest)
     _record_hook_group("AGENTS.md", AGENTS_SECTION_KEY)
-    if updated == existing:
-        _note_preexisting(dest)
-        return "Codex: AGENTS.md already up to date"
-    _write_text(dest, updated, dry_run)
+    _FILES[dest] = updated.replace("\n", newline).encode("utf-8")
     return "Codex: managed Quality Loop section in AGENTS.md"
 
 
-def install_codex(target: Path, dry_run: bool) -> list[str]:
+def install_codex(target: Path) -> list[str]:
     report = ["Codex: advisory project hooks in .codex/hooks.json; user must trust via /hooks"]
-    _wire_hooks("codex", target, dry_run)
+    _wire_hooks("codex", target)
     if os.name != "posix":
         report.append(
             "Codex: WARNING — the Codex hooks resolve the repo root via a POSIX "
@@ -310,25 +269,25 @@ def install_codex(target: Path, dry_run: bool) -> list[str]:
             "$(git rev-parse --show-toplevel) will fail at runtime. Run `git init` in the target "
             "before relying on the Codex hooks."
         )
-    report.append(install_agents_md(target, dry_run))
+    report.append(install_agents_md(target))
     return report
 
 
-def install_droid(target: Path, dry_run: bool) -> list[str]:
+def install_droid(target: Path) -> list[str]:
     report = ["Droid: role droids copied to .factory/droids/ (model: inherit; run setup-models to wire models)"]
     src_dir = ROOT / "examples" / "droid" / ".factory" / "droids"
     for src in src_dir.glob("*.md"):
-        copy_file(src, target / ".factory" / "droids" / src.name, dry_run)
+        _FILES[target / ".factory" / "droids" / src.name] = src
     return report
 
 
-def install_skill_bundle(dest_skill_dir: Path, dry_run: bool) -> None:
+def install_skill_bundle(dest_skill_dir: Path) -> None:
     """Keep skill references and work templates together. Runtime assets live at the project root."""
-    copy_file(ROOT / "SKILL.md", dest_skill_dir / "SKILL.md", dry_run)
+    _FILES[dest_skill_dir / "SKILL.md"] = ROOT / "SKILL.md"
     for pattern in ("references/*.md", "assets/*.md", "assets/*.schema.json"):
         for src in sorted(ROOT.glob(pattern)):
             if src.name not in {"AGENTS.template.md", "quality-loop.config.schema.json"}:
-                copy_file(src, dest_skill_dir / src.relative_to(ROOT), dry_run)
+                _FILES[dest_skill_dir / src.relative_to(ROOT)] = src
 
 
 def _launcher_interpreter() -> str | None:
@@ -399,44 +358,32 @@ def _local_git_hooks(target: Path) -> bool:
     return proc.returncode == 0 and (target / proc.stdout.strip()).resolve() == hooks.resolve()
 
 
-def install_git(target: Path, dry_run: bool) -> list[str]:
-    hook = target / ".git/hooks/pre-commit"
-    if copy_file(GIT_HOOK, hook, dry_run) and not dry_run:
-        hook.chmod(0o755)
+def install_git(target: Path) -> list[str]:
+    _FILES[target / ".git/hooks/pre-commit"] = GIT_HOOK
     return ["Git: pre-commit runs the staged audit. git commit --no-verify bypasses it."]
 
 
-def install_github(target: Path, dry_run: bool) -> list[str]:
+def install_github(target: Path) -> list[str]:
     report = ["GitHub: composite action available; example workflow copied under .github/workflows"]
-    copy_file(
-        ROOT / "hosts" / "github" / "quality-loop-example.yml",
-        target / ".github" / "workflows" / "quality-loop.yml",
-        dry_run,
-    )
+    _FILES[target / ".github/workflows/quality-loop.yml"] = ROOT / "hosts/github/quality-loop-example.yml"
     return report
 
 
-def write_manifest(target: Path, hosts_installed: list[str], dry_run: bool, previous: dict) -> None:
-    """Record every path written and every hook group merged so `cql check` can
-    verify the install and --uninstall can reverse it. Re-installs merge with an
-    existing manifest so multi-host installs accumulate instead of clobbering."""
-    if dry_run:
-        return
+def write_manifest(target: Path, hosts_installed: list[str], previous: dict, preexisting: set[str]) -> None:
+    """Keep earlier hosts and the original backups across repeat installs."""
     path = target / MANIFEST_REL
     hosts = set(hosts_installed)
-    files = {p.relative_to(target).as_posix() for p in _MANIFEST_FILES}
+    files = {p.relative_to(target).as_posix() for p in _FILES}
     groups = list(_MANIFEST_HOOK_GROUPS)
-    preexisting = {p.relative_to(target).as_posix() for p in _MANIFEST_PREEXISTING}
+    preexisting.update(set(previous.get("preexisting", [])) - files)
     hosts.update(h for h in str(previous.get("host") or "").split(",") if h)
-    files.update(f for f in previous.get("files") or [] if isinstance(f, str))
-    preexisting.update(set(previous.get("preexisting", [])) - {p.relative_to(target).as_posix() for p in _MANIFEST_FILES})
-    # A path recorded as pre-existing must not also be claimed as ours to delete.
-    preexisting &= files
-    for group in previous.get("hook_groups") or []:
-        if isinstance(group, dict) and group not in groups:
+    files.update(previous.get("files", []))
+    for group in previous.get("hook_groups", []):
+        if group not in groups:
             groups.append(group)
     manifest = {
-        "version": 1,
+        "version": 2,
+        "backups": previous["backups"],
         "host": ",".join(sorted(hosts)),
         "files": sorted(files),
         "preexisting": sorted(preexisting),
@@ -467,18 +414,6 @@ def _resolves_inside_target(target: Path, rel: str) -> bool:
         return False
 
 
-def _existing_backup(path: Path) -> Path | None:
-    """Return the backup this installer (including v6 Git installs) would have
-    written for ``path``, if it exists on disk."""
-    for backup in (
-        path.with_suffix(path.suffix + ".bak"),
-        path.with_suffix(".pre-quality-loop-backup"),
-    ):
-        if backup != path and backup.is_file():
-            return backup
-    return None
-
-
 def _quality_loop_hook_markers() -> set[str]:
     """The stable identity of our hook groups: the ``hosts/<host>/<shim>.py``
     script paths the shipped host configs reference. Uninstall matches groups
@@ -505,16 +440,17 @@ def _is_quality_loop_group(group: dict[str, Any], markers: set[str]) -> bool:
     return any(marker in text for marker in markers)
 
 
-def _remove_agents_section(path: Path, rel: str, dry_run: bool) -> list[str]:
+def _remove_agents_section(path: Path, rel: str, backup: Path | None, dry_run: bool) -> list[str]:
     """Remove just the managed section. Preserve edits made since installation."""
-    backup = _existing_backup(path)
-    body = path.read_text(encoding="utf-8")
+    body, newline = _agent_text(path)
     if AGENTS_BEGIN not in body or AGENTS_END not in body:
         return [f"left {rel} alone (no managed Quality Loop section found)"]
+    head, _, rest = body.partition(AGENTS_BEGIN)
+    content, _, tail = rest.partition(AGENTS_END)
+    if content.strip() not in _instructions():
+        return [f"Keep {rel} and any original backup. Move your edits outside the managed section before reinstalling."]
     if dry_run:
         return [f"would remove the managed Quality Loop section from {rel}"]
-    head, _, rest = body.partition(AGENTS_BEGIN)
-    _, _, tail = rest.partition(AGENTS_END)
     updated = head.rstrip("\n") + ("\n" if head else "") + tail.lstrip("\n")
     if backup and backup.read_text(encoding="utf-8").rstrip("\n") == updated.rstrip("\n"):
         shutil.move(str(backup), str(path))
@@ -522,7 +458,7 @@ def _remove_agents_section(path: Path, rel: str, dry_run: bool) -> list[str]:
     if not updated and not backup:
         path.unlink()
         return [f"removed {rel} (only the managed section remained)"]
-    path.write_text(updated, encoding="utf-8")
+    path.write_bytes(updated.replace("\n", newline).encode("utf-8"))
     return [f"removed the managed Quality Loop section from {rel}"]
 
 
@@ -552,6 +488,10 @@ def uninstall(target: Path, dry_run: bool, manifest: dict) -> tuple[int, list[st
         report.append(
             f"skipped {rel} (resolves outside the install target through a symlink; not touched)"
         )
+    backups = {rel: target / (rel + suffix) for rel, suffix in manifest["backups"].items()}
+    for rel, backup in backups.items():
+        if not backup.is_file() or backup.is_symlink() or not _resolves_inside_target(target, rel):
+            return 1, [f"Cannot restore {rel}. Check the saved backup at {backup}."]
     handled: set[str] = set()
     removed_paths: list[Path] = []
     hook_markers = _quality_loop_hook_markers()
@@ -567,9 +507,9 @@ def uninstall(target: Path, dry_run: bool, manifest: dict) -> tuple[int, list[st
         if not path.is_file():
             continue
         if AGENTS_SECTION_KEY in keys:
-            report.extend(_remove_agents_section(path, rel, dry_run))
+            report.extend(_remove_agents_section(path, rel, backups.get(rel), dry_run))
             continue
-        backup = _existing_backup(path)
+        backup = backups.get(rel)
         try:
             data = json.loads(path.read_text(encoding="utf-8"))
         except (json.JSONDecodeError, OSError):
@@ -621,10 +561,14 @@ def uninstall(target: Path, dry_run: bool, manifest: dict) -> tuple[int, list[st
         path = target / rel
         if not path.is_file():
             continue
-        if rel == ".git/hooks/pre-commit" and path.read_bytes() != GIT_HOOK.read_bytes():
+        # 6.x copied the whole unmarked template when it created AGENTS.md.
+        if rel == "AGENTS.md" and _agent_text(path)[0].rstrip("\n") != _instructions()[0]:
+            report.append(f"left {rel} alone (edited project instructions)")
+            continue
+        if rel == ".git/hooks/pre-commit" and path.read_bytes().replace(b"\r\n", b"\n") != GIT_HOOK.read_bytes():
             report.append(f"left {rel} alone (hook changed since installation)")
             continue
-        backup = _existing_backup(path)
+        backup = backups.get(rel)
         if dry_run:
             report.append(f"would {'restore' if backup else 'remove'} {rel}")
             continue
@@ -637,6 +581,12 @@ def uninstall(target: Path, dry_run: bool, manifest: dict) -> tuple[int, list[st
             path.unlink()
             removed_paths.append(path)
             report.append(f"removed {rel}")
+
+    # A backup can differ from the user's current contents. Leave both intact.
+    if not dry_run:
+        for backup in backups.values():
+            if backup.exists():
+                report.append(f"Kept original backup at {backup}. Review and move it before reinstalling.")
 
     # 3) Drop the manifest itself and prune now-empty directories.
     if dry_run:
@@ -665,7 +615,7 @@ INSTALLERS = {
 }
 
 
-def read_manifest(target: Path) -> dict:
+def read_manifest(target: Path, uninstall: bool) -> dict:
     path = target / MANIFEST_REL
     if not _resolves_inside_target(target, MANIFEST_REL):
         raise ValueError("unsafe path")
@@ -675,12 +625,12 @@ def read_manifest(target: Path) -> dict:
     if not isinstance(data, dict):
         raise ValueError("expected an object")
     problems = []
-    if data.get("version") != 1:
-        problems.append("expected manifest version 1")
+    if data.get("version") not in (1, 2):
+        problems.append("unsupported manifest version")
     hosts = data.get("host")
     if not isinstance(hosts, str) or not hosts:
         problems.append("manifest records no host")
-    elif not set(hosts.split(",")) <= INSTALLERS.keys():
+    elif not set(hosts.split(",")) <= INSTALLERS.keys() | ({"cursor", "pi"} if uninstall and data.get("version") == 1 else set()):
         problems.append("manifest records an unsupported host")
     files = data.get("files")
     if not isinstance(files, list) or not files:
@@ -702,6 +652,22 @@ def read_manifest(target: Path) -> dict:
         problems.append("invalid preexisting files")
     if problems:
         raise ValueError(", ".join(problems))
+    owned = (set(files) | {g["file"] for g in groups}) - set(existing)
+    if data["version"] == 1:
+        # Only the v6 Git installer used a different suffix. Never guess a
+        # backup from disk for new manifests, even after a repeat install.
+        data["backups"] = {}
+        for rel in owned:
+            suffix = ".pre-quality-loop-backup" if rel == ".git/hooks/pre-commit" else ".bak"
+            if (target / (rel + suffix)).is_file():
+                data["backups"][rel] = suffix
+    backups = data.get("backups")
+    if not isinstance(backups, dict) or any(
+        rel not in owned or not (suffix == ".bak" or
+            (rel == ".git/hooks/pre-commit" and suffix == ".pre-quality-loop-backup"))
+        for rel, suffix in backups.items()
+    ):
+        raise ValueError("invalid backup inventory")
     return data
 
 
@@ -758,15 +724,14 @@ def main() -> int:
     )
     args = parser.parse_args()
 
-    global _QUIET, _WITH_CONTROL_PLANE, _TARGET
+    global _QUIET, _WITH_CONTROL_PLANE
     _QUIET = args.json
     _WITH_CONTROL_PLANE = args.with_control_plane
     requested = args.host or ["all"]
 
     target = Path(args.target).resolve()
-    _TARGET = target
     try:
-        manifest = read_manifest(target)
+        manifest = read_manifest(target, args.uninstall)
     except (OSError, ValueError) as exc:
         message = f"Invalid {MANIFEST_REL}: {exc}. Restore it before running cql init."
         if args.json:
@@ -794,20 +759,25 @@ def main() -> int:
         return code
 
     # An existing AGENTS.md may record only the managed section, not the whole file.
-    _OWNED.update(manifest.get("files", []))
-    _OWNED.update(group["file"] for group in manifest.get("hook_groups", []))
-    _OWNED.difference_update(manifest.get("preexisting", []))
+    _OWNED.update(target / rel for rel in manifest.get("files", []))
+    _OWNED.update(target / group["file"] for group in manifest.get("hook_groups", []))
+    _OWNED.difference_update(target / rel for rel in manifest.get("preexisting", []))
     selected = INSTALLERS if "all" in requested else {host: INSTALLERS[host] for host in requested}
     report: list[str] = []
-    if "git" in selected and not args.dry_run and not _local_git_hooks(target):
-        message = "Git requires a repository root with local .git/hooks. Check the target and core.hooksPath."
-        print(json.dumps({"report": [message]}) if args.json else message)
+    try:
+        if "git" in selected and (not args.dry_run or (target / ".git").exists()) and not _local_git_hooks(target):
+            raise ValueError("Git requires a repository root with local .git/hooks. Check core.hooksPath "
+                             "or use cql add <host> to install an agent without Git.")
+        if {"claude-code", "codex", "droid", "git"} & selected.keys():
+            report.extend(install_runtime(target, set(selected)))
+        for installer in selected.values():
+            report.extend(installer(target))
+        preexisting = apply_files(target, manifest.setdefault("backups", {}), args.dry_run)
+        if not args.dry_run:
+            write_manifest(target, sorted(selected), manifest, preexisting)
+    except (OSError, ValueError) as exc:
+        print(json.dumps({"report": [str(exc)]}) if args.json else str(exc))
         return 1
-    if {"claude-code", "codex", "droid", "git"} & selected.keys():
-        report.extend(install_runtime(target, args.dry_run, set(selected)))
-    for installer in selected.values():
-        report.extend(installer(target, args.dry_run))
-    write_manifest(target, sorted(selected.keys()), args.dry_run, manifest)
     if args.dry_run:
         footer = ["No files changed. Run without --dry-run to install."]
     else:

@@ -349,3 +349,66 @@ test("upgrading a section-only manifest restores the original instructions", asy
   assert.equal(await readFile(rules, "utf8"), "Project rules.\n");
   await assert.rejects(readFile(rules + ".bak"), { code: "ENOENT" });
 });
+
+test("a backup collision stops installation before any writes", async () => {
+  const target = await mkdtemp(join(tmpdir(), "cql-conflict-"));
+  assert.equal(spawnSync("git", ["init", "-q", target]).status, 0);
+  const hook = join(target, ".git/hooks/pre-commit");
+  await writeFile(hook, "current\n");
+  await writeFile(hook + ".bak", "older\n");
+  for (const args of [["--dry-run"], []]) {
+    const r = spawnSync(process.execPath, [CLI, "init", "--host", "all", "--yes", "--target", target, ...args], {encoding: "utf8"});
+    assert.notEqual(r.status, 0);
+    assert.match(r.stdout + r.stderr, /pre-commit\.bak/);
+    assert.equal(await readFile(hook, "utf8"), "current\n");
+    assert.equal(await readFile(hook + ".bak", "utf8"), "older\n");
+    for (const path of ["AGENTS.md", "scripts/quality_loop.py", ".quality-loop/install-manifest.json"]) {
+      await assert.rejects(readFile(join(target, path)), {code: "ENOENT"});
+    }
+  }
+});
+
+test("remove never claims unrelated backups or drops a replacement hook", async () => {
+  const target = await mkdtemp(join(tmpdir(), "cql-backup-"));
+  const run = (...args) => spawnSync(process.execPath, [CLI, ...args, "--target", target]);
+  assert.equal(spawnSync("git", ["init", "-q", target]).status, 0);
+  const init = ["init", "--yes", "--host", "git"];
+  assert.equal(run(...init).status, 0);
+  const hook = join(target, ".git/hooks/pre-commit");
+  const script = join(target, "scripts/quality_loop.py");
+  await writeFile(script + ".bak", "unrelated\n");
+  await writeFile(hook, "installed later\n");
+  assert.notEqual(run(...init).status, 0);
+  assert.equal(run("remove").status, 0);
+  assert.equal(await readFile(hook, "utf8"), "installed later\n");
+  assert.equal(await readFile(script + ".bak", "utf8"), "unrelated\n");
+  await assert.rejects(readFile(script), {code: "ENOENT"});
+});
+
+test("6.x removal preserves edited unmarked instructions and retires old hosts", async () => {
+  for (const host of ["codex", "cursor", "pi"]) {
+    const target = await mkdtemp(join(tmpdir(), "cql-legacy-"));
+    const path = host === "codex" ? "AGENTS.md" : "." + host + "/rules.md";
+    await mkdir(join(target, ".quality-loop"));
+    if (host !== "codex") await mkdir(join(target, "." + host));
+    const manifest = {version: 1, host, files: [path], hook_groups: []};
+    await writeFile(join(target, ".quality-loop/install-manifest.json"), JSON.stringify(manifest));
+    const instructions = "Run our project checks.\r\n";
+    await writeFile(join(target, path), instructions);
+    const r = spawnSync(process.execPath, [CLI, "remove", "--target", target], {encoding: "utf8"});
+    assert.equal(r.status, 0, r.stdout + r.stderr);
+    if (host === "codex") assert.equal(await readFile(join(target, path), "utf8"), instructions);
+    else await assert.rejects(readFile(join(target, path)), {code: "ENOENT"});
+  }
+});
+
+test("shared instructions keep their line endings across edits", async () => {
+  const target = await mkdtemp(join(tmpdir(), "cql-eol-"));
+  const run = (...args) => spawnSync(process.execPath, [CLI, ...args, "--target", target]);
+  const file = join(target, "AGENTS.md");
+  await writeFile(file, "First\r\nSecond\r\n");
+  assert.equal(run("init", "--host", "codex", "--yes").status, 0);
+  await writeFile(file, (await readFile(file, "utf8")) + "Third\r\n");
+  assert.equal(run("remove").status, 0);
+  assert.equal(await readFile(file, "utf8"), "First\r\nSecond\r\nThird\r\n");
+});

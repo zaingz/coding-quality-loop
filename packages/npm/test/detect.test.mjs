@@ -40,6 +40,12 @@ test("advisory examples are not detected as install targets", async () => {
   assert.deepEqual((await detectHosts(dir)).hosts, []);
 });
 
+test("a linked worktree never offers to install the parent hook", async () => {
+  const t = await scratch();
+  await writeFile(join(t, ".git"), "gitdir: ../main/.git/worktrees/topic\n");
+  assert.equal(detectHosts(t).gitRepo, false);
+});
+
 test(".git/ toggles gitRepo=true", async () => {
   const t = await scratch();
   await mkdir(join(t, ".git"), { recursive: true });
