@@ -77,7 +77,11 @@ For an `invariant` describe the tested `domain` and run the stated cases.
 For `absence` use `want: []` and positive `through_ms`. Pass actual receiver
 timestamps as `actual`, timestamps for a known delivery through that receiver
 as `control`, and measured `drained` and `window_ms` to the same subtest.
-An empty log alone is inconclusive. Keep `judgment` with its `choice` for
+An empty log alone is inconclusive. Exercise the precondition of a
+conditional promise. To show the raw context, list public `facts` by
+name in the observation and supply their values in a `facts` dictionary
+on the subtest. Tie generated checks to the claim they exercise.
+Keep `judgment` with its `choice` for
 the owner. List mandatory additional selectors under `required_commands`
 and dependent observer files under `fixtures`. Use synthetic data only.
 An unsupported check still belongs in native CI and the normal record.

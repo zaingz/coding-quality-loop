@@ -15,9 +15,9 @@ thing, or that people understand a design.
 | Exercise | Expected and observed |
 | --- | --- |
 | Missing receiver | Agreed push was unknown without a receiver. With it, cancelling at 9,999 ms still exposed a preview at 10,000 ms. The fix kept both receivers empty through 13,000 ms with a positive control and drained retries. An inferred requirement asked for a decision. |
-| Combined build | On a one-second Undo and twelve-second push baseline, a faster push and a longer Undo each satisfied the shared example. Their two-parent merge sent push at two seconds and accepted Undo at five. Holding push until ten removed the contradiction. |
+| Combined build | Both branches accepted a cancellation at 500 ms. The faster branch delivered at two seconds and refused Undo at five. The longer branch accepted at five without disclosure. Their merge sent push at two and accepted Undo at five. Holding push until ten removed the contradiction. |
 | Invoice | Half-up, rounded once, changed 10.01 to 10.00. A single line stayed 3.34. The suite, multiline and single-line tests exited 1, 1, 0 before and 0, 0, 0 after. Linking preservation to the suite, single test and suite again supported it all three times. |
-| Grouping | One, two and three selectors gave the same four supported claims with complete observations. A failed assertion before the second effect left just that effect unobserved. |
+| Grouping | One, two and three selectors gave the same four supported claims with complete observations. A named failure left a completed sibling valid. Interrupting the whole case retained prior measurements but withheld support. |
 | Counterexamples | The receiver and clock checks rejected a leaking retry, cancellation at the deadline, an early cutoff, mishandling zero, losing deliveries and duplicates. The native sequence check includes 302 ordinary and boundary scenarios. |
 | Later policy | Equivalent implementation accepted. Suppressing every push failed. An explicit, separately pinned amendment let ineligible notices keep immediate chat only and preserved eligible sends. |
 | Craft | Returning after four seconds showed six seconds remaining at the server. Discoverability, comprehension and keyboard access still need people. An inline control and a pending list remain viable. |
@@ -75,7 +75,7 @@ with local loopback access. The comparison suites are counted separately.
 
 | Command | Coverage |
 | --- | --- |
-| `python3 evals/run_compare_evals.py` | 25 groups using real commits, native failures, controls, stale or malformed inputs, privacy checks, fixture drift and partial results. |
+| `python3 evals/run_compare_evals.py` | 29 groups using real commits, native failures, controls, stale or malformed inputs, privacy checks, fixture drift and partial results. |
 | `python3 evals/run_delivery_evals.py` | 7 groups. Installed Codex and Claude Code SessionStart, PreToolUse and Stop commands. Standalone and offline packed npm. Both composite Action Bash blocks on nonempty PR and combined builds, strict failure, human PR, empty-diff refusal, routine edit and scoped reversal. |
 | `python3 evals/run_study_evals.py` | 3 groups covering the frozen sample, assignment, blind scoring, changed materials and exact advancement boundaries with disposable plumbing controls. |
 
@@ -83,8 +83,8 @@ The new suites ran locally on macOS with Python 3.10.17, 3.11.15 and
 3.15.2. The Action exercise compares parsed job-summary JSON to CLI output
 apart from timing and executable location. No GitHub workflow was dispatched.
 The installed hook exercises used their actual configured commands and
-event payloads. Interactive trust dialogs and live model sessions in those
-hosts were outside the run. No claim about Linux or Windows execution.
+event payloads. Interactive trust dialogs and end-to-end interactive
+adoption in either host remain unverified. No claim about Linux or Windows execution.
 
 Five sequential local repetitions per path at `191aab1`, alternating order,
 gave these median wall times including process startup. Git 2.54.0, Python
@@ -121,9 +121,24 @@ Only a comparison with an explicit complete command list may show it.
 Review of `52e3ead` found a valid nested suite that stayed unknown when
 the package name started with `test_`. Suite and method now use the same
 trusted module. More than one matching module leaves the claim unknown.
-The high-risk gate still requires a different family for functional
-and security review. No same-family fallback, external model transfer,
-publication or release was authorized.
+
+The initial terminal run at `6819ccf` failed both different-family review
+requirements. The owner subsequently authorized limited Fable reviews.
+Functional review found a matched observation surviving an unrelated
+assertion failure in the same test and a conditional rule passing when
+every cancellation was refused. Reproduced both. Interrupted cases now
+keep their readings without granting support, and the linked example
+requires a successful early cancellation. A defect at 37 ms in the
+generated range now contradicts the clock rule and identifies the input.
+Conflicting readings flag possible violations. Changing the reference's
+existing probes requires an explanation. An identical tree with a new
+commit ID cannot serve as its own reference.
+
+The v6.7.0 and local gates both refused an unconfirmed fresh context.
+The example workflow pins the event's actual base for new adopters.
+The Action's default inputs and strict legacy checks remain unchanged.
+The separate local record binds the actual reviewer verdicts to the
+tested revision. No same-family waiver, publication or release.
 
 For rollback, remove the Action comparison inputs and stop running
 `compare`. Keep native checks, decisions and prior verification. No
