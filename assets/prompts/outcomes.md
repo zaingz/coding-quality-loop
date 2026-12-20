@@ -75,7 +75,8 @@ Add an observation per material effect. For a `repair` include the exact
 old value as `was`. A `capability` checks only the new public result.
 For an `invariant` describe the tested `domain` and run the stated cases.
 For `absence` use `want: []` and positive `through_ms`. Pass actual receiver
-timestamps as `actual`, timestamps for a known delivery through that receiver
+timestamps in nonnegative integer milliseconds as `actual`, timestamps
+for a known delivery through that receiver
 as `control`, and measured `drained` and `window_ms` to the same subtest.
 An empty log alone is inconclusive. Exercise the precondition of a
 conditional promise. To show the raw context, list public `facts` by

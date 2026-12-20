@@ -97,7 +97,9 @@ class Delivery(unittest.TestCase):
                 self.assertEqual(hook(repo, file, "Stop", stop_hook_active=False), "")
                 actual = invoke(repo, sys.executable, "scripts/quality_loop.py", "compare",
                                 "--base", "start", "--candidate", "leak", "--json")
-                self.assertEqual(states(json.loads(actual))[1], "contradicted")
+                report = json.loads(actual)
+                self.assertEqual(states(report)[1], "contradicted")
+                self.assertEqual(normalize(report), normalize(compare(repo, "leak")))
                 (repo / ".quality-loop/agent-record.json").write_text("{invalid")
                 self.assertEqual(json.loads(hook(repo, file, "Stop", stop_hook_active=False))["decision"], "block")
 

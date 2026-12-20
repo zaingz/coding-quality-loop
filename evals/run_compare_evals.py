@@ -147,7 +147,33 @@ class Comparisons(unittest.TestCase):
         save(repo, record)
         commit(repo, "start", OLD)
         commit(repo, "leak", LEAK)
+        report = compare(repo)
+        self.assertEqual(states(report)[1], "decision needed")
+        observation = report["comparisons"][0]["claims"][1]["observations"][0]
+        self.assertEqual(observation["candidate"]["actual"], [10000])
+        self.assertEqual(observation["state"], "decision needed")
+        summary = subprocess.check_output([sys.executable, CLI, "compare", "--base", "start"],
+                                          cwd=repo, text=True)
+        self.assertIn("decision needed · absence", summary)
+        self.assertIn("push: unobserved → [10000]", summary)
+        # A proposed interpretation cannot establish an owner-approved rule.
+        commit(repo, "fixed", SOURCE)
         self.assertEqual(states(compare(repo))[1], "decision needed")
+
+    def test_unexpected_event_shape_retains_redacted_warning(self):
+        repo = fixture(self.repo, "undo")
+        test = repo / "test_messages.py"
+        test.write_text(test.read_text().replace(
+            'times = [t for key, t in log[channel]',
+            'times = [["private channel identifier", float(t)] for key, t in log[channel]'))
+        commit(repo, "start", OLD)
+        commit(repo, "leak", LEAK)
+        report = compare(repo)
+        claim = report["comparisons"][0]["claims"][1]
+        self.assertEqual(claim["state"], "unknown")
+        self.assertIn("possible violation", claim["reason"])
+        self.assertEqual(claim["observations"][0]["candidate"]["actual"], [["[redacted]", 10000.0]])
+        self.assertNotIn("private channel", json.dumps(report))
 
     def test_faults(self):
         repo = undo(self.repo)
@@ -303,7 +329,9 @@ class Comparisons(unittest.TestCase):
     def test_violation_before_later_error_or_skip(self):
         for i, suffix in enumerate(["raise RuntimeError()", "self.skipTest('late')",
                                     "import time; time.sleep(3)", "self.fail('late')",
-                                    "with self.subTest(step=2): self.fail('late')"]):
+                                    "with self.subTest(step=2): self.fail('late')",
+                                    "import os; os._exit(2)", "import os; os._exit(0)",
+                                    'import os; os.write(1, b"x" * 1100000)']):
             repo = fixture(self.root / str(i), "undo")
             test = repo / "test_messages.py"
             line = 'self.receiver("push", 9_999, "push")'
@@ -317,7 +345,8 @@ class Comparisons(unittest.TestCase):
             row = report["comparisons"][0]["claims"][1]["observations"][0]
             self.assertEqual(row["candidate"]["actual"], [10000])
             self.assertEqual(row["candidate"]["incomplete"],
-                             ["error", "skipped", "timeout", "interrupted", "interrupted"][i])
+                             ["error", "skipped", "timeout", "interrupted", "interrupted",
+                              "runner error", "runner error", "output limit"][i])
 
     def test_receiver_buffer_reused_after_assertion(self):
         repo = fixture(self.repo, "undo")
@@ -674,6 +703,16 @@ class Probe(unittest.TestCase):
         data = compare(repo, "human", extra=("--reference", "amended"))
         self.assertEqual(data["state"], "unknown")
         self.assertIn("amendment", data["reason"])
+        self.assertEqual(data["revised_or_removed"], ["A single line of 3.335 still rounds up"])
+        record["amendment"] = {"replaces": git(repo, "rev-parse", "start"), "why": "Retire old policy",
+                               "source": "Simulated owner decision", "scope": "Single lines only"}
+        test.write_text(text.split("    def test_single")[0])
+        save(repo, record)
+        commit(repo, "approved")
+        approved = compare(repo, "human", extra=("--reference", "approved"))
+        self.assertEqual(approved["revised_or_removed"], data["revised_or_removed"])
+        self.assertEqual(states(approved), ["supported"])
+        self.assertEqual(approved["comparisons"][0]["state"], "supported")
 
     def test_review_observer_replacements_and_same_tree(self):
         repo = fixture(self.repo, "invoice")

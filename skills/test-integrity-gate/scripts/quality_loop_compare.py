@@ -6,6 +6,7 @@ no host hooks, filters, working files or candidate-selected shell commands.
 from __future__ import annotations
 
 import argparse
+from collections import Counter
 import hashlib
 import html
 import json
@@ -31,7 +32,8 @@ CHOICE = "decision needed"
 BAD = "contradicted"
 GOOD = "supported"
 CLEANUP_UNKNOWN = "cleanup unconfirmed"
-INCOMPLETE = {"skipped", "error", "timeout", "interrupted", CLEANUP_UNKNOWN}
+INCOMPLETE = {"skipped", "error", "timeout", "runner error", "output limit", "interrupted", CLEANUP_UNKNOWN}
+MAX_REPORT_BYTES = 1024 * 1024
 
 
 class MissingInput(ValueError):
@@ -102,11 +104,15 @@ def snapshot(revision):
     return files
 
 
-def read_run(raw, timed_out):
+def read_run(raw, interruption):
     """A final case inventory is required for support. Retain earlier violations."""
     lines = raw.splitlines(keepends=True)
-    if timed_out:
-        result = {"state": "timeout", "cases": {}}
+    # The observer emits rows as arrays, then a final inventory object.
+    # Even exit zero can be premature when only rows made it to disk.
+    if not interruption and lines and lines[-1].startswith(b"["):
+        interruption = "runner error"
+    if interruption:
+        result = {"state": interruption, "cases": {}}
     else:
         result = parse(lines.pop())
         if (result["state"] not in ("passed", "failed", "empty", "skipped", "error")
@@ -124,13 +130,13 @@ def read_run(raw, timed_out):
             fields.extend(["failure_count", "incomplete"])
         result = {k: result[k] for k in fields}
     for line in lines:
-        if timed_out and not line.endswith(b"\n"):
+        if interruption and (not line.endswith(b"\n") or not line.startswith(b"[")):
             break
         name, row = parse(line)
         if not present(name) or not present(row["effect"]) or type(row["passed"]) is not bool or "actual" not in row:
             raise ValueError("invalid observation")
-        if timed_out:
-            result["cases"].setdefault(name, {"state": "timeout", "effects": []})
+        if interruption:
+            result["cases"].setdefault(name, {"state": interruption, "effects": []})
         result["cases"][name]["effects"].append(row)
     return result
 
@@ -168,11 +174,12 @@ def execute(files, module, selector, observer, timeout):
                     cleanup_unknown = True
                     if code is None:
                         process.kill()
-        if code or out.tell() > 1024 * 1024:
-            return {"state": "runner error"}
+        interruption = "timeout" if code is None else "runner error" if code else None
+        if out.tell() > MAX_REPORT_BYTES:
+            interruption = "output limit"
         out.seek(0)
         try:
-            result = read_run(out.read(), code is None)
+            result = read_run(out.read(MAX_REPORT_BYTES), interruption)
         except (ValueError, KeyError, TypeError, IndexError, RecursionError):
             return {"state": "invalid output"}
         if cleanup_unknown:
@@ -283,7 +290,8 @@ def evidence(run, check):
         # A witnessed event is a counterexample even if the window was truncated.
         if (not isinstance(row["actual"], list)
                 or not all(type(t) is int and t >= 0 for t in row["actual"])):
-            return {"valid": False, "reason": "invalid event stream"}
+            return dict(proof, valid=False, possible_violation=bool(row["actual"]),
+                        reason="invalid event stream, expected integer milliseconds")
         through = check.get("through_ms")
         window = row.get("window_ms")
         control = row.get("control")
@@ -354,13 +362,18 @@ def assess(ac, contract, before, after, changed):
             and present(ac.get("decision")) and present(ac.get("evidence")) and not changed):
         return dict(claim, state=GOOD, decision=ac["decision"], evidence=ac["evidence"],
                     reason="owner decision on record")
-    if kind == "judgment" or claim["authority"] in ("inferred", "retrospective"):
-        return dict(claim, state=CHOICE, reason=ac.get("choice") or "confirm this interpretation")
-    if not present(claim["criterion"]) or claim["authority"] != "owner" or not present(claim["source"]):
+    proposed = claim["authority"] in ("inferred", "retrospective")
+    if kind == "judgment" or proposed:
+        claim.update(state=CHOICE, reason=ac.get("choice") or "confirm this interpretation")
+        if kind == "judgment":
+            return claim
+    elif not present(claim["criterion"]) or claim["authority"] != "owner" or not present(claim["source"]):
         return dict(claim, state=UNKNOWN, reason="no pinned owner decision")
     checks = ac.get("observations")
     if (kind not in KINDS or not isinstance(checks, list) or not checks
             or (kind == "invariant" and not present(ac.get("domain")))):
+        if proposed:
+            return claim
         return dict(claim, state=UNKNOWN, reason="supply typed observations and the agreed domain")
     for check in checks:
         if (not isinstance(check, dict) or not present(check.get("effect"))
@@ -372,9 +385,13 @@ def assess(ac, contract, before, after, changed):
             claim["observations"].append({"state": UNKNOWN, "reason": "invalid observation"})
             continue
         observation = observe(check, kind, before, after, claim["command"])
-        if changed and observation["state"] == GOOD:
+        if proposed and observation["state"] != UNKNOWN:
+            observation.update(state=CHOICE, reason="proposed expectation needs confirmation")
+        elif changed and observation["state"] == GOOD:
             observation.update(state=UNKNOWN, reason="check or decision changed; review pinned reference")
         claim["observations"].append(observation)
+    if proposed:
+        return claim
     decisive = min(claim["observations"], key=lambda o: [BAD, UNKNOWN, GOOD].index(o["state"]))
     state, reason = decisive["state"], decisive["reason"]
     return dict(claim, state=state, reason=reason)
@@ -386,7 +403,8 @@ def base_complete(result, claims):
         return result["state"] == "passed"
     failures = [(name, row["effect"]) for name, case in result["cases"].items()
                 for row in case["effects"] if not row["passed"]]
-    expected = {(obs["case"], obs["effect"]) for claim in claims if claim["kind"] == "repair"
+    expected = {(obs["case"], obs["effect"]) for claim in claims
+                if claim["kind"] == "repair" and claim["authority"] == "owner"
                 for obs in claim["observations"] if obs.get("base", {}).get("valid")
                 and "was" in obs and same(obs["base"]["actual"], obs["was"])
                 and not obs["base"]["matched"]}
@@ -440,6 +458,20 @@ def compare(base, candidates, reference, record, timeout):
                     pinned.update({observer, *package_files(observer)})
         changes = sorted(p for p in pinned if original.get(p) != trusted.get(p))
         output["reference_changes"] = changes
+        if record in changes and record in original:
+            # List old labels, without inferring which new rule replaces
+            # which. Reordering is harmless. Count duplicates separately.
+            previous = parse(original[record]).get("acceptance_criteria", [])
+            if not isinstance(previous, list) or len(previous) > 100:
+                raise MissingInput("check the earlier agreement before replacing it")
+            remaining = Counter(json.dumps(row, sort_keys=True) for row in criteria)
+            output["revised_or_removed"] = []
+            for index, row in enumerate(previous, 1):
+                key = json.dumps(row, sort_keys=True)
+                remaining[key] -= 1
+                if remaining[key] < 0:
+                    label = row.get("criterion") if isinstance(row, dict) else row
+                    output["revised_or_removed"].append(label if present(label) else f"Criterion {index}")
         # A first observer may be supplied for a human PR. Replacing an
         # existing input of an agreed decision needs a scoped explanation.
         if record in original and any(p in original for p in changes):
@@ -545,6 +577,8 @@ def render(report):
              str(report.get("goal") or "Review the pinned decision")]
     for path in report.get("reference_changes", []):
         lines.append(f"Base to reference · {path}")
+    for label in report.get("revised_or_removed", []):
+        lines.append(f"Previous criterion revised or removed · {label}")
     if report.get("reason"):
         return "\n".join(lines + ["unknown · " + report["reason"]])
     base, ref = report["base"], report["reference"]
@@ -605,7 +639,9 @@ def render(report):
         suspect = next((o for c in comparison["claims"] for o in c["observations"]
                         if o.get("candidate", {}).get("possible_violation")), None)
         if suspect:
-            conflict = f"Inspect conflicting {suspect['effect']} readings in {suspect['case']}."
+            evidence_row = suspect["candidate"]
+            detail = "conflicting" if "readings" in evidence_row or "conflicts" in evidence_row else "unexpected"
+            conflict = f"Inspect {detail} {suspect['effect']} readings in {suspect['case']}."
             next_step = next_step + " " + conflict if comparison["state"] == BAD else conflict
         lines.append("Next · " + next_step)
     return "\n".join(lines)
