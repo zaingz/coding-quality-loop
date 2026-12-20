@@ -80,6 +80,16 @@ function resolvePython() {
   );
 }
 
+// Use the same trusted helper and pass arguments verbatim. No shell parsing.
+export async function runCompare(argv) {
+  const root = await resolveSkillRoot();
+  const result = spawnSync(resolvePython(), [join(root, "scripts", "quality_loop.py"), "compare", ...argv], {
+    stdio: "inherit",
+  });
+  if (result.error) throw result.error;
+  return result.status ?? 1;
+}
+
 /**
  * @param {object} opts
  * @param {string} opts.host

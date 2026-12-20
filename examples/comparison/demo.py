@@ -70,6 +70,34 @@ def undo(path):
     return repo
 
 
+def notices(path):
+    repo = undo(path)
+    record = json.loads((repo / RECORD).read_text())
+    amendment = {
+        "replaces": git(repo, "rev-parse", "fixed"),
+        "scope": "Only ineligible notices, push channel",
+        "why": "The extra alert duplicates the notice.",
+        "source": "Simulated owner decision, notices revision 2",
+    }
+    record["amendment"] = amendment
+    ordinary = record["acceptance_criteria"][3]
+    ordinary["criterion"] = "Keep immediate chat for ineligible notices"
+    push = ordinary["observations"].pop()
+    record["acceptance_criteria"].append({
+        "criterion": "Ineligible notices now use chat only",
+        "kind": "absence", "source": amendment["source"],
+        "proving_command": ordinary["proving_command"],
+        "observations": [dict(push, want=[], through_ms=13000)],
+    })
+    save(repo, record)
+    commit(repo, "policy")
+    schedule = "            due = self.now"
+    for name, condition in [("too_broad", 'channel == "push"'),
+                            ("scoped", 'not eligible and channel == "push"')]:
+        commit(repo, name, SOURCE.replace(schedule, f"            if {condition}:\n                continue\n" + schedule))
+    return repo
+
+
 def install(repo, host):
     subprocess.run([sys.executable, str(ROOT / "scripts/install.py"), "--target", str(repo),
                     "--host", host], check=True, stdout=subprocess.DEVNULL)
@@ -77,18 +105,24 @@ def install(repo, host):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--out", type=Path, help="New directory to keep both Git histories and JSON reports")
+    parser.add_argument("--out", type=Path, help="New directory to keep Git histories and JSON reports")
+    parser.add_argument("--later", action="store_true", help="Also demonstrate a scoped owner reversal")
     args = parser.parse_args()
     with tempfile.TemporaryDirectory() as temp:
         root = args.out.resolve() if args.out else Path(temp) / "demo"
         root.mkdir()
-        for name, create, base, revisions in (
+        examples = [
             ("undo", undo, "start", ["leak", "fixed"]),
             ("queue", linked, "shared", ["fast", "long", "combined", "resolved"]),
-        ):
+        ]
+        if args.later:
+            examples.append(("notices", notices, "fixed", ["too_broad", "scoped"]))
+        for name, create, base, revisions in examples:
             repo = create(root / name)
             install(repo, "codex")
             command = [sys.executable, "scripts/quality_loop.py", "compare", "--base", base]
+            if name == "notices":
+                command.extend(["--reference", "policy"])
             for revision in revisions:
                 print(f"{revision} = {git(repo, 'rev-parse', '--short=9', revision)}", flush=True)
                 command.extend(["--candidate", revision])

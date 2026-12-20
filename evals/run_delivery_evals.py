@@ -1,0 +1,187 @@
+"""Installed comparison, real hook command strings and local composite step scripts."""
+from __future__ import annotations
+
+import html
+import json
+import os
+from pathlib import Path
+import re
+import shutil
+import subprocess
+import sys
+import tempfile
+import textwrap
+import unittest
+
+from run_compare_evals import ROOT, compare, states
+from demo import git, install, linked, notices, undo
+
+STANDALONE = ROOT / "skills/test-integrity-gate"
+
+
+def invoke(repo, *args, **kwargs):
+    return subprocess.check_output(args, cwd=repo, text=True, timeout=45, **kwargs)
+
+
+def hook(repo, file, event, **extra):
+    hooks = json.loads((repo / file).read_text())["hooks"]
+    definition = hooks[event][0]["hooks"][0]
+    command = definition["command"]
+    env = dict(os.environ, CLAUDE_PROJECT_DIR=str(repo))
+    if "args" in definition:
+        args = [command, *(arg.replace("\u0024{CLAUDE_PROJECT_DIR}", str(repo)) for arg in definition["args"])]
+    else:
+        args = ["bash", "-c", command]
+    payload = {"hook_event_name": event, "cwd": str(repo), **extra}
+    return invoke(repo, *args, input=json.dumps(payload), env=env)
+
+
+def normalize(data):
+    data.pop("reproduce", None)
+    for runs in data["runs"].values():
+        for result in runs.values():
+            result.pop("duration_ms", None)
+    return data
+
+
+def action(repo, base, strict):
+    source = (ROOT / "action.yml").read_text()
+    blocks = re.findall(r"^      run: \|\n((?:        .*(?:\n|$))+)", source, re.M)
+    assert len(blocks) == 2, "execute the real composite verify and comparison scripts"
+    summary = repo.parent / "job-summary"
+    summary.write_text("")
+    env = dict(os.environ, GITHUB_ACTION_PATH=str(ROOT), GITHUB_STEP_SUMMARY=str(summary),
+               QL_RED_GREEN="false", QL_RECORD=".quality-loop/agent-record.json", QL_BASE=base,
+               QL_ALLOW_MISSING="false" if strict else "true")
+    statuses = []
+    for script in blocks:
+        statuses.append(subprocess.run(["bash", "-eo", "pipefail", "-c", textwrap.dedent(script)],
+                                       env=env, cwd=repo, text=True, capture_output=True, timeout=30))
+    assert statuses[1].returncode == 0, statuses[1].stderr
+    body = summary.read_text()
+    details = re.findall("<pre>(.*?)</pre>", body, re.S)
+    return statuses[0], html.unescape(details[0]), json.loads(html.unescape(details[1]))
+
+
+class Delivery(unittest.TestCase):
+    def setUp(self):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.root = Path(tmp.name)
+
+    def test_hosts(self):
+        for host, file, entry in [
+                ("claude-code", ".claude/settings.json", ".claude/skills/coding-quality-loop/SKILL.md"),
+                ("codex", ".codex/hooks.json", "AGENTS.md")]:
+            with self.subTest(host=host):
+                repo = undo(self.root / ("project " + host))
+                install(repo, host)
+                self.assertIn("assets/prompts/outcomes.md", (repo / entry).read_text())
+                self.assertEqual((repo / "assets/prompts/outcomes.md").read_bytes(),
+                                 (ROOT / "assets/prompts/outcomes.md").read_bytes())
+                context = json.loads(hook(repo, file, "SessionStart"))
+                self.assertIn(".quality-loop/expectations.json", context["hookSpecificOutput"]["additionalContext"])
+                verdict = hook(repo, file, "PreToolUse", tool_name="Edit",
+                               tool_input={"file_path": str(repo / "scripts/quality_loop_compare.py")})
+                self.assertEqual(json.loads(verdict)["hookSpecificOutput"]["permissionDecision"], "deny")
+                self.assertEqual(hook(repo, file, "Stop", stop_hook_active=False), "")
+                actual = invoke(repo, sys.executable, "scripts/quality_loop.py", "compare",
+                                "--base", "start", "--candidate", "leak", "--json")
+                self.assertEqual(states(json.loads(actual))[1], "contradicted")
+                (repo / ".quality-loop/agent-record.json").write_text("{invalid")
+                self.assertEqual(json.loads(hook(repo, file, "Stop", stop_hook_active=False))["decision"], "block")
+
+    def test_human_pr_and_merge_queue(self):
+        repo = linked(self.root / "queue")
+        base = git(repo, "rev-parse", "shared")
+        source = (ROOT / "action.yml").read_text()
+        self.assertIn("always() && inputs.compare == 'true'", source)
+        self.assertIn('default: "false"', source.split("  compare:")[1].split("  record:")[0])
+        example = (ROOT / "hosts/github/quality-loop-example.yml").read_text()
+        for token in ("merge_group:", "github.event.merge_group.base_sha", "contents: read", "persist-credentials: false"):
+            self.assertIn(token, example)
+        for build, expected in [("fast", "supported"), ("combined", "contradicted"), ("resolved", "supported")]:
+            git(repo, "switch", "-q", "--detach", build)
+            self.assertTrue(git(repo, "diff", "--stat", base, "HEAD"))
+            legacy, summary, report = action(repo, base, False)
+            self.assertEqual(legacy.returncode, 0, legacy.stdout)
+            self.assertIn("diff-audit only", legacy.stdout)
+            self.assertEqual(states(report), [expected])
+            self.assertEqual(normalize(report), normalize(compare(repo, base=base)))
+            if build == "combined":
+                self.assertIn("[2000]", summary)
+        strict, _, report = action(repo, base, True)
+        self.assertNotEqual(strict.returncode, 0)
+        self.assertIn("allow-missing-record is false", strict.stdout)
+        self.assertEqual(states(report), ["supported"])
+        _, summary, report = action(repo, "HEAD", False)
+        self.assertIn("empty diff", summary)
+        self.assertEqual(report["comparisons"][0]["state"], "unknown")
+
+    def test_later_session_and_reversal(self):
+        repo = notices(self.root / "later")
+        unapproved = compare(repo, "scoped", base="fixed")
+        self.assertIn("contradicted", states(unapproved))
+        report = compare(repo, "too_broad", "scoped", base="fixed", extra=("--reference", "policy"))
+        self.assertEqual(report["amendment"]["replaces"], report["base"])
+        self.assertEqual(states(report)[2], "contradicted")
+        self.assertEqual(states(report, 1), ["supported"] * 6 + ["decision needed", "supported"])
+        self.assertEqual(compare(repo, "scoped", base="fixed", extra=("--reference", "scoped"))["state"], "unknown")
+        self.assertEqual(invoke(repo, sys.executable, "-m", "unittest", "test_messages"), "")
+
+    def test_independent_standalone(self):
+        repo = linked(self.root / "consumer")
+        directory = shutil.copytree(STANDALONE, self.root / "standalone")
+        script = directory / "scripts/quality_loop_compare.py"
+        data = json.loads(invoke(repo, sys.executable, str(script), "--base", "shared",
+                                 "--candidate", "combined", "--json"))
+        self.assertEqual(normalize(data), normalize(compare(repo, "combined", base="shared")))
+        # Exercise the original standalone CLI with a changed native repair test.
+        (repo / "test_delay.py").write_text("from outbox import UNDO_MS\nassert UNDO_MS == 10000\n")
+        output = invoke(repo, sys.executable, str(directory / "scripts/test_integrity.py"),
+                        "--base", "shared", "--command", "python3 test_delay.py")
+        self.assertEqual(json.loads(output)["status"], "pass")
+
+    def test_routine_edit(self):
+        repo = self.root / "small"
+        repo.mkdir()
+        git(repo, "init", "-q")
+        install(repo, "codex")
+        (repo / "README.md").write_text("Clearer instructions.\n")
+        self.assertNotIn("Shared decision", hook(repo, ".codex/hooks.json", "SessionStart"))
+        self.assertEqual(hook(repo, ".codex/hooks.json", "Stop", stop_hook_active=False), "")
+        self.assertFalse((repo / ".quality-loop/expectations.json").exists())
+        self.assertFalse((repo / ".quality-loop/agent-record.json").exists())
+
+    def test_offline_package(self):
+        source = self.root / "source"
+        # Only tracked distribution roots, no current git metadata or user files.
+        for name in ["packages/npm", "scripts", "hosts", "assets", "references", "examples",
+                     "skills/test-integrity-gate", ".claude-plugin", ".claude/agents"]:
+            shutil.copytree(ROOT / name, source / name, ignore=shutil.ignore_patterns("dist", "node_modules", "__pycache__"))
+        for name in ("SKILL.md", "LICENSE"):
+            shutil.copyfile(ROOT / name, source / name)
+        package = source / "packages/npm"
+        invoke(package, "node", "scripts/prepack.mjs")
+        env = {"HOME": str(self.root), "PATH": os.environ["PATH"], "npm_config_offline": "true"}
+        tar = invoke(package, "npm", "pack", "--ignore-scripts", "--silent", env=env).strip().splitlines()[-1]
+        dest = self.root / "client"
+        dest.mkdir()
+        invoke(dest, "npm", "install", "--no-audit", "--no-fund", "--ignore-scripts", str(package / tar), env=env)
+        binary = str(dest / "node_modules/.bin/cql")
+        bundled = dest / "node_modules/coding-quality-loop/dist/skill"
+        for name in ["scripts/quality_loop.py", "assets/prompts/outcomes.md", "scripts/install.py",
+                     "skills/test-integrity-gate/scripts/quality_loop_compare.py",
+                     "skills/test-integrity-gate/scripts/quality_loop_observer.py"]:
+            self.assertEqual((ROOT / name).read_bytes(), (bundled / name).read_bytes())
+        self.assertIn("compare", invoke(dest, binary, "--help"))
+        self.assertIn("--base", invoke(dest, binary, "compare", "--help"))
+        repo = linked(self.root / "packed")
+        invoke(repo, binary, "init", "--yes", "--host", "codex")
+        invoke(repo, binary, "check")
+        data = json.loads(invoke(repo, binary, "compare", "--base", "shared", "--candidate", "combined", "--json"))
+        self.assertEqual(normalize(data), normalize(compare(repo, "combined", base="shared")))
+
+
+if __name__ == "__main__":
+    unittest.main(verbosity=2)

@@ -1,6 +1,10 @@
 name: "Coding Quality Loop"
 description: "Dependency-free outcome gates for coding agents. Runs the action's own pinned copy of the gate scripts (via GITHUB_ACTION_PATH), never the user checkout, so a locally softened gate script cannot defeat CI."
 inputs:
+  compare:
+    description: "Opt in to an advisory outcome comparison using the base commit's .quality-loop/expectations.json and allowed unittest selectors. Requires a disposable credential-free Linux or macOS runner."
+    required: false
+    default: "false"
   record:
     description: "Path to the agent record JSON. Defaults to the canonical .quality-loop/agent-record.json; if that path is absent the action falls back to a root-level agent-record.json, matching the stop gate's search order."
     required: false
@@ -80,3 +84,13 @@ runs:
           echo "No record found at $RECORD; running diff-audit only"
           python3 "${GITHUB_ACTION_PATH}/scripts/quality_loop.py" diff-audit --base "$QL_BASE"
         fi
+    - name: Compare committed outcomes (advisory)
+      if: ${{ always() && inputs.compare == 'true' }}
+      continue-on-error: true
+      shell: bash
+      env:
+        QL_BASE: ${{ inputs.base }}
+      run: |
+        # The preceding strict check keeps its own conclusion, even on failure.
+        python3 "${GITHUB_ACTION_PATH}/scripts/quality_loop.py" compare \
+          --base "$QL_BASE" --candidate HEAD --summary >> "$GITHUB_STEP_SUMMARY"

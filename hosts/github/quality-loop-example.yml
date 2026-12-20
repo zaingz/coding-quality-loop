@@ -2,7 +2,11 @@ name: Quality Loop
 
 on:
   pull_request:
+  merge_group:
   workflow_dispatch:
+
+permissions:
+  contents: read
 
 jobs:
   quality-loop:
@@ -11,6 +15,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           fetch-depth: 0
+          persist-credentials: false
       # Pin the action to a tag or (better) a full commit SHA. The action runs
       # its OWN pinned copy of the gate scripts (via GITHUB_ACTION_PATH), never
       # the scripts in the checkout under review — so a softened local
@@ -22,5 +27,9 @@ jobs:
           # Canonical record path; the action falls back to a root-level
           # agent-record.json when this is absent.
           record: .quality-loop/agent-record.json
-          base: origin/${{ github.base_ref || 'main' }}
+          base: ${{ github.event.merge_group.base_sha || github.event.pull_request.base.sha || 'origin/main' }}
           red-green: "false"
+          # For the unreleased advisory path, first replace the release tag
+          # above with a reviewed full CQL commit containing the compare input.
+          # Use only an isolated, disposable runner without secrets.
+          # compare: "true"

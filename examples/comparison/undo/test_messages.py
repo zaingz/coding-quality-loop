@@ -53,9 +53,11 @@ class Messages(Observed):
 
     def test_ordinary(self):
         for eligible, prefix in [(True, "normal"), (False, "immediate")]:
-            _, log, _ = journey(None, eligible)
+            _, log, drained = journey(None, eligible)
             for channel in log:
-                self.check(prefix + "_" + channel, [t for k, t in log[channel] if k == "message"])
+                self.check(prefix + "_" + channel, [t for k, t in log[channel] if k == "message"],
+                           control=[t for k, t in log[channel] if k == "control"],
+                           drained=drained, window_ms=END)
 
 
 class Boundaries(Observed):

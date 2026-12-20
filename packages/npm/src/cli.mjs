@@ -4,7 +4,7 @@ import { resolve, join } from "node:path";
 import { existsSync } from "node:fs";
 import { detectHosts, KNOWN_HOSTS } from "./detect.mjs";
 import { confirm, select } from "./prompts.mjs";
-import { runInstall, runUninstall, checkInstall, readSkillVersion } from "./install.mjs";
+import { runCompare, runInstall, runUninstall, checkInstall, readSkillVersion } from "./install.mjs";
 import { c, header, info, ok, warn, fail, box } from "./report.mjs";
 
 const HELP = `
@@ -17,6 +17,7 @@ ${c.bold("Usage")}
   npx coding-quality-loop init --dry-run    preview without writing files
   npx coding-quality-loop add <host>        add wiring for one host to an existing project
   npx coding-quality-loop check             verify a prior install against its manifest
+  npx coding-quality-loop compare --base <commit>   compare committed outcomes (advisory)
   npx coding-quality-loop remove            uninstall: remove manifest-listed files, reverse hook wiring
   npx coding-quality-loop --version         print version
   npx coding-quality-loop --help            show this help
@@ -199,6 +200,7 @@ async function commandRemove(args) {
 }
 
 export async function run(argv) {
+  if (argv[0] === "compare") return runCompare(argv.slice(1));
   const args = parseArgs(argv);
   if (args.flags.help || args._[0] === "help") {
     console.log(HELP);
