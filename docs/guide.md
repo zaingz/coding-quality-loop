@@ -209,6 +209,9 @@ Want only that gate? Install the standalone, zero-dependency skill:
 npx skills add zaingz/coding-quality-loop --skill test-integrity-gate
 ```
 
+The `skills` CLI needs Node.js 22.20 or newer. On Node.js 20 it stops with
+`Map.groupBy is not a function`.
+
 Claude Code users can also install it from this repo's plugin marketplace:
 `/plugin marketplace add zaingz/coding-quality-loop`, then
 `/plugin install test-integrity-gate@coding-quality-loop`.
