@@ -556,7 +556,7 @@ def orchestrator(theme: str) -> str:
   {box("w1", "Implementer", [("Sees", "a one-screen brief only"), ("Owns", "one narrow execution task"),
                              ("Model", "strong code-specialized")])}
   {box("w2", "Reviewer", [("Sees", "a one-screen brief only"), ("Owns", "one narrow execution task"),
-                          ("Model", "a different model family by default")],
+                          ("Model", "a different model family")],
        "The reviewer must be fresh context and cannot be the implementer.")}
 </section>
 <section class="brief">

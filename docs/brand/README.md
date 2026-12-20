@@ -68,7 +68,7 @@ from the name.
 | `../images/brand/readme-hero-{light,dark}.png` | README header, 1660 px wide (2x of GitHub's 830 px column) |
 | `../images/brand/diagram-{light,dark}.png` | Outcome guide diagram: every Undo promise across missed, leak and fixed |
 | `../images/brand/verdict-strip-{light,dark}.png` | one promise's time window across the three revisions, for `docs/outcomes.md` and the film's leak beat |
-| `../images/brand/orchestrator-{light,dark}.png` | Field guide orchestrator layer: the main session hands a brief to the implementer and to the reviewer, a different model family by default |
+| `../images/brand/orchestrator-{light,dark}.png` | Field guide orchestrator layer: the main session hands a brief to the implementer and to the reviewer, a different model family |
 | `../images/brand/loop-{light,dark}.png` | Field guide loop: PLAN, EXECUTE and REVIEW in order, each ending at its gate, with durable lessons carried back to PLAN |
 | `../images/brand/gates-{light,dark}.png` | Field guide enforcement: the sections `verify` prints, ■ PASS and ⊠ FAIL, where one failing gate fails the change |
 | `../images/brand/social.png` | 1280 × 640 social preview |
@@ -161,7 +161,7 @@ text does not count as a source. When those files are reworded, the check fails 
 `build.py` change to match.
 
 - Orchestrator: ink only. Agents are not people, so no blue, and the reviewer's difference is
-  stated in words ("a different model family by default"), never in colour.
+  stated in words ("a different model family"), never in colour.
 - Loop: a plain ink sequence. A gate is an ink bar, not a tick or a filled mark.
 - Gates: the legacy gates do block, so a failing gate may stop a change. A passing gate is ■ next
   to `PASS`, a failing one is ⊠ next to `FAIL`, and the overall result is `FAIL` when any gate
