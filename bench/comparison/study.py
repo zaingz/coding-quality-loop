@@ -146,7 +146,8 @@ def validate_material(row, arms):
             require(all(text(info[k]) for k in ("host", "model", "skill_version", "prompt_file",
                                                  "discovery", "replay")), "missing model provenance")
             require(all(type(info[k]) is int and info[k] > 0 for k in ("tokens_in", "tokens_out"))
-                    and info["attempts"] == 1 and duration(info["duration_sec"], info["prep_sec"]),
+                    and type(info["attempts"]) is int and info["attempts"] == 1
+                    and duration(info["duration_sec"], info["prep_sec"]),
                     "missing model usage or attempt limit exceeded")
             cost = info["cost_usd"]
             require((cost is None and text(info["cost_note"])) or
@@ -282,7 +283,8 @@ def score(directory):
             costs = [v[arm]["cost_usd"] for v in materials.values()]
             report[arm].update({metric: sum(v[arm][metric] for v in materials.values())
                                 for metric in ("tokens_in", "tokens_out", "duration_sec")})
-            report[arm].update(known_cost_usd=sum(c for c in costs if c is not None),
+            priced = [value for value in costs if value is not None]
+            report[arm].update(known_cost_usd=sum(priced) if priced else None,
                                unpriced=costs.count(None))
     return report
 

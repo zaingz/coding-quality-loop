@@ -111,6 +111,16 @@ class StudyTests(unittest.TestCase):
             result = study.score(d)
             self.assertFalse(result["manual"]["threshold_met"])
             self.assertEqual(result["template"]["false_reassurance"], 12)
+            self.assertIsNone(result["assisted"]["known_cost_usd"])
+            self.assertEqual(result["assisted"]["unpriced"], 12)
+            with patch.dict(materials["1"]["assisted"], attempts=True):
+                with self.assertRaisesRegex(ValueError, "attempt limit"):
+                    study.validate_material(materials["1"], study.ARMS)
+            with patch.dict(materials["1"]["manual"], prep_sec=1):
+                write(d / "materials.json", materials)
+                with self.assertRaisesRegex(ValueError, "materials changed"):
+                    study.score(d)
+            write(d / "materials.json", materials)
             responses[next(iter(responses))]["seconds"] = 3
             write(d / "responses.json", responses)
             with self.assertRaisesRegex(ValueError, "changed after blinding"):
