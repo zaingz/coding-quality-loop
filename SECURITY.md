@@ -57,16 +57,13 @@ This project's security surface is small on purpose, but it is not zero:
   The residual: an attacker can still exempt a backdoor by *naming* it into a CQL shape
   (e.g. `src/quality_loop_evil.py`) and listing it. Same trust model as the allowlist:
   review what lands in `.quality-loop/`.
-- **Missing-record CI bypass.** The GitHub Action defaults `allow-missing-record: true`: a
-  loop-configured checkout (has `.quality-loop/` or `quality-loop.config.json`) that ships
-  **no record** for a PR runs `diff-audit` only and passes with a loud warning — a
-  deliberate green path for docs/dependabot lanes. This is a real bypass of the record
-  gates (terminal status, AC coverage, evidence replay, review freshness): deleting the
-  record makes a PR take the soft path. Close it for feature work by setting
-  `allow-missing-record: false` (hard-fails a record-less loop-configured PR) or a
-  required-record branch-protection check.
+- **Required records in CI.** The composite Action verifies the requested
+  record at the pinned base. A missing record, an unresolved base or a base
+  equal to HEAD fails the job. For a separate documentation-only workflow,
+  `diff-audit` checks the change alone and makes no verification claim.
+  The advisory comparison cannot satisfy the required record check.
 - **Reviewer identity forgery.** Identity is string-compared and freshness is
-  self-attested. `attest-review --against-diff` makes review freshness checkable, but
+  self-attested. `attest-review --base <commit>` makes review freshness checkable, but
   cannot prove the reviewer *read* the diff. Treat this as a design boundary.
 - **Model or host vulnerabilities.** Report those to the model or host vendor.
 

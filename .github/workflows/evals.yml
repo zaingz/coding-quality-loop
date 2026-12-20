@@ -5,16 +5,30 @@ on:
     branches: [main]
   pull_request:
 
+permissions:
+  contents: read
+
 jobs:
   validate:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          python-version: "3.11"
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.15"
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: "26"
+          package-manager-cache: false
+      - name: Audit the incoming change
+        env:
+          BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
+        run: python3 scripts/quality_loop.py diff-audit --base "$BASE"
       - name: Byte-compile helper and eval harness
-        run: python3 -m py_compile scripts/*.py evals/*.py hosts/claude-code/*.py
+        run: python3 -m py_compile scripts/*.py evals/*.py hosts/*/*.py skills/test-integrity-gate/scripts/*.py
       - name: Validate example orchestration config
         run: python3 scripts/quality_loop.py check-config assets/quality-loop.config.example.json
       - name: Validate dogfood orchestration config (routing + heterogeneity)
@@ -54,19 +68,19 @@ jobs:
             python3 scripts/quality_loop.py verify-gates "$rec"
           done
 
-  # Dogfood this repo's own composite action against itself so action.yml
-  # breakage (bad YAML, a broken shell branch, a py_compile failure) is caught
-  # here instead of in a consumer repo. Soft: continue-on-error keeps gate
-  # findings from blocking; a broken action shows a red step annotation on the
-  # run page but does NOT fail the check — someone has to look to notice.
-  dogfood-action:
+  action:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          fetch-depth: 0
-      - name: "Run this repo's own action (soft dogfood)"
-        continue-on-error: true
-        uses: ./
+          path: cql
+          persist-credentials: false
+      - name: Create an isolated consumer project
+        env:
+          PYTHONPATH: cql/evals
+        run: |
+          python3 -c 'from pathlib import Path; from run_delivery_evals import terminal_fixture; terminal_fixture(Path.cwd())'
+          echo /cql/ >> .git/info/exclude
+      - uses: ./cql
         with:
-          base: origin/${{ github.base_ref || 'main' }}
+          base: HEAD^

@@ -3,15 +3,10 @@ name: npm smoke
 on:
   push:
     branches: [main]
-    paths:
-      - "packages/npm/**"
-      - "scripts/install.py"
-      - ".github/workflows/npm-smoke.yml"
   pull_request:
-    paths:
-      - "packages/npm/**"
-      - "scripts/install.py"
-      - ".github/workflows/npm-smoke.yml"
+
+permissions:
+  contents: read
 
 jobs:
   smoke:
@@ -19,45 +14,49 @@ jobs:
       fail-fast: false
       matrix:
         os: [ubuntu-latest, macos-latest, windows-latest]
-        node: [18, 20, 22]
+        node: [22, 24, 26]
+        include:
+          - node: 22
+            python: "3.10"
+          - node: 24
+            python: "3.14"
+          - node: 26
+            python: "3.15"
     runs-on: ${{ matrix.os }}
     defaults:
       run:
         working-directory: packages/npm
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: ${{ matrix.node }}
-      - uses: actions/setup-python@v5
+          package-manager-cache: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
-          python-version: "3.11"
+          python-version: ${{ matrix.python }}
       - name: Prepack (vendors skill into dist/skill)
         run: node scripts/prepack.mjs
       - name: Unit + integration tests (node --test)
-        if: matrix.os == 'ubuntu-latest'
         shell: bash
-        run: node --test test/parseArgs.test.mjs test/detect.test.mjs test/cli.integration.test.mjs
+        run: npm test
       - name: cql --version
         run: node bin/cql.mjs --version
       - name: cql --help
         run: node bin/cql.mjs --help
-      - name: cql init --dry-run --yes for each host
-        shell: bash
-        run: |
-          set -euo pipefail
-          for host in claude-code codex cursor droid pi; do
-            echo "--- host: $host ---"
-            target="$(mktemp -d)"
-            node bin/cql.mjs init --dry-run --yes --host "$host" --target "$target"
-          done
-      - name: cql init real (claude-code) + cql check
+      - name: Exercise installed hosts
         shell: bash
         run: |
           set -euo pipefail
           target="$(mktemp -d)"
-          node bin/cql.mjs init --yes --host claude-code --target "$target"
+          git init -q "$target"
+          node bin/cql.mjs init --yes --host all --target "$target"
           node bin/cql.mjs check --target "$target"
+          node bin/cql.mjs dashboard --help
+          node bin/cql.mjs remove --target "$target"
+          test -z "$(git -C "$target" status --porcelain)"
       - name: Stop hook actually fires (guards the bare-python3 Windows class)
         shell: bash
         run: |

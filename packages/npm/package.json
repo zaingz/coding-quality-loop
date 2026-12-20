@@ -42,6 +42,6 @@
   },
   "scripts": {
     "prepack": "node scripts/prepack.mjs",
-    "test": "node --test test/*.test.mjs"
+    "test": "node --test"
   }
 }

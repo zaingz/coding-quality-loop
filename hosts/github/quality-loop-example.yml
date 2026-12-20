@@ -3,7 +3,6 @@ name: Quality Loop
 on:
   pull_request:
   merge_group:
-  workflow_dispatch:
 
 permissions:
   contents: read
@@ -12,23 +11,15 @@ jobs:
   quality-loop:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0
           persist-credentials: false
-      # Pin the action to a tag or (better) a full commit SHA. The action runs
-      # its OWN pinned copy of the gate scripts (via GITHUB_ACTION_PATH), never
-      # the scripts in the checkout under review — so a softened local
-      # quality_loop.py cannot defeat CI. That pinned copy is the trust anchor;
-      # an unpinned/floating ref would surrender it. The release process bumps
-      # this @vX.Y.Z pin on every tagged release.
-      - uses: zaingz/coding-quality-loop@v6.9.0
+      # Pin the action to a reviewed full commit SHA in production.
+      # Project commands run with the runner's permissions. Keep it disposable.
+      - uses: zaingz/coding-quality-loop@v7.0.0
         with:
-          # Canonical record path; the action falls back to a root-level
-          # agent-record.json when this is absent.
+          base: ${{ github.event.merge_group.base_sha || github.event.pull_request.base.sha }}
           record: .quality-loop/agent-record.json
-          base: ${{ github.event.merge_group.base_sha || github.event.pull_request.base.sha || 'origin/main' }}
-          red-green: "false"
-          # Optional advisory comparison. Pin the reviewed action by full SHA.
-          # Use only reviewed projects on isolated runners without secrets.
-          # compare: "true"
+          # Optional advisory comparison for trusted checks on an isolated runner.
+          # compare-record: .quality-loop/expectations.json

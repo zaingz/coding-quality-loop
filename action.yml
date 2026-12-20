@@ -1,102 +1,49 @@
-name: "Coding Quality Loop"
-description: "Dependency-free outcome gates for coding agents. Runs the action's own pinned copy of the gate scripts (via GITHUB_ACTION_PATH), never the user checkout, so a locally softened gate script cannot defeat CI."
+name: Coding Quality Loop
+description: Verify a committed task against a specific Git base using the pinned action's own scripts.
 inputs:
-  compare:
-    description: "Opt in to an advisory outcome comparison using the base commit's .quality-loop/expectations.json and allowed unittest selectors. Requires a disposable credential-free Linux or macOS runner."
-    required: false
+  base:
+    description: A trusted commit or branch available in the checkout, distinct from HEAD.
+    required: true
+  record:
+    description: Path to the required task record.
+    default: .quality-loop/agent-record.json
+  red-green:
+    description: Replay marked commands at both the base and HEAD.
     default: "false"
   compare-record:
-    description: "Top-level criteria path on the trusted base, independent of the legacy gate record."
-    required: false
-    default: ".quality-loop/expectations.json"
-  record:
-    description: "Path to the agent record JSON. Defaults to the canonical .quality-loop/agent-record.json; if that path is absent the action falls back to a root-level agent-record.json, matching the stop gate's search order."
-    required: false
-    default: ".quality-loop/agent-record.json"
-  base:
-    description: "Git base ref for diff checks. Set this to your merge target (e.g. origin/main) in PR workflows: on a committed checkout the default HEAD yields an empty diff, which makes --require-terminal and the diff-grounded gates a no-op."
-    required: false
-    default: "HEAD"
-  run-evidence:
-    description: "Deprecated in v3; kept for workflow compatibility. The verify umbrella always re-executes recorded pass commands."
-    required: false
-    default: "true"
-  red-green:
-    description: "Set to true to replay commands marked red_green at base and HEAD."
-    required: false
-    default: "false"
-  allow-missing-record:
-    description: "When true (default), a loop-configured checkout with no record for this PR runs diff-audit only — a green path for docs/dependabot PRs. Set false to HARD-FAIL a record-less PR once .quality-loop/ or quality-loop.config.json is present, closing the record-deletion bypass for feature work."
-    required: false
-    default: "true"
+    description: Trusted agreement path at the base for advisory comparison. Runs project code. Use a disposable credential-free Linux or macOS runner.
+    default: ""
 runs:
-  using: "composite"
+  using: composite
   steps:
-    # Every python invocation runs from the action's OWN pinned copy
-    # (${GITHUB_ACTION_PATH}), not the user checkout. This is the trust anchor:
-    # an agent that softens scripts/quality_loop.py in the repo under review and
-    # commits it cannot weaken CI, because CI never executes that copy.
-    - name: Compile Quality Loop scripts
-      shell: bash
-      run: python3 -m py_compile "${GITHUB_ACTION_PATH}"/scripts/*.py
     - name: Verify outcome gates
       shell: bash
-      # Inputs are passed via env (not interpolated into the script text) so a
-      # consumer wiring e.g. `base: ${{ github.head_ref }}` cannot inject shell.
       env:
         QL_RECORD: ${{ inputs.record }}
         QL_BASE: ${{ inputs.base }}
         QL_RED_GREEN: ${{ inputs.red-green }}
-        QL_ALLOW_MISSING: ${{ inputs.allow-missing-record }}
       run: |
-        if [ "$QL_BASE" = "HEAD" ]; then
-          echo "::warning::quality-loop: base is HEAD — on a committed checkout the diff is empty, so --require-terminal and the diff-grounded gates cannot bite. Pass base: origin/<default-branch> (or the PR base) to anchor them."
+        set -euo pipefail
+        base=$(git rev-parse --verify --end-of-options "$QL_BASE^{commit}")
+        if [[ -z "$QL_BASE" || "$base" == "$(git rev-parse HEAD)" ]]; then
+          echo "::error::Choose a trusted base distinct from HEAD."
+          exit 1
         fi
-        # Resolve the record with the same search order the stop gate uses: the
-        # explicitly requested path first, then .quality-loop/, then the root.
-        RECORD="$QL_RECORD"
-        if [ ! -f "$RECORD" ]; then
-          if [ -f ".quality-loop/agent-record.json" ]; then
-            RECORD=".quality-loop/agent-record.json"
-          elif [ -f "agent-record.json" ]; then
-            RECORD="agent-record.json"
-          fi
+        if [[ ! -f "$QL_RECORD" ]]; then
+          echo "::error::Required task record missing at $QL_RECORD."
+          exit 1
         fi
-        if [ -f "$RECORD" ]; then
-          cmd=(python3 "${GITHUB_ACTION_PATH}/scripts/quality_loop.py" verify "$RECORD" --base "$QL_BASE" --require-terminal)
-          if [ "$QL_RED_GREEN" = "true" ]; then
-            cmd+=(--red-green)
-          fi
-          "${cmd[@]}"
-        elif [ -d ".quality-loop" ] || [ -f "quality-loop.config.json" ]; then
-          # The checkout opted into the loop but ships no record for this PR.
-          if [ "$QL_ALLOW_MISSING" = "false" ]; then
-            # Strict: a loop-configured repo must carry a record. This closes
-            # the record-deletion bypass (deleting the record to skip terminal
-            # status, AC coverage, evidence replay, and review freshness).
-            echo "::error::quality-loop config present but no record at $RECORD, and allow-missing-record is false. A record-less PR cannot pass in strict mode — commit an agent record or set allow-missing-record: true for docs/dependabot lanes."
-            exit 1
-          fi
-          # Soft (default): mixed teams need a green path for docs/dependabot
-          # PRs, so this is a diff-audit + a loud warning. This IS a bypass of
-          # the record gates by design — set allow-missing-record: false (or a
-          # required-record branch-protection check) to enforce records for
-          # feature work. Documented in SECURITY.md ("Missing-record CI bypass").
-          echo "::warning::quality-loop config present but no record at $RECORD — running diff-audit only (allow-missing-record is true). Record-less PRs (docs, dependabot) pass; set allow-missing-record: false to hard-fail them."
-          python3 "${GITHUB_ACTION_PATH}/scripts/quality_loop.py" diff-audit --base "$QL_BASE"
-        else
-          echo "No record found at $RECORD; running diff-audit only"
-          python3 "${GITHUB_ACTION_PATH}/scripts/quality_loop.py" diff-audit --base "$QL_BASE"
-        fi
+        cmd=(python3 "$GITHUB_ACTION_PATH/scripts/quality_loop.py" verify "$QL_RECORD" --base "$base" --require-terminal)
+        if [[ "$QL_RED_GREEN" == "true" ]]; then cmd+=(--red-green); fi
+        "${cmd[@]}"
     - name: Compare committed outcomes (advisory)
-      if: ${{ always() && inputs.compare == 'true' }}
+      if: ${{ always() && inputs.compare-record != '' }}
       continue-on-error: true
       shell: bash
       env:
         QL_BASE: ${{ inputs.base }}
         QL_COMPARE_RECORD: ${{ inputs.compare-record }}
       run: |
-        # The preceding strict check keeps its own conclusion, even on failure.
-        python3 "${GITHUB_ACTION_PATH}/scripts/quality_loop.py" compare \
-          --base "$QL_BASE" --candidate HEAD --record "${QL_COMPARE_RECORD:-.quality-loop/expectations.json}" \
+        python3 "$GITHUB_ACTION_PATH/scripts/quality_loop.py" compare \
+          --base "$QL_BASE" --candidate HEAD --record "$QL_COMPARE_RECORD" \
           --summary >> "$GITHUB_STEP_SUMMARY"

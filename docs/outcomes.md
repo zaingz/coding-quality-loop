@@ -262,11 +262,11 @@ source, fixtures and domain really measure the stated effect.
 
 The [workflow example](../hosts/github/quality-loop-example.yml) shows
 read-only permissions, no persisted checkout credentials and both event
-bases. Review the action, pin its full commit SHA and enable
-`compare: "true"` on a disposable runner. Set `compare-record` if the
-trusted criteria live in an existing v6 record. Use the actual PR merge or
-`merge_group` checkout with complete history. The step runs the pinned
-action copy even if legacy verification fails. It posts no comment and
-has no veto. Preserve the project's `allow-missing-record` policy. Remove
-the input to roll back. The original verification step still executes the
+bases. Pin a reviewed commit SHA. Supply the task `record` and a trusted
+`base` distinct from HEAD. The Action fails if either is missing. For an
+advisory summary, pass `compare-record: .quality-loop/expectations.json`
+or a trusted criteria path on the base. Use a disposable runner and
+complete history. Comparison can still report evidence when verification
+fails. It posts no comment and cannot change the verification result.
+Omit `compare-record` to skip comparison. Verification still executes the
 project's normal evidence commands and retains its own trust requirements.

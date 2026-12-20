@@ -16,7 +16,7 @@ permissions: {}
 
 env:
   # Includes npm 11.21.3. Recheck the OIDC success marker when updating Node.
-  NODE_VERSION: "24.24.0"
+  NODE_VERSION: "26.15.1"
 
 jobs:
   build:
@@ -81,7 +81,13 @@ jobs:
           [[ "$("$cli" --version)" == "$VERSION" ]]
           "$cli" --help >/dev/null
           "$cli" compare --help >/dev/null
-          "$cli" init --dry-run --yes --host claude-code --target "$(mktemp -d)"
+          "$cli" dashboard --help >/dev/null
+          project="$(mktemp -d)"
+          git init -q "$project"
+          "$cli" init --yes --host all --target "$project"
+          "$cli" check --target "$project"
+          "$cli" remove --target "$project"
+          test -z "$(git -C "$project" status --porcelain)"
 
           # A valid advisory report can exit zero with missing evidence.
           # Require the installed binary to observe the actual merge conflict.

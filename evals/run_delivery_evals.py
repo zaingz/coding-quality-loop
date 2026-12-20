@@ -54,15 +54,15 @@ def external_replay(repo, data, root):
     return json.loads(invoke(repo, "sh", "-c", command, env=dict(os.environ, CQL_ROOT=str(root))))
 
 
-def action(repo, base, strict, record=".quality-loop/expectations.json"):
+def action(repo, base, record=".quality-loop/expectations.json", task=".quality-loop/agent-record.json"):
     source = (ROOT / "action.yml").read_text()
     blocks = re.findall(r"^      run: \|\n((?:        .*(?:\n|$))+)", source, re.M)
     assert len(blocks) == 2, "execute the real composite verify and comparison scripts"
     summary = repo.parent / "job-summary"
     summary.write_text("")
     env = dict(os.environ, GITHUB_ACTION_PATH=str(ROOT), GITHUB_STEP_SUMMARY=str(summary),
-               QL_RED_GREEN="false", QL_RECORD=".quality-loop/agent-record.json", QL_BASE=base,
-               QL_COMPARE_RECORD=record, QL_ALLOW_MISSING="false" if strict else "true")
+               QL_RED_GREEN="false", QL_RECORD=task, QL_BASE=base,
+               QL_COMPARE_RECORD=record)
     statuses = []
     for script in blocks:
         statuses.append(subprocess.run(["bash", "-eo", "pipefail", "-c", textwrap.dedent(script)],
@@ -71,6 +71,21 @@ def action(repo, base, strict, record=".quality-loop/expectations.json"):
     body = summary.read_text()
     details = re.findall("<pre>(.*?)</pre>", body, re.S)
     return statuses[0], html.unescape(details[0]), json.loads(html.unescape(details[1]))
+
+
+def terminal_fixture(repo):
+    """A separate, tiny project for testing the actual composite Action."""
+    from run_reality_evals import _low_risk_done_record
+    git(repo, "init", "-q")
+    git(repo, "commit", "--allow-empty", "-qm", "Base")
+    base = git(repo, "rev-parse", "HEAD")
+    (repo / "helper.py").write_text("def describe(): return 'demo'\n")
+    task = repo / ".quality-loop" / "agent-record.json"
+    task.parent.mkdir()
+    task.write_text(json.dumps(_low_risk_done_record()))
+    git(repo, "add", "helper.py", ".quality-loop")
+    git(repo, "commit", "-qm", "Name the local helper")
+    return base
 
 
 class Delivery(unittest.TestCase):
@@ -107,28 +122,43 @@ class Delivery(unittest.TestCase):
         repo = linked(self.root / "queue")
         base = git(repo, "rev-parse", "shared")
         source = (ROOT / "action.yml").read_text()
-        self.assertIn("always() && inputs.compare == 'true'", source)
-        self.assertIn('default: "false"', source.split("  compare:")[1].split("  record:")[0])
+        self.assertIn("always() && inputs.compare-record != ''", source)
+        self.assertIn('default: ""', source.split("  compare-record:")[1].split("runs:")[0])
         example = (ROOT / "hosts/github/quality-loop-example.yml").read_text()
         for token in ("merge_group:", "github.event.merge_group.base_sha", "contents: read", "persist-credentials: false"):
             self.assertIn(token, example)
         for build, expected in [("fast", "supported"), ("combined", "contradicted"), ("resolved", "supported")]:
             git(repo, "switch", "-q", "--detach", build)
             self.assertTrue(git(repo, "diff", "--stat", base, "HEAD"))
-            legacy, summary, report = action(repo, base, False)
-            self.assertEqual(legacy.returncode, 0, legacy.stdout)
-            self.assertIn("diff-audit only", legacy.stdout)
+            gate, summary, report = action(repo, base)
+            self.assertNotEqual(gate.returncode, 0)
+            self.assertIn("Required task record missing", gate.stdout)
             self.assertEqual(states(report), [expected])
             self.assertEqual(normalize(report), normalize(compare(repo, base=base)))
             if build == "combined":
                 self.assertIn("[2000]", summary)
-        strict, _, report = action(repo, base, True)
-        self.assertNotEqual(strict.returncode, 0)
-        self.assertIn("allow-missing-record is false", strict.stdout)
+        # Both default and custom paths are binding even when another
+        # file looks like the record. Comparison cannot turn failure green.
+        (repo / "agent-record.json").write_text("{}")
+        gate, _, report = action(repo, base, task="absent.json")
+        self.assertNotEqual(gate.returncode, 0)
+        self.assertIn("missing at absent.json", gate.stdout)
         self.assertEqual(states(report), ["supported"])
-        _, summary, report = action(repo, "HEAD", False)
+        same, summary, report = action(repo, "HEAD")
+        self.assertNotEqual(same.returncode, 0)
+        self.assertIn("distinct from HEAD", same.stdout)
         self.assertIn("empty diff", summary)
         self.assertEqual(report["comparisons"][0]["state"], "unknown")
+
+    def test_action_accepts_a_real_terminal_record(self):
+        repo = self.root
+        base = terminal_fixture(repo)
+        result, _, _ = action(repo, base)
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        self.assertIn("Overall: PASS", result.stdout)
+        result, _, _ = action(repo, base, task="missing-record.json")
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("missing at missing-record.json", result.stdout)
 
     def test_later_session_and_reversal(self):
         repo = notices(self.root / "later")
@@ -172,7 +202,7 @@ class Delivery(unittest.TestCase):
         commit(repo, "start")
         invoice(repo)
         commit(repo, "done")
-        result, _, data = action(repo, "start", False, record=record)
+        result, _, data = action(repo, "start", record=record)
         self.assertNotEqual(result.returncode, 0)  # legacy record has no matching pytest suite
         self.assertEqual(states(data), ["supported"] * 2)
         self.assertFalse((repo / "scripts").exists())
