@@ -260,6 +260,51 @@ class Comparisons(unittest.TestCase):
         self.assertEqual(row["state"], "unknown")
         self.assertEqual(row["reason"], "missing observation context")
 
+    def test_incomplete_failure_cannot_prove_repair(self):
+        for side in ("base", "candidate"):
+            for gap in ("facts", "skip"):
+                with self.subTest(side=side, gap=gap):
+                    repo = fixture(self.root / side / gap, "invoice")
+                    test = repo / "test_invoice.py"
+                    value = "10.01" if side == "base" else "10.00"
+                    if gap == "facts":
+                        record = json.loads((repo / RECORD).read_text())
+                        record["acceptance_criteria"][0]["observations"][0]["facts"] = ["lines"]
+                        save(repo, record)
+                        test.write_text(test.read_text().replace('effect="multi", actual=amount',
+                            f'effect="multi", actual=amount, facts={{}} if amount == "{value}" else {{"lines": 3}}'))
+                    else:
+                        test.write_text(test.read_text().replace("    def test_single",
+                            f'        if amount == "{value}":\n'
+                            '            with self.subTest(check="other"):\n'
+                            '                self.skipTest("missing")\n\n    def test_single'))
+                    commit(repo, "start")
+                    invoice(repo)
+                    commit(repo, "done")
+                    data = compare(repo)
+                    self.assertEqual(states(data), ["unknown", "supported"])
+                    row = data["comparisons"][0]["claims"][0]["observations"][0]
+                    self.assertEqual(row[side]["actual"], value)
+
+    def test_bad_criterion_does_not_hide_witnessed_failure(self):
+        repo = fixture(self.repo, "undo")
+        record = json.loads((repo / RECORD).read_text())
+        record["why"] = {"bad": "shape"}
+        record["acceptance_criteria"][-1]["example"] = {"bad": "shape"}
+        record["acceptance_criteria"].extend([
+            {"kind": "judgment", "decision": "yes", "evidence": "review"},
+            {"kind": [], "criterion": "Malformed", "proving_command": []},
+        ])
+        save(repo, record)
+        commit(repo, "start", OLD)
+        commit(repo, "leak", LEAK)
+        data = compare(repo)
+        self.assertEqual(states(data)[1], "contradicted")
+        self.assertEqual(states(data)[-2:], ["unknown", "unknown"])
+        summary = subprocess.check_output([sys.executable, CLI, "compare", "--base", "start"],
+                                          cwd=repo, text=True)
+        self.assertIn("push: unobserved → [10000]", summary)
+
     def test_no_legacy_approval(self):
         repo = fixture(self.repo, "invoice")
         old = json.loads((ROOT / "examples/walkthrough/agent-record.json").read_text())

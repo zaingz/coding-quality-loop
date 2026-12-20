@@ -18,6 +18,7 @@ class Observations(unittest.TestResult):
 
     def startTest(self, test):
         super().startTest(test)
+        self.skip_count = len(self.skipped)
         name = test.id()
         if name in self.cases:
             self.cases[name]["state"] = "duplicate"
@@ -70,7 +71,9 @@ class Observations(unittest.TestResult):
         case = self.cases[test.id()]
         if any(t == test for t, _ in self.errors):
             case["state"] = "error"
-        elif (any(t == test for t, _ in self.skipped + self.expectedFailures)
+        # unittest records a skipped subtest under its own object. Count
+        # skips during this case instead of comparing against the parent.
+        elif (len(self.skipped) > self.skip_count or any(t == test for t, _ in self.expectedFailures)
               or test in self.unexpectedSuccesses):
             case["state"] = "skipped"
         elif case["state"] != "duplicate" and any(t is test for t, _ in self.failures):

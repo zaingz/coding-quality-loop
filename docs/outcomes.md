@@ -180,7 +180,10 @@ For a conditional rule, exercise the condition and show whether it held.
 An observation can name a list of `facts` in the trusted record. Supply
 those keys in a `facts` dictionary on the same subtest. The report includes
 only the declared context, with the same redaction as the measured value.
-Omitted facts withhold support. See the [queue probe](../examples/comparison/queue/test_queue_policy.py).
+Omitted facts withhold support, including when the original failing test
+lacks the context needed to prove a repair. A skipped subtest also leaves
+its case incomplete. A witnessed violation stays visible in either case.
+See the [queue probe](../examples/comparison/queue/test_queue_policy.py).
 An empty expected list always needs the absence controls. A malformed
 event stream cannot establish timing. Redacted nonempty readings are
 shown as possible violations for investigation. Run a named module,

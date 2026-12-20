@@ -278,8 +278,10 @@ def evidence(run, check):
         supplied = row.get("facts")
         facts = supplied if isinstance(supplied, dict) else {}
         proof["facts"] = {key: facts[key] for key in check["facts"] if key in facts}
-        if matched and len(proof["facts"]) != len(check["facts"]):
-            proof.update(valid=False, reason="missing observation context")
+        if len(proof["facts"]) != len(check["facts"]):
+            proof["incomplete"] = "missing observation context"
+            if matched:
+                proof.update(valid=False, reason=proof["incomplete"])
     if case["state"] in INCOMPLETE:
         # Do not lose a completed receiver violation when a later step breaks.
         # An incomplete case can never establish support, including a repair.
@@ -337,7 +339,7 @@ def observe(check, kind, before, after, cmd):
     elif kind == "preserve" and not old["matched"]:
         state, reason = BAD, "base does not satisfy the agreed rule"
     elif kind == "repair" and old.get("incomplete"):
-        state, reason = UNKNOWN, "base: case " + old["incomplete"]
+        state, reason = UNKNOWN, "base: " + old["incomplete"]
     elif kind == "repair" and (old["matched"] or "was" not in check
                                or not same(old["actual"], check["was"])):
         state, reason = UNKNOWN, "intended failure absent on base"
@@ -350,14 +352,16 @@ def observe(check, kind, before, after, cmd):
 def assess(ac, contract, before, after, changed):
     if not isinstance(ac, dict):
         ac = {"criterion": ac}
-    kind = ac.get("kind")
+    kind = ac.get("kind") if present(ac.get("kind")) else None
     claim = {"criterion": ac.get("criterion"), "kind": kind,
              "source": ac.get("source", contract.get("source")),
              "authority": ac.get("authority", contract.get("authority")),
              "command": ac.get("proving_command"), "observations": []}
     for field in ("why", "domain", "choice", "example"):
-        if field in ac:
+        if present(ac.get(field)):
             claim[field] = ac[field]
+    if not present(claim["criterion"]):
+        return dict(claim, state=UNKNOWN, reason="missing criterion")
     if (kind == "judgment" and claim["authority"] == "owner" and present(claim["source"])
             and present(ac.get("decision")) and present(ac.get("evidence")) and not changed):
         return dict(claim, state=GOOD, decision=ac["decision"], evidence=ac["evidence"],
@@ -367,10 +371,10 @@ def assess(ac, contract, before, after, changed):
         claim.update(state=CHOICE, reason=ac.get("choice") or "confirm this interpretation")
         if kind == "judgment":
             return claim
-    elif not present(claim["criterion"]) or claim["authority"] != "owner" or not present(claim["source"]):
+    elif claim["authority"] != "owner" or not present(claim["source"]):
         return dict(claim, state=UNKNOWN, reason="no pinned owner decision")
     checks = ac.get("observations")
-    if (kind not in KINDS or not isinstance(checks, list) or not checks
+    if (kind not in KINDS or not present(claim["command"]) or not isinstance(checks, list) or not checks
             or (kind == "invariant" and not present(ac.get("domain")))):
         if proposed:
             return claim
@@ -406,6 +410,7 @@ def base_complete(result, claims):
     expected = {(obs["case"], obs["effect"]) for claim in claims
                 if claim["kind"] == "repair" and claim["authority"] == "owner"
                 for obs in claim["observations"] if obs.get("base", {}).get("valid")
+                and not obs["base"].get("incomplete")
                 and "was" in obs and same(obs["base"]["actual"], obs["was"])
                 and not obs["base"]["matched"]}
     return (bool(failures) and not result.get("incomplete")
@@ -480,7 +485,7 @@ def compare(base, candidates, reference, record, timeout):
                     for key in ("scope", "why", "source")) or amendment.get("replaces") != base):
                 return dict(output, state=UNKNOWN, reason="changed reference needs an amendment naming "
                             "the base, scope, source and reason")
-    if "amendment" in contract:
+    if isinstance(contract.get("amendment"), dict):
         output["amendment"] = {k: v for k, v in contract["amendment"].items()
                                if k in ("scope", "why", "source", "replaces") and present(v)}
     seen = set()
@@ -513,7 +518,7 @@ def compare(base, candidates, reference, record, timeout):
         claims = []
         for ac in criteria:
             cmd = ac.get("proving_command") if isinstance(ac, dict) else None
-            touched = differences.intersection(new.get(cmd, {}).get("inputs", {}))
+            touched = present(cmd) and differences.intersection(new.get(cmd, {}).get("inputs", {}))
             claims.append(assess(ac, contract, old, new, touched or record in differences or ALLOW in differences))
         issues = [cmd for cmd in commands if new[cmd]["state"] != "passed"]
         base_issues = [cmd for cmd in commands if cmd in required and not base_complete(old[cmd], claims)]
@@ -583,7 +588,7 @@ def render(report):
         return "\n".join(lines + ["unknown · " + report["reason"]])
     base, ref = report["base"], report["reference"]
     lines.append(f"Decision · {report['record']} @ {ref[:9]}")
-    if report.get("why"):
+    if present(report.get("why")):
         lines.append(report["why"])
     if report.get("amendment"):
         lines.append("Amendment · " + json.dumps(report["amendment"]))
@@ -670,7 +675,11 @@ def replay(report, standalone):
 
 
 def main(argv=None):
-    parser = argparse.ArgumentParser(description="Compare committed outcomes in shadow mode.")
+    standalone = Path(sys.argv[0]).name == "quality_loop_compare.py"
+    prog = "cql" if os.environ.get("CQL_NPM_CLI") == "1" else "python3 scripts/quality_loop.py"
+    parser = argparse.ArgumentParser(
+        prog="python3 scripts/quality_loop_compare.py" if standalone else prog + " compare",
+        description="Compare committed outcomes in shadow mode.")
     parser.add_argument("--base", required=True, help="Trusted base commit, normally the merge target")
     parser.add_argument("--candidate", action="append", help="Commit to observe (repeatable, default HEAD)")
     parser.add_argument("--reference", help="Explicit trusted decision and observer commit (default base)")
@@ -684,13 +693,11 @@ def main(argv=None):
     try:
         report = compare(args.base, args.candidate or ["HEAD"], args.reference, args.record, args.timeout)
         if report["comparisons"]:
-            report["reproduce"] = replay(report, Path(sys.argv[0]).name == "quality_loop_compare.py")
-        summary = render(report)
+            report["reproduce"] = replay(report, standalone)
     except (ValueError, TypeError, KeyError, AttributeError, OSError, subprocess.SubprocessError, RecursionError) as exc:
         report = {"schema": "cql.compare.v1", "advisory": True, "state": UNKNOWN,
                   "reason": str(exc) if isinstance(exc, MissingInput) else
                   "check commits, trusted decision, amendments, observer and supported snapshot limits"}
-        summary = render(report)
     encoded = json.dumps(report, indent=2, allow_nan=False)
     if args.output:
         try:
@@ -698,12 +705,15 @@ def main(argv=None):
                 stream.write(encoded + "\n")
         except OSError:
             parser.error("cannot create evidence file; choose a new writable path")
+    if args.json:
+        print(encoded)
+        return 0
+    summary = render(report)
+    if args.output:
         summary += "\nEvidence · saved to the requested JSON file"
     if "reproduce" in report:
         summary += "\nReplay · " + report["reproduce"]
-    if args.json:
-        print(encoded)
-    elif args.summary:
+    if args.summary:
         print("### CQL outcome comparison\n\n<pre>" + html.escape(summary) + "</pre>")
         details = html.escape(encoded)
         if len(details) < 750000:
