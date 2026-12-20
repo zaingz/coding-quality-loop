@@ -4,7 +4,8 @@ The comparison answers a small question. Given the same accepted examples,
 what reached the user on each revision? The host investigates the journey
 and chooses the checks. Ordinary tests collect values. CQL reads only the
 named observations and reports gaps. Owners decide what matters and whether
-to merge. The comparison is opt-in, local and advisory.
+to merge. The comparison is opt-in, local and advisory. See the
+[verification record](comparison-verification.md) for results and limits.
 
 ## Try a real change
 
@@ -91,6 +92,8 @@ example establishes that specific interaction only.
    `acceptance_criteria` in a v6 record with `--record path`, or keep a
    short tracked `.quality-loop/expectations.json` for a reusable example.
    Use one authoritative copy. Link it from later records or the issue.
+   Existing v6 objects still need a `proving_command`. For a design
+   judgment, link the representative check and leave the choice to the owner.
    The command reads that Git version and its exact
    `.quality-loop/allowed-commands`. An agreed check can stay next to the
    native test. See [the invoice control](../examples/comparison/invoice).

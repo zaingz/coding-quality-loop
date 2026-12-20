@@ -1,0 +1,119 @@
+# Local comparison verification
+
+Checked on 20 December 2026. [Run the workflow](outcomes.md) or start
+with `python3 examples/comparison/demo.py --later` in this checkout.
+
+**Use locally for advisory review on small, trusted unittest projects.**
+Keep blocking policy off. The installed paths ran under scripted control.
+Interactive host adoption, hosted CI, human benefit and release approval
+remain open. The reader deliberately supports one runner and explicit
+measurements. It cannot verify by itself that a test measures the right
+thing, or that people understand a design.
+
+## What the maintainer sees
+
+| Exercise | Expected and observed |
+| --- | --- |
+| Missing receiver | Agreed push was unknown without a receiver. With it, cancelling at 9,999 ms still exposed a preview at 10,000 ms. The fix kept both receivers empty through 13,000 ms with a positive control and drained retries. An inferred requirement asked for a decision. |
+| Combined build | On a one-second Undo and twelve-second push baseline, a faster push and a longer Undo each satisfied the shared example. Their two-parent merge sent push at two seconds and accepted Undo at five. Holding push until ten removed the contradiction. |
+| Invoice | Half-up, rounded once, changed 10.01 to 10.00. A single line stayed 3.34. The suite, multiline and single-line tests exited 1, 1, 0 before and 0, 0, 0 after. Linking preservation to the suite, single test and suite again supported it all three times. |
+| Grouping | One, two and three selectors gave the same four supported claims with complete observations. A failed assertion before the second effect left just that effect unobserved. |
+| Counterexamples | The receiver and clock checks rejected a leaking retry, cancellation at the deadline, an early cutoff, mishandling zero, losing deliveries and duplicates. The native sequence check includes 302 ordinary and boundary scenarios. |
+| Later policy | Equivalent implementation accepted. Suppressing every push failed. An explicit, separately pinned amendment let ineligible notices keep immediate chat only and preserved eligible sends. |
+| Craft | Returning after four seconds showed six seconds remaining at the server. Discoverability, comprehension and keyboard access still need people. An inline control and a pending list remain viable. |
+
+Use `--out` as shown in the walkthrough to keep all three histories. The
+demo was run with and without saved output. The saved replay commands
+reproduced the same observations after excluding elapsed time.
+
+## Evidence boundaries
+
+- Before implementation, local main and remote main matched v6.7.0 at
+  `9f912928bd42758ada0a4e4e5e970adf351510f4`. [PR 25](https://github.com/zaingz/coding-quality-loop/pull/25)
+  was open at `18b95ab575268d5034dd5c00bc95160fc7d4059a`. It remained
+  separate. Reconcile overlapping CLI, schema, npm, installer, docs and
+  standalone files before combining. No dependency on its failure matching.
+- The original verifier reproduced the inherited 14 selected scenarios on
+  disposable Git fixtures with synthetic review metadata. It accepted
+  missing push and a candidate-only import as proof, rejected correct split
+  preservation and gave pass, block, pass for the invoice reference swap.
+  These are mechanism checks. No field error rate follows.
+- This change's own legacy test overlay also illustrates the import problem.
+  The old selector includes files under `test-integrity-gate` and omits
+  the three new `evals/run_*` runners. In a detached old-source worktree all
+  three returned 2 for missing files. A legacy green on that step provides
+  **no behavioral proof**. We left the old gate intact, checked observations
+  directly and tested plausible incorrect versions. No gate was waived.
+- A no-history prediction made before seeing the implementation singled out
+  a disconnected push control. Missing positive delivery, an undrained queue
+  and a short observation window each withheld support. A witnessed leak
+  survived a subsequent error, skip or timeout. The regression failed on
+  Python 3.10 until capture moved to the end of each subtest, before that
+  interpreter's deferred reporting.
+- A separate no-history reader received only an installed disposable
+  library and [the raw request](../evals/discovery/REQUEST.md). It scored
+  **3/4** on the [previously frozen rubric](../evals/discovery/README.md).
+  It found the queued title and collision, then reproduced a broken digest
+  and an unrelated book appearing after title reuse. It missed the explicit
+  choice between permanent old links and reclaiming a title. This single
+  discovery exercise is outside the study.
+- Another fresh reader used only the installed project and a new task. It
+  found the earlier reason, ran six native tests, challenged faster alerts
+  and identified the scope of the new exception. These were Codex sessions
+  launched with `fork_turns="none"`. They establish neither a live Claude
+  Code run nor different-family review.
+
+## Reproduction and cost
+
+From a clean copy, run the [repository checks](../.github/workflows/evals.yml)
+and [package tests](../packages/npm/README.md). The baseline and local
+implementation passed the 262 core cases, 40 control-plane cases and 34
+npm tests. Both configs, example record checks, benchmark fixture, two
+committed result validations and npm prepack also passed. In the restricted
+environment eight controls initially failed to open loopback. All 40 passed
+with local loopback access. The comparison suites are counted separately.
+
+| Command | Coverage |
+| --- | --- |
+| `python3 evals/run_compare_evals.py` | 23 groups using real commits, native failures, controls, stale or malformed inputs, privacy checks, fixture drift and partial results. |
+| `python3 evals/run_delivery_evals.py` | 7 groups. Installed Codex and Claude Code SessionStart, PreToolUse and Stop commands. Standalone and offline packed npm. Both composite Action Bash blocks on nonempty PR and combined builds, strict failure, human PR, empty-diff refusal, routine edit and scoped reversal. |
+| `python3 evals/run_study_evals.py` | 3 groups covering the frozen sample, assignment, blind scoring, changed materials and exact advancement boundaries with disposable plumbing controls. |
+
+The new suites ran locally on macOS with Python 3.10.17, 3.11.15 and
+3.15.2. The Action exercise compares parsed job-summary JSON to CLI output
+apart from timing and executable location. No GitHub workflow was dispatched.
+The installed hook exercises used their actual configured commands and
+event payloads. Interactive trust dialogs and live model sessions in those
+hosts were outside the run. No claim about Linux or Windows execution.
+
+Five sequential local repetitions per path at `191aab1`, alternating order,
+gave these median wall times including process startup. Git 2.54.0, Python
+3.15.2, Node 22.23.2. The baseline runs one native candidate suite. The
+comparison also reads Git objects and checks both builds in fresh processes.
+
+| Path | Native runs | Median |
+| --- | ---: | ---: |
+| Undo, native candidate only | 1 | 50.6 ms |
+| Undo, two selectors on two revisions | 4 | 379.1 ms |
+| Four linked builds, one batch | 5 | 498.0 ms |
+| The same builds in four calls | 8 | 997.0 ms |
+
+No persistent cache, model calls or metered service in those timings.
+Charge human and model preparation separately. See the [study status](../bench/comparison/README.md)
+for the 12 public change pairs and the missing reviewer evidence.
+
+## Review and rollback
+
+Two fresh same-family reviewers requested changes on `ee7ff5d`. Reproduced
+and repaired ignored mandatory observer drift, hidden base setup failures,
+lost violations, extra report metadata, a self-referencing batch member
+erasing other results, replay without installation, the existing-record
+Action path and study inputs changing after freeze. The follow-up controls
+also cover unrelated failures within one required case and private case
+titles. The high-risk gate still requires a different family for functional
+and security review. No same-family fallback, external model transfer,
+publication or release was authorized.
+
+For rollback, remove the Action comparison inputs and stop running
+`compare`. Keep native checks, decisions and prior verification. No
+service, model dependency, migrations or new enforcement to undo.

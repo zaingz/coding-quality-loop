@@ -6,6 +6,7 @@ Extended documentation for the [Coding Quality Loop](../README.md). The top-leve
 ## Start here
 
 - [Compare intended and observed outcomes](outcomes.md) walks through the local shadow workflow and its limits.
+- [Local verification](comparison-verification.md) records the observed failures, timing and review boundaries.
 
 | If you want to… | Read |
 |---|---|
