@@ -11,20 +11,6 @@ from pathlib import Path
 from hooklib import json_input, project_root
 
 
-def _record_status(root: Path) -> str:
-    for path in (root / ".quality-loop" / "agent-record.json", root / "agent-record.json"):
-        if path.is_file():
-            try:
-                data = json.loads(path.read_text(encoding="utf-8"))
-            except json.JSONDecodeError:
-                return f"Quality Loop record is invalid JSON: {path}"
-            if isinstance(data, dict):
-                return "Quality Loop record: task_id=%s status=%s risk=%s" % (
-                    data.get("task_id", "?"), data.get("status", "?"), data.get("risk_tier", "?")
-                )
-    return "Quality Loop record: none found"
-
-
 def _brief_output(root: Path) -> str:
     proc = subprocess.run(
         [sys.executable, str(root / "scripts" / "quality_loop.py"), "brief", "--cwd", str(root)],
@@ -44,7 +30,7 @@ def main() -> int:
     if brief:
         parts.append("Quality Loop briefing:\n" + brief[:6000])
     else:
-        parts.append(_record_status(root))
+        parts.append("Quality Loop briefing unavailable. Run python3 scripts/quality_loop.py brief for details.")
     memory = root / ".quality-loop" / "memory" / "MEMORY.md"
     if memory.is_file():
         parts.append("Project memory index:\n" + memory.read_text(encoding="utf-8")[:4000])

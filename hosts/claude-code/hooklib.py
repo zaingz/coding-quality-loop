@@ -33,14 +33,27 @@ def project_root(data: dict) -> Path:
     return Path(proc.stdout.strip()) if proc.returncode == 0 and proc.stdout.strip() else cwd
 
 
-def load_json(path: Path) -> dict:
+def record_path(root: Path) -> Path:
+    name = os.environ.get("QUALITY_LOOP_RECORD")
+    path = root / (name or ".quality-loop/agent-record.json")
     if not path.is_file():
+        if name or path.exists():
+            raise ValueError(f"Missing Quality Loop record at {path}")
+        if (root / "agent-record.json").is_file():
+            raise ValueError("Move agent-record.json to .quality-loop/agent-record.json before continuing.")
+    return path
+
+
+def load_json(path: Path) -> dict:
+    if not path.exists():
         return {}
     try:
         data = json.loads(path.read_text(encoding="utf-8"))
-    except json.JSONDecodeError:
-        return {}
-    return data if isinstance(data, dict) else {}
+    except (ValueError, OSError):
+        raise ValueError(f"Cannot read {path}. Repair the JSON before editing.") from None
+    if not isinstance(data, dict):
+        raise ValueError(f"Expected a JSON object in {path}.")
+    return data
 
 
 def deny_pretool(reason: str) -> int:

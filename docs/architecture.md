@@ -58,9 +58,9 @@ human review; they do not replace them. The runtime dependency count is zero.
 
 On Claude Code, the **Stop hook runs the `verify` umbrella** (evidence re-execution and
 AC coverage included) when the record is at a terminal status (`package`/`done`);
-non-terminal dirty-tree stops run `verify-gates --against-diff`. A `protect_harness`
-config key (default on) makes edits to the gate scripts, hook wiring, the canonical
-config, and the install manifest tamper-evident at the PreToolUse hook. The active
+non-terminal dirty-tree stops run `verify-gates --against-diff`. The PreToolUse hook
+denies direct edits to gate scripts, hook wiring, config and install manifest.
+The active
 record is deliberately not edit-denied — the lifecycle mutates it continuously; its
 integrity comes from the freshness hash, `verify`'s re-execution, and the CI anchor.
 

@@ -43,7 +43,7 @@ import sys
 from pathlib import Path
 from typing import Any
 
-from hooklib import json_input, project_root
+from hooklib import json_input, project_root, record_path
 
 # Statuses whose stop is gated whenever the working tree carries real changes.
 # "escalated" appears here so that escalation WITHOUT a recorded reason gets no
@@ -51,13 +51,6 @@ from hooklib import json_input, project_root
 DIRTY_GATED_STATUSES = {"verify", "review", "retrospect", "escalated"}
 # Statuses that are always gated (the self-reported completion boundary).
 TERMINAL_GATED_STATUSES = {"package", "done"}
-
-
-def _record_path(root: Path) -> Path | None:
-    env = os.environ.get("QUALITY_LOOP_RECORD")
-    candidates = [Path(env)] if env else []
-    candidates += [root / ".quality-loop" / "agent-record.json", root / "agent-record.json"]
-    return next((p for p in candidates if p and p.is_file()), None)
 
 
 def _record(path: Path) -> dict[str, Any] | None:
@@ -105,7 +98,7 @@ def _loop_was_active(root: Path) -> bool:
 def _resolve_base_ref(root: Path) -> str | None:
     """The base ref the closed-record check compares against: QUALITY_LOOP_BASE
     when set, else the config `base` key (both are explicit operator choices),
-    else the first existing ORIGIN ref (origin/main -> origin/master). Local
+    else the remote default branch. Local
     main/master are deliberately NOT closure-eligible: in a solo no-origin repo
     the current branch is trivially byte-identical to itself, which would make
     every committed terminal record 'closed' and skip the umbrella in the one
@@ -117,12 +110,12 @@ def _resolve_base_ref(root: Path) -> str | None:
         return env
     try:
         cfg = json.loads((root / "quality-loop.config.json").read_text(encoding="utf-8"))
-        cfg_base = cfg.get("base")
+        cfg_base = cfg.get("base") if isinstance(cfg, dict) else None
         if isinstance(cfg_base, str) and cfg_base.strip():
             return cfg_base.strip()
     except (OSError, ValueError):
         pass
-    for ref in ("origin/main", "origin/master"):
+    for ref in ("origin/HEAD", "origin/main", "origin/master"):
         try:
             proc = subprocess.run(
                 ["git", "-C", str(root), "rev-parse", "--verify", "--quiet", ref + "^{commit}"],
@@ -184,29 +177,13 @@ def _record_is_closed(root: Path, record: Path) -> bool:
 
 
 def _canonical_diff_sha256(base: str, root: Path) -> str | None:
-    """Current canonical diff hash for ``base``, computed by Lane 1's shared
-    helper in quality_loop_reality — the SAME hash attest-review, review
-    freshness, and the `verify` umbrella use, so the marker written by `verify`
-    and the value checked here can never diverge on hash semantics.
-
-    Imported lazily from the record repo's own scripts dir (the copy the gates
-    run from), preferring ``canonical_diff_sha256`` and falling back to the
-    long-standing ``diff_sha256(..., exclude_record_dir=True)`` it wraps. Any
-    failure — module or helper absent, git error, unreadable tree — returns
-    None so the caller fails SAFE toward re-running the full umbrella."""
+    """Any uncertainty about freshness requires the full verification run."""
     scripts = root / "scripts"
     if str(scripts) not in sys.path:
         sys.path.insert(0, str(scripts))
     try:
-        import quality_loop_reality as qlr  # noqa: PLC0415
-    except Exception:  # noqa: BLE001 - a missing/broken shim must not lift the gate
-        return None
-    try:
-        fn = getattr(qlr, "canonical_diff_sha256", None)
-        if callable(fn):
-            result = fn(base, root)
-        else:
-            result = qlr.diff_sha256(base, root, exclude_record_dir=True)
+        import quality_loop_reality as qlr
+        result = qlr.canonical_diff_sha256(base, root)
     except (Exception, SystemExit):
         # SystemExit is included on purpose: the reality helper's git wrapper
         # (run_git) exits on a bad/unresolvable base ref. A bare `except
@@ -267,7 +244,7 @@ def _verified_clean(root: Path, status: str, record: Path) -> str | None:
     if current is None or current != recorded_hash:
         return None
     verified_at = data.get("verified_at")
-    return verified_at if isinstance(verified_at, str) and verified_at else "an earlier verify"
+    return verified_at if isinstance(verified_at, str) and verified_at else None
 
 
 def _tree_is_dirty(root: Path) -> bool:
@@ -373,8 +350,11 @@ def main() -> int:
     if data.get("stop_hook_active"):
         return 0
     root = project_root(data)
-    record = _record_path(root)
-    if record is None:
+    try:
+        record = record_path(root)
+    except ValueError as exc:
+        return _block(str(exc))
+    if not record.is_file():
         # A repo that never ran the loop may stop freely. But if real loop
         # state exists without a record, the record was deleted mid-loop —
         # deletion must not lift the gate. (A fresh install's manifest alone

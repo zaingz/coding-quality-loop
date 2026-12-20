@@ -71,6 +71,12 @@ def make_repo(tmp: Path, with_scripts: bool = False) -> Path:
     return repo
 
 
+def live_record(repo: Path) -> Path:
+    folder = repo / ".quality-loop"
+    folder.mkdir(exist_ok=True)
+    return folder / "agent-record.json"
+
+
 def deny_json(out: str) -> bool:
     try:
         data = json.loads(out)
@@ -122,11 +128,11 @@ def case_pretool_blocks_secret_write(tmp: Path) -> tuple[bool, str]:
 def case_pretool_required_blocks_edit_before_plan(tmp: Path) -> tuple[bool, str]:
     repo = make_repo(tmp, with_scripts=True)
     (repo / ".quality-loop").mkdir()
-    (repo / ".quality-loop" / "config.json").write_text(json.dumps({"enforcement": "required"}))
+    (repo / "quality-loop.config.json").write_text(json.dumps({"enforcement": "required"}))
     record = done_record()
     record["status"] = "plan"
     record["minimality_decision"] = None
-    (repo / "agent-record.json").write_text(json.dumps(record))
+    live_record(repo).write_text(json.dumps(record))
     code, out, err = run_script(PRE, {"cwd": str(repo), "tool_name": "Write", "tool_input": {"content": "safe text"}}, repo)
     return code == 0 and deny_json(out) and "PLAN" in out, f"exit={code}; out={out.strip()!r}; err={err.strip()!r}"
 
@@ -339,11 +345,11 @@ def case_pretool_allows_stop_gate_restore_remedy(tmp: Path) -> tuple[bool, str]:
     return ok, f"remedy={remedy!r}; exit={code}; denied={deny_json(out)}"
 
 
-def case_pretool_protect_harness_off_allows_gate_edit(tmp: Path) -> tuple[bool, str]:
+def case_pretool_retired_switch_cannot_disable_guard(tmp: Path) -> tuple[bool, str]:
     repo = make_repo(tmp, with_scripts=True)
     (repo / "quality-loop.config.json").write_text(json.dumps({"protect_harness": False}))
     code, out, err = run_script(PRE, {"cwd": str(repo), "tool_name": "Edit", "tool_input": {"file_path": "scripts/quality_loop.py", "new_string": "# comment"}}, repo)
-    return code == 0 and out.strip() == "", f"exit={code}; out={out.strip()!r}; err={err.strip()!r}"
+    return code == 0 and deny_json(out), f"exit={code}; out={out.strip()!r}; err={err.strip()!r}"
 
 
 def case_pretool_missing_runtime_allows_with_warning(tmp: Path) -> tuple[bool, str]:
@@ -372,14 +378,12 @@ def case_pretool_scans_without_python3_on_path(tmp: Path) -> tuple[bool, str]:
     return code == 0 and deny_json(out), f"exit={code}; out={out.strip()[:160]!r}; err={err.strip()[:160]!r}"
 
 
-def case_pretool_legacy_config_warns(tmp: Path) -> tuple[bool, str]:
-    # Old .quality-loop/config.json still works as a fallback, with a one-line
-    # deprecation warning naming the move to root quality-loop.config.json.
+def case_pretool_legacy_config_requires_migration(tmp: Path) -> tuple[bool, str]:
     repo = make_repo(tmp, with_scripts=True)
     (repo / ".quality-loop").mkdir()
     (repo / ".quality-loop" / "config.json").write_text(json.dumps({"enforcement": "advisory"}))
     code, out, err = run_script(PRE, {"cwd": str(repo), "tool_name": "Write", "tool_input": {"content": "safe text"}}, repo)
-    ok = code == 0 and out.strip() == "" and "deprecated" in err and "quality-loop.config.json" in err
+    ok = code == 0 and deny_json(out) and "quality-loop.config.json" in out
     return ok, f"exit={code}; out={out.strip()!r}; err={err.strip()[:160]!r}"
 
 
@@ -389,7 +393,7 @@ def case_pretool_canonical_config_required(tmp: Path) -> tuple[bool, str]:
     record = done_record()
     record["status"] = "plan"
     record["minimality_decision"] = None
-    (repo / "agent-record.json").write_text(json.dumps(record))
+    live_record(repo).write_text(json.dumps(record))
     code, out, err = run_script(PRE, {"cwd": str(repo), "tool_name": "Write", "tool_input": {"content": "safe text"}}, repo)
     ok = code == 0 and deny_json(out) and "PLAN" in out and "deprecated" not in err
     return ok, f"exit={code}; out={out.strip()[:160]!r}; err={err.strip()[:120]!r}"
@@ -399,11 +403,9 @@ def case_stop_gate_blocks_phantom_done(tmp: Path) -> tuple[bool, str]:
     repo = make_repo(tmp, with_scripts=True)
     # Genuine phantom completion: a real base (origin/main) exists and HEAD has
     # nothing ahead of it, so the branch diff is legitimately empty — the agent
-    # claims 'done' with no change to ship. (A local-only repo with committed
-    # work is NOT phantom: auto-base falls to the empty tree so committed work
-    # stays visible, which is the commit-first-evasion fix.)
+    # claims completion with no change to ship.
     git(repo, "update-ref", "refs/remotes/origin/main", "HEAD")
-    (repo / "agent-record.json").write_text(json.dumps(done_record()))
+    live_record(repo).write_text(json.dumps(done_record()))
     code, out, err = run_script(STOP, {"cwd": str(repo), "hook_event_name": "Stop", "stop_hook_active": False}, repo)
     try:
         data = json.loads(out)
@@ -414,7 +416,7 @@ def case_stop_gate_blocks_phantom_done(tmp: Path) -> tuple[bool, str]:
 
 def case_stop_gate_skips_active_loop(tmp: Path) -> tuple[bool, str]:
     repo = make_repo(tmp, with_scripts=True)
-    (repo / "agent-record.json").write_text(json.dumps(done_record()))
+    live_record(repo).write_text(json.dumps(done_record()))
     code, out, err = run_script(STOP, {"cwd": str(repo), "hook_event_name": "Stop", "stop_hook_active": True}, repo)
     return code == 0 and out.strip() == "", f"exit={code}; out={out.strip()!r}; err={err.strip()!r}"
 
@@ -428,7 +430,7 @@ def _dirty_review_repo(tmp: Path, status: str, extra: dict | None = None) -> Pat
     record = done_record()
     record["status"] = status
     record.update(extra or {})
-    (repo / "agent-record.json").write_text(json.dumps(record))
+    live_record(repo).write_text(json.dumps(record))
     return repo
 
 
@@ -483,7 +485,7 @@ def case_stop_gate_blocks_unreadable_record(tmp: Path) -> tuple[bool, str]:
     # non-2 and Claude Code would allow the stop, so one corrupted byte of the
     # agent's own record would otherwise reopen the silent-evasion vector.
     repo = make_repo(tmp, with_scripts=True)
-    (repo / "agent-record.json").write_bytes(b'{"status": "done"\xff\xfe')
+    live_record(repo).write_bytes(b'{"status": "done"\xff\xfe')
     code, out, err = run_script(STOP, {"cwd": str(repo), "hook_event_name": "Stop", "stop_hook_active": False}, repo)
     try:
         data = json.loads(out)
@@ -524,14 +526,21 @@ def _stub_gate_repo(tmp: Path, stub_body: str, status: str = "done") -> Path:
     (repo / "scripts" / "quality_loop.py").write_text(stub_body)
     record = done_record()
     record["status"] = status
-    (repo / "agent-record.json").write_text(json.dumps(record))
+    live_record(repo).write_text(json.dumps(record))
     return repo
 
 
 def case_stop_gate_allows_no_record_no_loop(tmp: Path) -> tuple[bool, str]:
     repo = make_repo(tmp)
     code, out, err = _stop(repo)
-    return code == 0 and out.strip() == "", f"exit={code}; out={out.strip()!r}; err={err.strip()!r}"
+    clean = code == 0 and not out.strip()
+    (repo / "agent-record.json").write_text(json.dumps(done_record()))
+    _, legacy, _ = _stop(repo)
+    live_record(repo).write_text(json.dumps({"status": "plan"}))
+    _, missing, _ = run_script(STOP, {"cwd": str(repo)}, repo,
+                                env={**os.environ, "QUALITY_LOOP_RECORD": "missing.json"})
+    ok = clean and _decision(legacy) == "block" and ".quality-loop/agent-record.json" in legacy
+    return ok and _decision(missing) == "block", f"clean={clean}, legacy={legacy}, missing={missing}"
 
 
 def case_stop_gate_blocks_deleted_record_with_config(tmp: Path) -> tuple[bool, str]:
@@ -923,7 +932,7 @@ def case_stop_gate_terminal_exit2_names_cause(tmp: Path) -> tuple[bool, str]:
     # Child exit 2 (missing/crashed runner) is an environment problem, not gate
     # findings: the block must say so and still offer the three ways forward.
     repo = make_repo(tmp)  # no scripts/ -> python exits 2 (can't open file)
-    (repo / "agent-record.json").write_text(json.dumps(done_record()))
+    live_record(repo).write_text(json.dumps(done_record()))
     code, out, err = _stop(repo)
     ok = (
         code == 0
@@ -935,15 +944,15 @@ def case_stop_gate_terminal_exit2_names_cause(tmp: Path) -> tuple[bool, str]:
 
 
 def case_sessionstart_context(tmp: Path) -> tuple[bool, str]:
-    repo = make_repo(tmp)
+    repo = make_repo(tmp, with_scripts=True)
     mem = repo / ".quality-loop" / "memory"
     mem.mkdir(parents=True)
     (mem / "MEMORY.md").write_text("# Project Memory\n- keep diffs small\n")
-    (repo / "agent-record.json").write_text(json.dumps(done_record()))
+    live_record(repo).write_text(json.dumps(done_record()))
     code, out, err = run_script(START, {"cwd": str(repo), "hook_event_name": "SessionStart", "source": "startup"}, repo)
     data = json.loads(out)
     ctx = data.get("hookSpecificOutput", {}).get("additionalContext", "")
-    return code == 0 and "keep diffs small" in ctx and "status=done" in ctx, f"exit={code}; ctx={ctx[:120]!r}; err={err.strip()!r}"
+    return code == 0 and "keep diffs small" in ctx and "status: done" in ctx, f"exit={code}; ctx={ctx[:120]!r}; err={err.strip()!r}"
 
 
 def case_sessionstart_brief(tmp: Path) -> tuple[bool, str]:
@@ -1064,10 +1073,10 @@ CASES = [
     ("PreToolUse protect_harness blocks gate/hook edits by default", case_pretool_protect_harness_blocks_gate_edit),
     ("PreToolUse allows editing the agent record (not in the deny set)", case_pretool_allows_record_edit),
     ("PreToolUse allows the stop gate's git restore remedy string", case_pretool_allows_stop_gate_restore_remedy),
-    ("PreToolUse protect_harness=false allows gate-script edit", case_pretool_protect_harness_off_allows_gate_edit),
+    ("PreToolUse rejects changing the gate even with retired protection switch", case_pretool_retired_switch_cannot_disable_guard),
     ("PreToolUse missing runtime allows with a truthful warning", case_pretool_missing_runtime_allows_with_warning),
     ("PreToolUse scans via sys.executable without python3 on PATH", case_pretool_scans_without_python3_on_path),
-    ("PreToolUse legacy .quality-loop/config.json warns but still works", case_pretool_legacy_config_warns),
+    ("PreToolUse requires moving legacy config before edits", case_pretool_legacy_config_requires_migration),
     ("PreToolUse canonical quality-loop.config.json drives required mode", case_pretool_canonical_config_required),
     ("Stop gate blocks phantom done", case_stop_gate_blocks_phantom_done),
     ("Stop gate allows a repo with no record and no loop artifacts", case_stop_gate_allows_no_record_no_loop),

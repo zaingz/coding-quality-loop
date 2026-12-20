@@ -1835,8 +1835,8 @@ def case_check_config_always_prints_heterogeneity(tmp: Path) -> tuple[bool, str]
 
 def case_check_config_gate_config_only(tmp: Path) -> tuple[bool, str]:
     """v6.3: a quality-loop.config.json with NO orchestration sections
-    (profiles/steps) but the gate-config surface (base / tests / high_risk_paths
-    / protect_harness) validates the gate keys and exits 0. Malformed gate keys
+    (profiles/steps) but the gate-config surface (base / tests / high_risk_paths)
+    validates the gate keys and exits 0. Malformed gate keys
     still fail; a full config keeps the full validation path (heterogeneity
     line, not the gate-config note). Since v6.5.0 this repo's own config is the
     FULL orchestration shape with activated model_routing — it must take the
@@ -1846,7 +1846,7 @@ def case_check_config_gate_config_only(tmp: Path) -> tuple[bool, str]:
     #     with heterogeneity verified.
     gate_only = {"version": quality_loop.CONFIG_SCHEMA_VERSION,
                  "tests": {"path_markers": ["evals/cases/"]},
-                 "high_risk_paths": [], "protect_harness": False}
+                 "high_risk_paths": []}
     gate_path = tmp / "gate-only.json"
     gate_path.write_text(json.dumps(gate_only), encoding="utf-8")
     code_g, out_g, _ = run_cli("check-config", str(gate_path))
@@ -1864,14 +1864,14 @@ def case_check_config_gate_config_only(tmp: Path) -> tuple[bool, str]:
     # (b) A gate-config with a bad type fails loudly (not silently accepted).
     bad = {"version": quality_loop.CONFIG_SCHEMA_VERSION,
            "tests": {"path_markers": ["evals/", 7]},  # non-string marker
-           "protect_harness": "yes"}                   # non-bool
+           "protect_harness": False}                   # retired override
     bad_path = tmp / "bad-gate-config.json"
     bad_path.write_text(json.dumps(bad), encoding="utf-8")
     code_b, _, err_b = run_cli("check-config", str(bad_path))
     bad_ok = (
         code_b == 1
         and "tests.path_markers must be an array of non-empty strings" in err_b
-        and "protect_harness must be a boolean" in err_b
+        and "remove protect_harness" in err_b
     )
     # (c) Full config (profiles/steps present) is unchanged: still the full path.
     full = json.loads(EXAMPLE_CONFIG.read_text(encoding="utf-8"))

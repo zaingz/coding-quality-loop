@@ -51,9 +51,7 @@ hashes (or hashes the files directly) against the pinned release. Attestation
 hashes exclude `.quality-loop/` so record-only follow-up commits do not stale
 an attested review; any code edit after attestation still requires re-attesting.
 
-The shipped PreToolUse hook adds a runtime layer: with `protect_harness` on
-(the consumer default; this repo's own config sets it false because here the
-gate scripts are the workpiece under constant edit), edits to the helper
+The shipped PreToolUse hook protects gate files. Edits to the helper
 scripts, hook shims, and the canonical config — plus `rm` of the record/config
 — are denied at tool time. The active record is deliberately NOT in the
 edit-deny set: the lifecycle requires the agent to mutate its record

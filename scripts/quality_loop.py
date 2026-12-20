@@ -1618,7 +1618,7 @@ def _control_plane_shape_errors(control: Any) -> list[str]:
 
 def _gate_config_shape_errors(config: dict[str, Any]) -> list[str]:
     """Type-validate the deliberate gate-config surface — base /
-    tests.path_markers / high_risk_paths / protect_harness — the COMPLETE set
+    tests.path_markers / high_risk_paths — the COMPLETE set
     of gate knobs; everything else about the gates is deliberately not
     configurable. They are read best-effort at gate time, so shape errors must
     be loud at check-config time. Shared by the full-orchestration path and the
@@ -1643,9 +1643,8 @@ def _gate_config_shape_errors(config: dict[str, Any]) -> list[str]:
         not isinstance(hrp, list) or not all(isinstance(p, str) and p.strip() for p in hrp)
     ):
         errors.append("high_risk_paths must be an array of non-empty path strings")
-    protect = config.get("protect_harness")
-    if protect is not None and not isinstance(protect, bool):
-        errors.append("protect_harness must be a boolean")
+    if "protect_harness" in config:
+        errors.append("remove protect_harness. Installed gate files are always protected.")
     return errors
 
 
@@ -1664,8 +1663,8 @@ def check_config(args: argparse.Namespace) -> int:
 
     # Gate-config-only shape: a quality-loop.config.json with NO orchestration
     # sections (no profiles, no steps) but a real gate-config surface (some of
-    # base / tests / high_risk_paths / protect_harness) is a complete config for
-    # the diff-grounded gates alone — this repo dogfoods exactly that. Validate
+    # base / tests / high_risk_paths) is a complete config for
+    # the diff-grounded gates alone. Validate
     # the gate keys' types and stop; there is nothing to orchestrate, so the
     # profiles/steps/policy_guard/routing/heterogeneity checks are skipped. A
     # config carrying profiles OR steps takes the full validation path below.
@@ -1747,7 +1746,7 @@ def check_config(args: argparse.Namespace) -> int:
             errors.append(f"routing_defaults missing tier: {tier}")
 
     # The deliberate gate-config keys (base / tests.path_markers /
-    # high_risk_paths / protect_harness) — read best-effort at gate time, so
+    # high_risk_paths) — read best-effort at gate time, so
     # shape errors must be loud here. Shared with the gate-config-only path.
     errors.extend(_gate_config_shape_errors(config))
 
@@ -1798,23 +1797,30 @@ def check_config(args: argparse.Namespace) -> int:
 
 
 def _latest_record_summary(cwd: Path) -> dict[str, Any]:
-    """Return open risks and status from the most recent agent record."""
-    for path in (cwd / ".quality-loop" / "agent-record.json", cwd / "agent-record.json"):
-        if path.is_file():
-            try:
-                data = load_json(path)
-            except (json.JSONDecodeError, OSError):
-                return {"path": str(path), "error": "invalid JSON"}
-            return {
-                "path": str(path),
-                "task_id": data.get("task_id", "?"),
-                "goal": data.get("goal", ""),
-                "status": data.get("status", "?"),
-                "risk_tier": data.get("risk_tier", "?"),
-                "open_risks": data.get("open_risks", []),
-                "review_findings": data.get("review_findings", []),
-            }
-    return {}
+    """Read the live task without substituting an unrelated root-level file."""
+    name = os.environ.get("QUALITY_LOOP_RECORD")
+    path = cwd / (name or ".quality-loop/agent-record.json")
+    if not path.is_file():
+        if name:
+            return {"error": f"Missing Quality Loop record at {path}"}
+        if (cwd / "agent-record.json").is_file():
+            return {"error": "Move agent-record.json to .quality-loop/agent-record.json."}
+        return {}
+    try:
+        data = json.loads(path.read_text(encoding="utf-8"))
+        if not isinstance(data, dict):
+            raise ValueError
+    except (ValueError, OSError):
+        return {"path": str(path), "error": f"Invalid JSON record at {path}"}
+    return {
+        "path": str(path),
+        "task_id": data.get("task_id", "?"),
+        "goal": data.get("goal", ""),
+        "status": data.get("status", "?"),
+        "risk_tier": data.get("risk_tier", "?"),
+        "open_risks": data.get("open_risks", []),
+        "review_findings": data.get("review_findings", []),
+    }
 
 
 def _outcomes_tally(cwd: Path) -> str | None:
@@ -2612,8 +2618,7 @@ def main() -> int:
         default=".quality-loop/agent-record.json",
         help="Record path (default: %(default)s — the one canonical location; "
         "the attestation hash excludes .quality-loop/, so the record can keep "
-        "changing without staling reviews). A root ./agent-record.json is "
-        "still read as a fallback for one deprecation release.",
+        "changing without staling reviews).",
     )
     p_init.set_defaults(func=init_record)
 

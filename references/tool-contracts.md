@@ -51,10 +51,9 @@ everything else about the gates is intentionally not configurable:
 - `high_risk_paths` — extra path prefixes that force the diff-derived risk floor, for a repo
   whose auth/payments code lives outside the built-in defaults.
 
-Two further root keys are read by the PreToolUse guard, not the gates: `protect_harness`
-(boolean, default on — denies edits to the gate scripts, hook wiring, config, and install
-manifest) and `enforcement` (`"required"` opts into edit-before-plan blocking); see
-`references/enforcement-matrix.md`.
+The PreToolUse guard protects the gate scripts, hook wiring, config and
+manifest. Set `enforcement` to `"required"` for edit-before-plan blocking.
+See [host enforcement](enforcement-matrix.md).
 
 **Individual commands (for targeted checks):**
 
@@ -218,7 +217,7 @@ Shipped host hooks (see `references/enforcement-matrix.md`) block or escalate:
 - Production credentials, deploys, or destructive infrastructure commands (including
   sudo-wrapped forms, `git checkout -- <path>`, and force pushes).
 - Data deletion, irreversible migrations, or payment side effects.
-- Tampering with the harness itself (`protect_harness`, default on): edits to the helper
+- Tampering with the harness itself: edits to the helper
   scripts, hook shims, and the canonical config are denied — tamper evidence, not
   immutability. The active record is deliberately **not** denied (the lifecycle mutates it
   continuously; the `record` CLI is the sanctioned structured write), and `rm` of the record

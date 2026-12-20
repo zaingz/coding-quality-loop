@@ -136,14 +136,11 @@ local hook testing, but most generated host copies are intentionally ignored her
 the source templates under `hosts/`, `examples/`, `scripts/`, and `.claude/agents/`
 instead.
 
-**The deterministic layer is live in this repo.** Since v6.1.0, `.claude/settings.json`
-is committed: the SessionStart brief, PreToolUse guard, and Stop gate fire during CQL's
-own development, so a release can no longer ship a broken hook path unfelt. One honest
-carve-out: the repo's `quality-loop.config.json` sets `protect_harness: false`, because
-here the gate scripts are the workpiece — the guard's harness-file edit denies would
-make developing CQL impossible. The always-on destructive-command layer still applies,
-and consumer installs keep the default (on). If a hook misfires while you work, fix the
-hook — do not delete the settings file to get unstuck.
+The repository runs its own SessionStart, PreToolUse and Stop hooks through
+`.claude/settings.json`. Gate scripts, hook wiring and config are protected
+in every project. Changes to those files require a maintainer to edit or
+review them directly. Keep the hooks installed and exercise them with
+`python3 evals/run_hook_evals.py`.
 
 ## Reviewer independence
 

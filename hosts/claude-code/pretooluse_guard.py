@@ -9,7 +9,7 @@ import subprocess
 import sys
 from pathlib import Path
 
-from hooklib import deny_pretool, json_input, load_json, project_root
+from hooklib import deny_pretool, json_input, load_json, project_root, record_path
 
 # Every pattern is anchored to a command position (start of string/line or right
 # after ; & | $( or a backtick) so quoted or read-only mentions — e.g.
@@ -52,13 +52,13 @@ DESTRUCTIVE = [
     re.compile(_CMD + r"drop\s+database\b", re.I),
     re.compile(_CMD + r"truncate\s+table\b", re.I),
 ]
-# Deletion of the active record / loop state (protect_harness-gated below).
+# Deletion of the active record / loop state.
 RECORD_DESTRUCTIVE = [
     re.compile(_CMD + rf"rm(?={_SEG}(?:agent-record\.json|\.quality-loop\b|quality-loop\.config\.json))"),
 ]
 EDIT_TOOLS = {"Write", "Edit", "apply_patch"}
 
-# Repo-relative paths whose edit is denied while protect_harness is on.
+# Repo-relative paths whose edit is denied by the hook.
 # The agent record is deliberately NOT here: the lifecycle requires continuous
 # record mutation and no CLI subcommand writes it, so denying record edits only
 # funnels honest agents into Bash heredocs. Record integrity comes from the
@@ -83,22 +83,6 @@ def _command_texts(command: str) -> list[str]:
     for m in _SHELL_C.finditer(command):
         texts.append(m.group(1) or m.group(2) or "")
     return texts
-
-
-def _config(root: Path) -> dict:
-    """Load the loop config: root quality-loop.config.json is canonical; the old
-    .quality-loop/config.json is read as a one-release fallback with a warning."""
-    canonical = root / "quality-loop.config.json"
-    if canonical.is_file():
-        return load_json(canonical)
-    legacy = root / ".quality-loop" / "config.json"
-    if legacy.is_file():
-        print(
-            "quality-loop: .quality-loop/config.json is deprecated — move it to quality-loop.config.json at the repo root",
-            file=sys.stderr,
-        )
-        return load_json(legacy)
-    return {}
 
 
 def _protected_target(root: Path, tool_input: dict) -> str | None:
@@ -199,15 +183,7 @@ def _scan_text(root: Path, tool_input: dict) -> str | None:
     return None
 
 
-def _record(root: Path) -> dict:
-    for path in (root / ".quality-loop" / "agent-record.json", root / "agent-record.json"):
-        if data := load_json(path):
-            return data
-    return {}
-
-
-def _edit_before_plan_block(root: Path) -> str | None:
-    rec = _record(root)
+def _edit_before_plan_block(rec: dict) -> str | None:
     if rec.get("risk_tier") not in {"medium", "high"}:
         return None
     ok_status = rec.get("status") in {"implement", "verify", "review", "package", "done", "iterating"}
@@ -225,21 +201,19 @@ def main() -> int:
     root = project_root(data)
     tool = str(data.get("tool_name", ""))
     tool_input = data.get("tool_input") if isinstance(data.get("tool_input"), dict) else {}
-    cfg = _config(root)
-    protect = cfg.get("protect_harness") is not False  # default ON
     if tool == "Bash":
         texts = _command_texts(str(tool_input.get("command", "")))
         if any(p.search(t) for p in DESTRUCTIVE for t in texts):
             return deny_pretool("destructive Bash command blocked by Quality Loop pretooluse_guard")
-        if protect and any(p.search(t) for p in RECORD_DESTRUCTIVE for t in texts):
+        if any(p.search(t) for p in RECORD_DESTRUCTIVE for t in texts):
             return deny_pretool(
                 "destructive Bash command blocked: it would delete the Quality Loop record or "
                 ".quality-loop state, erasing the loop's tamper-evident audit trail. If the loop "
                 "should leave this repo, ask the user to remove it deliberately."
             )
     if tool in EDIT_TOOLS:
-        target = _protected_target(root, tool_input) if protect else None
-        if protect and target is None and tool == "apply_patch":
+        target = _protected_target(root, tool_input)
+        if target is None and tool == "apply_patch":
             target = _patch_protected_target(tool_input)
         if target:
             return deny_pretool(
@@ -252,8 +226,16 @@ def main() -> int:
             )
         if finding := _scan_text(root, tool_input):
             return deny_pretool(finding)
-        if cfg.get("enforcement") == "required" and (finding := _edit_before_plan_block(root)):
-            return deny_pretool(finding)
+        config = root / "quality-loop.config.json"
+        if not config.is_file() and (root / ".quality-loop" / "config.json").is_file():
+            return deny_pretool("Move .quality-loop/config.json to quality-loop.config.json before editing.")
+        try:
+            cfg = load_json(config)
+            if cfg.get("enforcement") == "required":
+                if finding := _edit_before_plan_block(load_json(record_path(root))):
+                    return deny_pretool(finding)
+        except ValueError as exc:
+            return deny_pretool(str(exc))
     return 0
 
 

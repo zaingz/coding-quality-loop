@@ -26,7 +26,7 @@
         "string",
         "null"
       ],
-      "description": "Default git base ref for the diff-grounded gates. Precedence: --base flag > QUALITY_LOOP_BASE env > this key > the built-in ladder (origin/main → origin/master → main → master). Together with tests.path_markers and high_risk_paths this is the COMPLETE deliberate gate-config surface; everything else about the gates is deliberately not configurable."
+      "description": "Default git base ref for the diff-grounded gates. Precedence: --base flag > QUALITY_LOOP_BASE env > this key > the default Git branch. A named ref must resolve. Together with tests.path_markers and high_risk_paths this is the COMPLETE deliberate gate-config surface; everything else about the gates is deliberately not configurable."
     },
     "tests": {
       "type": "object",
@@ -49,10 +49,6 @@
         "type": "string",
         "minLength": 1
       }
-    },
-    "protect_harness": {
-      "type": "boolean",
-      "description": "PreToolUse-guard key (not a gate key). Default when absent: on. The shipped guard denies edits to the gate scripts, hook shims, this config, and the install manifest — tamper evidence, not immutability. This repo's own config sets it false because here the gate scripts are the workpiece. Shape-validated by check-config."
     },
     "enforcement": {
       "type": "string",
