@@ -2349,10 +2349,6 @@ def helper_integrity() -> dict[str, str]:
             out[name] = hashlib.sha256(path.read_bytes()).hexdigest()
         except OSError:
             out[name] = "missing"
-    for name in ("quality_loop_compare.py", "quality_loop_observer.py"):
-        path = _comparison_dir() / name
-        if path.is_file():
-            out[name] = hashlib.sha256(path.read_bytes()).hexdigest()
     return out
 
 

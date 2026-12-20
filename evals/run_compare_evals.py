@@ -241,6 +241,106 @@ class Comparisons(unittest.TestCase):
         self.assertEqual(report["comparisons"][0]["state"], "unknown")
         self.assertEqual(git(repo, "status", "--porcelain"), "")
 
+    def test_early_failure_and_overlapping_runs(self):
+        repo = fixture(self.repo, "invoice")
+        record = json.loads((repo / RECORD).read_text())
+        first, single = record["acceptance_criteria"]
+        single["proving_command"] = SUITE
+        single["observations"][0]["case"] = first["observations"][0]["case"]
+        save(repo, record)
+        test = repo / "test_invoice.py"
+        test.write_text(test.read_text().replace("    def test_single(self):",
+                        "        self.fail('interrupted here')"))
+        commit(repo, "start")
+        invoice(repo)
+        commit(repo, "done")
+        self.assertEqual(states(compare(repo)), ["supported", "unknown"])
+
+        # The very same test sees a different value when selected alone.
+        repo = fixture(self.root / "overlap", "invoice")
+        test = repo / "test_invoice.py"
+        test.write_text(test.read_text().replace("import json", "import json, sys").replace(
+            'amount = str(total(["3.335"]))',
+            'amount = str(total(["3.335"])) if sys.argv[1] != "test_invoice" else "3.35"'))
+        commit(repo, "start")
+        invoice(repo)
+        commit(repo, "done")
+        report = compare(repo)
+        self.assertEqual(states(report), ["supported", "unknown"])
+        observation = report["comparisons"][0]["claims"][1]["observations"][0]
+        self.assertEqual(observation["candidate"]["conflicts"][0]["actual"], "3.35")
+
+    def test_redaction_and_invalid_batch_member(self):
+        repo = fixture(self.repo, "invoice")
+        commit(repo, "start")
+        path = repo / "invoice.py"
+        path.write_text(path.read_text().replace("return sum(", "return 'private message' # sum("))
+        commit(repo, "wrong")
+        data = compare(repo, "wrong", "absent")
+        self.assertNotIn("private message", json.dumps(data))
+        self.assertEqual(states(data), ["contradicted"] * 2)
+        self.assertEqual(data["comparisons"][1]["state"], "unknown")
+
+    def test_new_interface_and_trusted_fixture(self):
+        repo = fixture(self.repo, "invoice")
+        record = json.loads((repo / RECORD).read_text())
+        record["fixtures"] = ["values.json"]
+        record["acceptance_criteria"][0]["kind"] = "capability"
+        save(repo, record)
+        (repo / "values.json").write_text("[1,2]")
+        path = repo / "invoice.py"
+        before = path.read_text()
+        path.write_text("# no public API yet\n")
+        commit(repo, "start")
+        path.write_text(before)
+        invoice(repo)
+        commit(repo, "done")
+        (repo / "values.json").write_text("[]")
+        commit(repo, "changed")
+        report = compare(repo, "done", "changed")
+        self.assertEqual(states(report), ["supported", "unknown"])
+        self.assertEqual(states(report, 1), ["unknown", "unknown"])
+        self.assertEqual(report["comparisons"][0]["claims"][0]["reason"], "candidate only")
+        self.assertIn("values.json", report["comparisons"][1]["changed_reference_files"])
+
+    def test_human_judgment_and_later_reuse(self):
+        repo = fixture(self.repo, "undo")
+        record = json.loads((repo / RECORD).read_text())
+        # Simulated owner accepts either design. This checks provenance only.
+        record["acceptance_criteria"][-1].update(
+            decision="Inline countdown or a pending list",
+            evidence="Fixture acceptance note, revision 2")
+        save(repo, record)
+        commit(repo, "start", SOURCE)
+        commit(repo, "alternate", SOURCE.replace("self.now < self.deadlines[key]",
+                                                  "self.deadlines[key] > self.now"))
+        report = compare(repo)
+        self.assertEqual(states(report), ["supported"] * 7)
+        self.assertEqual(report["comparisons"][0]["claims"][-1]["reason"], "owner decision on record")
+
+    def test_undeclared_amendment_and_proposed_check(self):
+        repo = fixture(self.repo, "invoice")
+        # A human PR can predate its new (separately trusted) observer.
+        test = repo / "test_invoice.py"
+        text = test.read_text()
+        test.unlink()
+        commit(repo, "start")
+        test.write_text(text)
+        commit(repo, "independent")
+        test.unlink()
+        invoice(repo)
+        commit(repo, "human")
+        self.assertEqual(states(compare(repo)), ["unknown"] * 2)
+        observed = compare(repo, extra=("--reference", "independent"))
+        self.assertEqual(states(observed), ["supported"] * 2)
+        record = json.loads((repo / RECORD).read_text())
+        record["acceptance_criteria"].pop()
+        save(repo, record)
+        commit(repo, "amended")
+        data = compare(repo, "human", extra=("--reference", "amended"))
+        self.assertEqual(data["state"], "unknown")
+        self.assertIn("amendment", data["reason"])
+
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)

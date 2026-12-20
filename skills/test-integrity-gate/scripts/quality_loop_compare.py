@@ -32,6 +32,10 @@ BAD = "contradicted"
 GOOD = "supported"
 
 
+class MissingInput(ValueError):
+    """Only fixed, safe-to-print messages. No child output or local paths."""
+
+
 def digest(data):
     return hashlib.sha256(data).hexdigest()
 
@@ -252,6 +256,10 @@ def assess(ac, contract, before, after, changed):
     for field in ("why", "domain", "choice", "example"):
         if field in ac:
             claim[field] = ac[field]
+    if (kind == "judgment" and claim["authority"] == "owner" and present(claim["source"])
+            and present(ac.get("decision")) and present(ac.get("evidence")) and not changed):
+        return dict(claim, state=GOOD, decision=ac["decision"], evidence=ac["evidence"],
+                    reason="owner decision on record")
     if kind == "judgment" or claim["authority"] in ("inferred", "retrospective"):
         return dict(claim, state=CHOICE, reason=ac.get("choice") or "confirm this interpretation")
     if not present(claim["criterion"]) or claim["authority"] != "owner" or not present(claim["source"]):
@@ -282,16 +290,18 @@ def compare(base, candidates, reference, record, timeout):
     ref = resolve(reference) if reference else base
     trusted = snapshot(ref)
     original = trusted if ref == base else snapshot(base)
+    if record not in trusted:
+        raise MissingInput("no agreement on the trusted revision; select --record or pin a decision")
     contract = parse(trusted[record])
     fixtures = contract.get("fixtures", [])
     if not isinstance(fixtures, list) or not all(safe_path(p) and p in trusted for p in fixtures):
-        raise ValueError("fixture unavailable")
+        raise MissingInput("fixture unavailable on the trusted revision")
     inputs = [record, *fixtures]
     if record in original and original[record] != trusted[record]:
         amendment = contract.get("amendment", {})
         if (not isinstance(amendment, dict) or not all(present(amendment.get(key))
                 for key in ("scope", "why", "source")) or amendment.get("replaces") != base):
-            raise ValueError("unexplained reference change")
+            raise MissingInput("changed decision needs an amendment naming the base, scope, source and reason")
     criteria = contract["acceptance_criteria"]
     if not isinstance(criteria, list) or not criteria or len(criteria) > 100:
         raise ValueError("expected one to 100 criteria")
@@ -300,7 +310,7 @@ def compare(base, candidates, reference, record, timeout):
         raise ValueError("invalid required commands")
     commands = list(dict.fromkeys(required + [
         ac["proving_command"] for ac in criteria if isinstance(ac, dict)
-        and present(ac.get("proving_command")) and ac.get("kind") != "judgment"]))
+        and present(ac.get("proving_command"))]))
     if len(commands) > 32 or not 1 <= len(candidates) <= 32:
         raise ValueError("batch limit")
     runs = {}
@@ -315,8 +325,19 @@ def compare(base, candidates, reference, record, timeout):
     }
     if "amendment" in contract:
         output["amendment"] = contract["amendment"]
-    for revision in dict.fromkeys(map(resolve, candidates)):
-        files = snapshot(revision)
+    seen = set()
+    for index, candidate in enumerate(candidates):
+        revision = None
+        try:
+            revision = resolve(candidate)
+            if revision in seen:
+                continue
+            seen.add(revision)
+            files = snapshot(revision)
+        except (ValueError, OSError, subprocess.SubprocessError):
+            output["comparisons"].append({"candidate": revision, "state": UNKNOWN, "claims": [],
+                                          "reason": f"candidate {index + 1} unavailable or unsupported"})
+            continue
         if revision == ref and ref != base:
             raise ValueError("candidate cannot select its own reference")
         if files == original:
@@ -336,10 +357,12 @@ def compare(base, candidates, reference, record, timeout):
             cmd = ac.get("proving_command") if isinstance(ac, dict) else None
             touched = {p for p in new.get(cmd, {}).get("inputs", {}) if drift(p)}
             differences.update(touched)
-            claims.append(assess(ac, contract, old, new, touched or drift(ALLOW)))
+            claims.append(assess(ac, contract, old, new, touched or drift(record) or drift(ALLOW)))
         issues = [cmd for cmd in commands if new[cmd]["state"] != "passed"]
-        state = next((s for s in (BAD, CHOICE, UNKNOWN) if any(c["state"] == s for c in claims)),
-                     UNKNOWN if issues or differences else GOOD)
+        states = {c["state"] for c in claims}
+        if issues or differences:
+            states.add(UNKNOWN)
+        state = next(s for s in (BAD, UNKNOWN, CHOICE, GOOD) if s in states)
         output["comparisons"].append({"candidate": revision, "state": state, "claims": claims,
                                       "changed_reference_files": sorted(differences),
                                       "incomplete_commands": issues})
@@ -391,7 +414,7 @@ def render(report):
     if report.get("amendment"):
         lines.append("Amendment · " + json.dumps(report["amendment"]))
     for comparison in report["comparisons"]:
-        rev = comparison["candidate"]
+        rev = comparison["candidate"] or "?"
         lines.append(f"{base[:9]} → {rev[:9]} · {comparison['state']}")
         if comparison.get("reason"):
             lines.append(comparison["reason"])
@@ -400,6 +423,8 @@ def render(report):
             lines.append(f"  {claim['state']} · {claim['kind'] or 'untyped'} · {claim['criterion']}{note}")
             if claim.get("example") and claim["state"] != GOOD:
                 lines.append("    " + claim["example"])
+            if "decision" in claim:
+                lines.append(f"    Owner chose {claim['decision']} · {claim['evidence']}")
             for o in claim["observations"]:
                 if "candidate" not in o:
                     continue
@@ -409,6 +434,9 @@ def render(report):
                     if o["candidate"].get("window_ms") is not None:
                         line += f" through {o['candidate']['window_ms']} ms"
                     lines.append(line)
+                    for side in ("base", "candidate"):
+                        for peer in o[side].get("conflicts", []):
+                            lines.append(f"    {side} disagreed in {peer['command']} · {peer.get('actual', '?')}")
         for path in comparison.get("changed_reference_files", []):
             lines.append(f"  Review change to pinned input: {path}")
         for cmd in comparison.get("incomplete_commands", []):
@@ -428,6 +456,8 @@ def replay(report, standalone):
     args.extend(["--base", report["base"], "--record", report["record"],
                  "--reference", report["reference"], "--timeout", str(report["environment"]["timeout"])])
     for item in report["comparisons"]:
+        if item["candidate"] is None:
+            return "Resolve each missing candidate commit and retry."
         args.extend(["--candidate", item["candidate"]])
     return shlex.join(args + ["--json"])
 
@@ -448,9 +478,10 @@ def main(argv=None):
         report = compare(args.base, args.candidate or ["HEAD"], args.reference, args.record, args.timeout)
         report["reproduce"] = replay(report, Path(sys.argv[0]).name == "quality_loop_compare.py")
         summary = render(report)
-    except (ValueError, TypeError, KeyError, AttributeError, OSError, subprocess.SubprocessError, RecursionError):
+    except (ValueError, TypeError, KeyError, AttributeError, OSError, subprocess.SubprocessError, RecursionError) as exc:
         report = {"schema": "cql.compare.v1", "advisory": True, "state": UNKNOWN,
-                  "reason": "check commits, trusted decision, amendments, observer and supported snapshot limits"}
+                  "reason": str(exc) if isinstance(exc, MissingInput) else
+                  "check commits, trusted decision, amendments, observer and supported snapshot limits"}
         summary = render(report)
     encoded = json.dumps(report, indent=2, allow_nan=False)
     if args.output:

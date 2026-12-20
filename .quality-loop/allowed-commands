@@ -11,3 +11,7 @@ python3 scripts/quality_loop.py check-config quality-loop.config.json
 python3 scripts/quality_loop.py diff-audit --base origin/main
 python3 scripts/quality_loop.py eval-cases evals/cases
 python3 scripts/quality_loop.py eval-cases evals/cases --config assets/quality-loop.config.example.json
+# Advisory comparisons, installed delivery and the independent study protocol
+python3 evals/run_compare_evals.py
+python3 evals/run_delivery_evals.py
+python3 evals/run_study_evals.py
