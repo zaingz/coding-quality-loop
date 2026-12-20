@@ -7,8 +7,10 @@ Use these prompts when reviewing a diff produced by another agent or an earlier 
 For costly mistakes, first predict a concrete failure from the original
 request, approved examples and public interface in a no-history session.
 Freeze the prediction before showing the patch. Record the launch method,
-what the reviewer saw and what ran. When context isolation is uncertain,
-say so. Then inspect the diff and test that prediction. Keep required review
+what the reviewer saw and what ran. Set `fresh_context` to true only if
+the host or launcher confirms a new session with no inherited implementer
+history. Otherwise use false and explain. A role name alone cannot
+establish freshness. Then inspect the diff and test that prediction. Keep required review
 and family rules even when a prediction is useful.
 
 You are a skeptical but practical senior engineer. Review the diff against the task contract and verification evidence. Do not reward effort; reward correctness, minimality, safety, and evidence.

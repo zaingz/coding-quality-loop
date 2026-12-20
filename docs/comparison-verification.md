@@ -75,8 +75,8 @@ with local loopback access. The comparison suites are counted separately.
 
 | Command | Coverage |
 | --- | --- |
-| `python3 evals/run_compare_evals.py` | 29 groups using real commits, native failures, controls, stale or malformed inputs, privacy checks, fixture drift and partial results. |
-| `python3 evals/run_delivery_evals.py` | 7 groups. Installed Codex and Claude Code SessionStart, PreToolUse and Stop commands. Standalone and offline packed npm. Both composite Action Bash blocks on nonempty PR and combined builds, strict failure, human PR, empty-diff refusal, routine edit and scoped reversal. |
+| `python3 evals/run_compare_evals.py` | 31 groups using real commits, native failures, controls, stale or malformed inputs, privacy checks, fixture drift, partial results and process cleanup. |
+| `python3 evals/run_delivery_evals.py` | 8 groups. Installed Codex and Claude Code SessionStart, PreToolUse and Stop commands. Standalone and offline packed npm. Both composite Action Bash blocks on nonempty PR and combined builds, strict failure, human PR, empty-diff refusal, routine edit, scoped reversal and portable replay. |
 | `python3 evals/run_study_evals.py` | 3 groups covering the frozen sample, assignment, blind scoring, changed materials and exact advancement boundaries with disposable plumbing controls. |
 
 The new suites ran locally on macOS with Python 3.10.17, 3.11.15 and
@@ -134,7 +134,21 @@ Conflicting readings flag possible violations. Changing the reference's
 existing probes requires an explanation. An identical tree with a new
 commit ID cannot serve as its own reference.
 
+Safety review at `745da50` approved advisory use with caveats. An
+external runner path appeared in shared reports. Reproduced with a
+synthetic directory name and removed the path. Replays use the local
+install, `cql` or a trusted `CQL_ROOT`. A sleeping child held a file lock
+until cleanup. Normal exit and timeout both released it and removed
+the scratch directory. Simulated denial of group cleanup now preserves
+a witnessed disclosure and withholds support from that run.
+
 The v6.7.0 and local gates both refused an unconfirmed fresh context.
+The reviewer cards identify a launcher-confirmed session without prior
+implementer history as valid evidence. The existing verifier reads the
+checkout's allowed commands. This repository adds only the three exact
+local eval commands above for its own verification. Inspect those scripts
+and the list before running them. The opt-in comparison reads its allowed
+selectors from the trusted reference instead.
 The example workflow pins the event's actual base for new adopters.
 The Action's default inputs and strict legacy checks remain unchanged.
 The separate local record binds the actual reviewer verdicts to the

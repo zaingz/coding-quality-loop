@@ -8,7 +8,8 @@ Re-verify after CLI upgrades — flags move.
 **The caveat first:** harness diversity does not guarantee model heterogeneity.
 A different CLI can host the same model family. `check-config` stays the
 arbiter: it compares the resolved model *families* across hosts, and
-`verify-gates` string-compares reviewer ≠ implementer on the record. Declare
+`verify-gates` checks reviewer identity, context and the applicable
+model-family rules on the record. Declare
 your topology in `model_routing` (`agents: {name: {host, class}}` +
 `main_session`) so the check sees what you actually run — see `assets/routing/`
 for pre-validated variants.
@@ -49,10 +50,9 @@ stays host-neutral rather than claiming model heterogeneity.
 | verification runner | `droid-glm-exec --cwd "$PWD" --mode verify --prompt-file verify-prompt.md` | Droid/GPT-5.6 Sol/high |
 | fresh or security reviewer | `codex-exec --cwd "$PWD" --mode review --prompt-file reviewer-prompt.md` | fresh Codex/GPT-5.6 Sol/xhigh, read-only |
 
-This same-model implementation/review route is an explicit same-model,
-separate-host/session exception — it is not model heterogeneity. Fresh
-context, separate hosts, a non-editing reviewer, deterministic gates, and
-supervisor verification remain mandatory and provide the independence boundary.
+Using the same model on two hosts cannot satisfy high-risk review.
+Choose a different family for both required reviewers and start each
+in a separate session.
 
 The reviewer legs run read-only; `codex exec -s workspace-write` exists for a
 Codex-implementer topology, not for review legs.
@@ -70,10 +70,13 @@ Codex-implementer topology, not for review legs.
     codex exec -s read-only -m gpt-5.6-sol; echo "exit=$?"
   ```
 
-  then append the command to `commands_run` with `result: pass|fail` and the
-  output as `evidence`, and add it to `.quality-loop/allowed-commands` so
-  `run-evidence` can re-execute it. A reviewer verdict goes into
-  `independent_review` with `fresh_context: true` and `ran_checks`.
+  Save the reviewer's verdict in `independent_review` with `ran_checks`.
+  Use `fresh_context: true` only when the host or launcher confirms a
+  separate session with no inherited implementer history. Record an
+  uncertain launch as false. The existing gate requires confirmed freshness.
+  Use `commands_run` and `.quality-loop/allowed-commands` for reviewed,
+  repeatable local evidence commands. Keep provider calls out of automatic
+  replay.
 - **Model swaps mid-run:** if the implementer leg escalates (two verified
   failures on the same check), record the event in `escalations` citing the
   failing `commands_run` entries — `verify-gates` rejects escalations that cite
