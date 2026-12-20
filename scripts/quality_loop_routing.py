@@ -37,7 +37,7 @@ HOSTS: dict[str, dict[str, Any]] = {
         "kind": "print",
         "agent_dir": None,
         "thinking_key": None,
-        "supported_thinking": {"minimal", "low", "medium", "high"},
+        "supported_thinking": {"low", "medium", "high"},
     },
     "pi": {
         "kind": "print",
@@ -61,12 +61,8 @@ AGENT_ROLE_NOTES = {
     "quality-loop-security-reviewer": "Security review at risk boundaries (fresh session)",
 }
 
-# Reviewer heterogeneity is enforced on the model FAMILY, not the CLI (harness
-# diversity does not guarantee model heterogeneity). Family is best-effort: an
-# explicit "family" field on a host_models class block always wins; otherwise
-# the model id is tokenized and matched against this table. A miss or an
-# ambiguous match degrades to None and callers SKIP the check -- unknown ids
-# (BYOK custom:<id>, proxies) must never false-positive.
+# Canonical IDs and host aliases identify the model even if a copied preset
+# still contains a previous family label. Private IDs can declare their family.
 WELL_KNOWN_FAMILIES = {
     "claude": "claude",
     "sonnet": "claude",
@@ -123,38 +119,21 @@ def merged_families(section: Any) -> dict[str, str]:
     }
 
 
-def model_family(model: Any, declared: Any = None, extra: Any = None) -> str | None:
-    """Best-effort model family for heterogeneity checks.
-
-    An explicit declared family wins. ``extra`` (a merged_families table from
-    ``model_routing.families``) is consulted next by exact id then longest
-    prefix, and its entries are merged OVER the built-ins for the token pass.
-    Otherwise the id is lowercased, split on non-alphanumerics, and
-    token-matched against WELL_KNOWN_FAMILIES so aliases (``sonnet``) and
-    channel ids (``anthropic/claude-sonnet-5-5``) meet in the same family.
-    Placeholder, unknown, or ambiguous (tokens matching more than one family)
-    ids return None -- callers must skip, never fail.
-    """
+def model_family(model: Any, declared: Any = None, extra: dict[str, str] | None = None) -> str | None:
+    """Resolve public model IDs first, then declared private IDs. Never guess from interior words."""
+    name = model.strip().lower() if isinstance(model, str) else ""
+    short = name.rsplit("/", 1)[-1]
+    prefix = short.split("-", 1)[0]
+    if short in WELL_KNOWN_FAMILIES:
+        return WELL_KNOWN_FAMILIES[short]
+    if prefix in ("claude", "gpt", "codex", "glm", "gemini", "grok"):
+        return WELL_KNOWN_FAMILIES[prefix]
     if isinstance(declared, str) and declared.strip():
         return declared.strip().lower()
-    if is_placeholder_model(model):
-        return None
-    s = model.strip().lower()
-    table = WELL_KNOWN_FAMILIES
-    if isinstance(extra, dict) and extra:
-        norm = {
-            str(k).strip().lower(): str(v).strip().lower()
-            for k, v in extra.items()
-            if isinstance(k, str) and isinstance(v, str) and k.strip() and v.strip()
-        }
-        for key in sorted(norm, key=len, reverse=True):  # longest prefix wins
-            if s == key or s.startswith(key):
-                return norm[key]
-        table = {**WELL_KNOWN_FAMILIES, **norm}
-    tokens = re.split(r"[^a-z0-9]+", s)
-    families = {table[t] for t in tokens if t in table}
-    if len(families) == 1:
-        return families.pop()
+    if extra and not is_placeholder_model(name):
+        for key in sorted(extra, key=len, reverse=True):
+            if name.startswith(key):
+                return extra[key]
     return None
 
 

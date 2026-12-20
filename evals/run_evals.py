@@ -1650,6 +1650,15 @@ def case_same_family_review_is_blocked(tmp: Path) -> tuple[bool, str]:
         code_a == 1 and "uses the implementer model family (claude)" in out_a
     )
 
+    stale_claim = passing_medium(models_used=same_family_models,
+                                 independent_review=dict(same_family_review, family="gpt"))
+    code_label, out_label = verify_gates(tmp, stale_claim)
+    stale_label_blocked = code_label == 1 and "uses the implementer model family (claude)" in out_label
+    private = passing_medium(models_used=[{"role": "implementer", "model": "private-r1"}],
+                             independent_review=dict(same_family_review, model="PRIVATE-R1"))
+    code_private, out_private = verify_gates(tmp, private)
+    private_blocked = code_private == 1 and "same model as the implementer" in out_private
+
     security_findings = quality_loop._review_family_findings(
         {"models_used": same_family_models, "security_review": same_family_review},
         "security_review",
@@ -1678,6 +1687,8 @@ def case_same_family_review_is_blocked(tmp: Path) -> tuple[bool, str]:
         high_blocked,
         explicit_model_wins,
         actual_same_blocked,
+        stale_label_blocked,
+        private_blocked,
         security_message_honest,
         schema_rejects_extra,
     ))
@@ -1686,7 +1697,7 @@ def case_same_family_review_is_blocked(tmp: Path) -> tuple[bool, str]:
         f"retired(exit={code_f},blocked={retired_blocked}); "
         f"high(exit={code_h},blocked={high_blocked}); "
         f"precedence=(cross={explicit_model_wins},same={actual_same_blocked}); "
-        f"security_message={security_message_honest}; schema={schema_rejects_extra}"
+        f"labels={stale_label_blocked}; private={private_blocked}; security_message={security_message_honest}; schema={schema_rejects_extra}"
     )
 
 

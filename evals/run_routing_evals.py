@@ -729,8 +729,17 @@ def case_family_unknown_skips(tmp: Path) -> tuple[bool, str]:
     code3, _, err3 = run_cli("check-config", str(p3))
     declared_flagged = code3 == 1 and "same model family" in err3
 
-    ok = byok_ok and inherit_ok and declared_flagged
-    return ok, f"byok(exit={code1}); inherit(exit={code2}); declared_family(exit={code3},flagged={declared_flagged})"
+    # Changing a public model ID without clearing its old family label must
+    # never keep a stale cross-family verification green.
+    preset = json.loads((ROOT / "assets/routing/balanced.json").read_text())
+    preset["host_models"]["codex"]["strong_reasoning"].update(
+        model="anthropic/claude-opus-5-5", family="gpt")
+    preset["families"] = {"anthropic/": "gpt"}
+    resolved = qlroute.resolve_heterogeneity(dict(load_example(), model_routing=preset))
+    stale_blocked = resolved["status"] == "same-family" and bool(resolved["errors"])
+    private_unknown = qlroute.model_family("custom:my-sol-proxy") is None
+    ok = byok_ok and inherit_ok and declared_flagged and stale_blocked and private_unknown
+    return ok, f"byok(exit={code1}); inherit(exit={code2}); declared_family(exit={code3},flagged={declared_flagged}); stale_blocked={stale_blocked}; private_unknown={private_unknown}"
 
 
 def case_topology_validation(tmp: Path) -> tuple[bool, str]:
@@ -1021,7 +1030,7 @@ CASES = [
     ("multi-host: --host filters to that host's slice only", case_multihost_host_filter),
     ("cross-host family heterogeneity: reject shared families and retired overrides", case_cross_host_family),
     ("alias hole: 'sonnet' vs 'claude-opus-5-5' same family fails on one host", case_family_alias_hole),
-    ("unknown/BYOK/placeholder ids skip the family check; declared family wins", case_family_unknown_skips),
+    ("private IDs support explicit families and public IDs resist stale labels", case_family_unknown_skips),
     ("topology validation rejects malformed host/class/main_session/family fields", case_topology_validation),
     ("brief multi-host: per-host lines, print-only label, main session, drift", case_brief_multihost),
     ("shipped routing variants are check-config-clean with floors held", case_routing_variants_validate),

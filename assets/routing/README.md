@@ -44,7 +44,8 @@ python3 scripts/quality_loop.py setup-models --dry-run
 
 Expect `verified (claude vs gpt)`. A skipped check means the declared models could
 not establish independence. For a private model ID, declare its actual `family`.
-The same family cannot review its own work.
+A known model ID takes precedence over a family label. The same family cannot
+review its own work. Identical private IDs also fail the check.
 
 Run `python3 scripts/quality_loop.py setup-models`. This updates the
 [Claude agent files](https://code.claude.com/docs/en/sub-agents#choose-a-model).

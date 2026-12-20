@@ -6,24 +6,20 @@
     "claude-code": {
       "cheap_fast": {
         "model": "claude-sonnet-5-5",
-        "family": "claude",
         "thinking": "low"
       },
       "strong_reasoning": {
         "model": "claude-fable-5-2",
-        "family": "claude",
         "thinking": "high"
       },
       "code_specialized": {
         "model": "claude-fable-5-2",
-        "family": "claude",
         "thinking": "high"
       }
     },
     "codex": {
       "strong_reasoning": {
         "model": "gpt-6.3-astra",
-        "family": "gpt",
         "thinking": "high"
       }
     }

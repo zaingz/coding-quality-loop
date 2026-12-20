@@ -303,12 +303,10 @@
     "host_models": {
       "claude-code": {
         "cheap_fast": {
-          "model": "claude-haiku-5-5",
-          "family": "claude"
+          "model": "claude-haiku-5-5"
         },
         "strong_reasoning": {
-          "model": "claude-opus-5-5",
-          "family": "claude"
+          "model": "claude-opus-5-5"
         },
         "code_specialized": {
           "model": "inherit"
@@ -329,17 +327,14 @@
       "codex": {
         "cheap_fast": {
           "model": "gpt-6-luna",
-          "family": "gpt",
           "thinking": "low"
         },
         "strong_reasoning": {
           "model": "gpt-6.2-sol",
-          "family": "gpt",
           "thinking": "high"
         },
         "code_specialized": {
           "model": "gpt-6.1-terra",
-          "family": "gpt",
           "thinking": "high"
         }
       },

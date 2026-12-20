@@ -287,7 +287,7 @@
                     "string",
                     "null"
                   ],
-                  "description": "Optional model family (e.g. claude, gpt, glm) for the reviewer-heterogeneity check. Wins over the well-known-prefix match; unknown families are skipped, never failed."
+                  "description": "Declare a family for private model IDs. A known public ID or alias determines its own family."
                 },
                 "thinking": {
                   "type": [
@@ -398,7 +398,7 @@
             "type": "string",
             "minLength": 1
           },
-          "description": "User-taught model families: {model-id-or-prefix: family}, merged OVER the built-in well-known table so new model names classify without a release. Matched by exact id, then longest prefix, then as extra tokens; an explicit per-block family field still wins. Without an entry, unknown ids make the heterogeneity check report SKIPPED."
+          "description": "Families for private IDs, matched by longest prefix. Use an explicit block family for exceptions. Unknown families are reported as skipped."
         },
         "as_of": {
           "type": "string",

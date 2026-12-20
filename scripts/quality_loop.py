@@ -330,11 +330,17 @@ def _role_model(
     return None, None
 
 
-def _resolved_review_families(
-    record: dict[str, Any],
-    review: dict[str, Any],
-    label: str,
-) -> tuple[str | None, str | None]:
+def _retired_review_fields(review: dict[str, Any], label: str) -> list[str]:
+    if "same_family_fallback" in review or "same_family_fallback_reason" in review:
+        return [f"{label} no longer accepts same_family_fallback. Use a different family."]
+    return []
+
+
+def _review_family_findings(record: dict[str, Any], label: str) -> list[str]:
+    review = record.get(label)
+    if not isinstance(review, dict):
+        return []
+    findings = _retired_review_fields(review, label)
     impl_model, impl_declared = _role_model(
         record.get("models_used"), {"implementer", "main_session"}
     )
@@ -351,34 +357,13 @@ def _resolved_review_families(
         review_declared = None
     if isinstance(explicit_family, str) and explicit_family.strip():
         review_declared = explicit_family.strip()
-    impl_family = (
-        qlroute.model_family(impl_model, impl_declared) if impl_model else impl_declared
-    )
-    reviewer_family = (
-        qlroute.model_family(review_model, review_declared)
-        if review_model
-        else review_declared
-    )
-    return (
-        impl_family.lower() if isinstance(impl_family, str) else None,
-        reviewer_family.lower() if isinstance(reviewer_family, str) else None,
-    )
-
-
-def _retired_review_fields(review: dict[str, Any], label: str) -> list[str]:
-    if "same_family_fallback" in review or "same_family_fallback_reason" in review:
-        return [f"{label} no longer accepts same_family_fallback. Use a different family."]
-    return []
-
-
-def _review_family_findings(record: dict[str, Any], label: str) -> list[str]:
-    review = record.get(label)
-    if not isinstance(review, dict):
-        return []
-    findings = _retired_review_fields(review, label)
-    impl_family, reviewer_family = _resolved_review_families(record, review, label)
+    impl_family = qlroute.model_family(impl_model, impl_declared)
+    reviewer_family = qlroute.model_family(review_model, review_declared)
     if impl_family and impl_family == reviewer_family:
         findings.append(f"{label} uses the implementer model family ({impl_family}). Use a different family.")
+    elif (not qlroute.is_placeholder_model(impl_model) and review_model
+          and impl_model.casefold() == review_model.casefold()):
+        findings.append(f"{label} uses the same model as the implementer. Use a different family.")
     return findings
 
 
