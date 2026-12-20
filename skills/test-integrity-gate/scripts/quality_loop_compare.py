@@ -30,7 +30,8 @@ UNKNOWN = "unknown"
 CHOICE = "decision needed"
 BAD = "contradicted"
 GOOD = "supported"
-INCOMPLETE = {"skipped", "error", "timeout", "interrupted"}
+CLEANUP_UNKNOWN = "cleanup unconfirmed"
+INCOMPLETE = {"skipped", "error", "timeout", "interrupted", CLEANUP_UNKNOWN}
 
 
 class MissingInput(ValueError):
@@ -146,26 +147,40 @@ def execute(files, module, selector, observer, timeout):
             with path.open("xb") as stream:
                 stream.write(content)
         env = {"HOME": temp, "TMPDIR": temp, "PATH": os.defpath, "LANG": "C", "TZ": "UTC"}
+        cleanup_unknown = False
         with subprocess.Popen([sys.executable, "-I", "-S", "-B", str(OBSERVER),
                                selector, module, observer],
                               cwd=temp, env=env, stdin=subprocess.DEVNULL, stdout=out,
                               stderr=subprocess.DEVNULL, start_new_session=True) as process:
+            code = None
             try:
                 code = process.wait(timeout=timeout)
             except subprocess.TimeoutExpired:
-                code = None
+                pass
             finally:
                 try:
                     os.killpg(process.pid, signal.SIGKILL)
                 except ProcessLookupError:
                     pass
+                except PermissionError:
+                    # The observer may have exited but left a child in the
+                    # group. Never call that a clean successful run.
+                    cleanup_unknown = True
+                    if code is None:
+                        process.kill()
         if code or out.tell() > 1024 * 1024:
             return {"state": "runner error"}
         out.seek(0)
         try:
-            return read_run(out.read(), code is None)
+            result = read_run(out.read(), code is None)
         except (ValueError, KeyError, TypeError, IndexError, RecursionError):
             return {"state": "invalid output"}
+        if cleanup_unknown:
+            result["state"] = CLEANUP_UNKNOWN
+            for case in result["cases"].values():
+                if case["state"] in ("passed", "failed"):
+                    case["state"] = CLEANUP_UNKNOWN
+        return result
 
 
 def observer_matches(selector, paths):
@@ -207,7 +222,11 @@ def run(files, reference, inputs, command, timeout):
     start = time.monotonic()
     clean = {p: v for p, v in files.items() if not p.endswith((".pyc", ".pyo"))}
     clean.update({p: reference[p] for p in pinned})
-    result = execute(clean, module, selector, observer, timeout)
+    try:
+        result = execute(clean, module, selector, observer, timeout)
+    except OSError:
+        # A local file or process error belongs to this run, not the batch.
+        result = {"state": "runner error"}
     result.update(observer=observer, observer_sha256=digest(reference[observer]),
                   inputs={p: digest(reference[p]) for p in sorted(pinned)},
                   duration_ms=round(1000 * (time.monotonic() - start)))

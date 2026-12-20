@@ -2,10 +2,13 @@
 from __future__ import annotations
 
 import json
+import os
 from pathlib import Path
+import runpy
 import subprocess
 import sys
 import tempfile
+import time
 import unittest
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -13,6 +16,7 @@ sys.path.insert(0, str(ROOT / "examples/comparison"))
 from demo import LEAK, OLD, RECORD, SOURCE, commit, fixture, git, linked, save, undo
 
 CLI = ROOT / "scripts/quality_loop.py"
+READER = ROOT / "skills/test-integrity-gate/scripts/quality_loop_compare.py"
 SUITE = "python3 -m unittest test_invoice"
 COMMANDS = [SUITE, SUITE + ".Invoice.test_multi", SUITE + ".Invoice.test_single"]
 UPDATE = 'cents(sum(Decimal(line) for line in lines))'
@@ -437,7 +441,6 @@ class Comparisons(unittest.TestCase):
         with (repo / "invoice.py").open("a") as fh:
             fh.write('\nimport os\nassert "CQL_TEST_PRIVATE" not in os.environ\n')
         commit(repo, "done")
-        import os
         from unittest.mock import patch
         with patch.dict(os.environ, CQL_TEST_PRIVATE="not-for-observer"):
             report = compare(repo)
@@ -445,6 +448,61 @@ class Comparisons(unittest.TestCase):
         self.assertEqual(report["comparisons"][0]["incomplete_commands"], data["required_commands"])
         self.assertEqual(report["comparisons"][0]["state"], "unknown")
         self.assertEqual(git(repo, "status", "--porcelain"), "")
+
+    def test_runner_cleans_children_and_files(self):
+        import fcntl
+        execute = runpy.run_path(str(READER))["execute"]
+        # A sleeping child holds a lock after its parent finishes. The lock
+        # disappears on exit, even before an orphaned child is reaped.
+        for delay, state in [(0, "passed"), (8, "timeout")]:
+            marker = self.root / state
+            child = """import fcntl, sys, time
+with open(sys.argv[1], 'w') as marker:
+    fcntl.flock(marker, fcntl.LOCK_EX)
+    print('ready', flush=True)
+    time.sleep(10)
+"""
+            source = f"""import subprocess, sys, time, unittest
+from pathlib import Path
+class Probe(unittest.TestCase):
+    def test_child(self):
+        scratch = Path.cwd() / 'scratch'
+        scratch.touch()
+        child = subprocess.Popen([sys.executable, '-I', '-S', '-c', {child!r}, {str(marker)!r}],
+                                 stdout=subprocess.PIPE, text=True)
+        self.assertEqual(child.stdout.readline().strip(), 'ready')
+        Path({str(marker)!r}).write_text(str(scratch))
+        time.sleep({delay})
+"""
+            result = execute({"test_probe.py": source.encode()}, "test_probe", "test_probe",
+                             "test_probe.py", 2)
+            self.assertEqual(result["state"], state)
+            scratch = Path(marker.read_text())
+            self.assertTrue(scratch.is_absolute())
+            self.assertFalse(scratch.parent.exists())
+            with marker.open("r+") as stream:
+                deadline = time.monotonic() + 2
+                while True:
+                    try:
+                        fcntl.flock(stream, fcntl.LOCK_EX | fcntl.LOCK_NB)
+                        break
+                    except BlockingIOError:
+                        self.assertLess(time.monotonic(), deadline, "child still holds the lock")
+                        time.sleep(0.02)
+
+    def test_unconfirmed_cleanup_preserves_counterexamples(self):
+        from unittest.mock import patch
+        reader = runpy.run_path(str(READER))
+        repo = undo(self.repo)
+        self.addCleanup(os.chdir, Path.cwd())
+        os.chdir(repo)
+        # Simulate a permission error after an ordinary observer already
+        # exited. No child is created by these native tests.
+        with patch("os.killpg", side_effect=PermissionError):
+            result = reader["compare"]("start", ["leak", "fixed"], None, str(RECORD), 10)
+        self.assertEqual(states(result)[1], "contradicted")
+        self.assertEqual(states(result, 1)[1], "unknown")
+        self.assertIn("cleanup", result["comparisons"][1]["claims"][1]["reason"])
 
     def test_early_failure_and_overlapping_runs(self):
         repo = fixture(self.repo, "invoice")

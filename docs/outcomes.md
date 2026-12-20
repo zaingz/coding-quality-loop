@@ -205,6 +205,10 @@ The reader runs the selector directly with isolated Python, a minimal
 environment, separate temp directories, a POSIX process group and a
 per-command timeout (10 seconds by default, up to 120). Limit batches to
 32 candidates, 32 commands and 100 criteria. Use synthetic examples.
+An observer and its process group are stopped after a run or timeout.
+If permission to stop the group is denied, `cleanup unconfirmed` withholds
+support from that run and retains measured violations. Discard that
+environment before retrying. Process groups cannot contain arbitrary code.
 Free-form command output is discarded. Observation text and objects are
 redacted. Only agreed case names are listed in the command inventory.
 Treat approved prose, repository paths, test IDs, commands, numbers,
