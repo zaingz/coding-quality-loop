@@ -147,7 +147,9 @@ agreed value. Match `case`, `effect` and `want` in each observation. Use
 simple JSON values. Lists of event times are nonnegative integer milliseconds.
 An empty expected list always needs the absence controls. Run a named module,
 class or method with an exact `python3 -m unittest test_module[.Class[.method]]`
-selector. Declare dependent test data or helpers in `fixtures` and additional
+selector. A dotted package prefix is allowed. There must be exactly one
+matching `test_*.py` module on the trusted revision. Declare dependent
+test data or helpers in `fixtures` and additional
 mandatory selectors in `required_commands`. Keep unsupported checks in CI.
 Unknown or missing observations cannot pass. A completed observation can
 remain valid even if another case fails. A violation stays visible after a

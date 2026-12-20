@@ -24,7 +24,7 @@ import time
 RECORD = ".quality-loop/expectations.json"
 ALLOW = ".quality-loop/allowed-commands"
 OBSERVER = Path(__file__).resolve().with_name("quality_loop_observer.py")
-COMMAND = re.compile(r"python3 -m unittest ((?:[a-zA-Z_]\w*\.)*?test_\w+)(\.\w+(?:\.\w+)?)?", re.ASCII)
+COMMAND = re.compile(r"python3 -m unittest ([a-zA-Z_]\w*(?:\.[a-zA-Z_]\w*)*)", re.ASCII)
 KINDS = {"repair", "preserve", "capability", "invariant", "absence"}
 UNKNOWN = "unknown"
 CHOICE = "decision needed"
@@ -133,7 +133,7 @@ def read_run(raw, timed_out):
     return result
 
 
-def execute(files, module, suffix, observer, timeout):
+def execute(files, module, selector, observer, timeout):
     """Bound each process. The outer machine must also be disposable for untrusted code."""
     if os.name != "posix":
         return {"state": "requires POSIX process groups"}
@@ -146,7 +146,7 @@ def execute(files, module, suffix, observer, timeout):
                 stream.write(content)
         env = {"HOME": temp, "TMPDIR": temp, "PATH": os.defpath, "LANG": "C", "TZ": "UTC"}
         with subprocess.Popen([sys.executable, "-I", "-S", "-B", str(OBSERVER),
-                               module + suffix, module, observer],
+                               selector, module, observer],
                               cwd=temp, env=env, stdin=subprocess.DEVNULL, stdout=out,
                               stderr=subprocess.DEVNULL, start_new_session=True) as process:
             try:
@@ -172,10 +172,20 @@ def run(files, reference, inputs, command, timeout):
     match = COMMAND.fullmatch(command)
     if not match or command not in reference.get(ALLOW, b"").decode().splitlines():
         return {"state": "not an allowed unittest selector"}
-    module, suffix = match.groups()
-    observer = module.replace(".", "/") + ".py"
-    if observer not in reference:
+    # A package or method can itself start with test_. Resolve the module
+    # on the trusted tree, leaving at most a class and method as suffix.
+    selector = match.group(1)
+    parts = selector.split(".")
+    matches = []
+    for i in range(max(1, len(parts) - 2), len(parts) + 1):
+        path = "/".join(parts[:i]) + ".py"
+        if parts[i - 1].startswith("test_") and path in reference:
+            matches.append((".".join(parts[:i]), path))
+    if not matches:
         return {"state": "observer unavailable"}
+    if len(matches) > 1:
+        return {"state": "ambiguous observer module"}
+    module, observer = matches[0]
     # Overlay a separately approved new probe on both builds. An edit/removal
     # in the candidate is never silently substituted for a trusted observer.
     pinned = {*inputs, observer}
@@ -188,7 +198,7 @@ def run(files, reference, inputs, command, timeout):
     start = time.monotonic()
     clean = {p: v for p, v in files.items() if not p.endswith((".pyc", ".pyo"))}
     clean.update({p: reference[p] for p in pinned})
-    result = execute(clean, module, suffix or "", observer, timeout)
+    result = execute(clean, module, selector, observer, timeout)
     result.update(observer=observer, observer_sha256=digest(reference[observer]),
                   inputs={p: digest(reference[p]) for p in sorted(pinned)},
                   duration_ms=round(1000 * (time.monotonic() - start)))

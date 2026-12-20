@@ -86,6 +86,34 @@ class Comparisons(unittest.TestCase):
             self.assertEqual(states(report), ["supported"] * 4)
             self.assertEqual(len(report["runs"][report["base"]]), n + 1)
 
+    def test_nested_test_package(self):
+        repo = fixture(self.repo, "invoice")
+        package = repo / "test_billing"
+        package.mkdir()
+        (package / "__init__.py").write_text("")
+        (repo / "test_invoice.py").rename(package / "test_invoice.py")
+        for path in (repo / RECORD, repo / ".quality-loop/allowed-commands"):
+            path.write_text(path.read_text().replace("test_invoice", "test_billing.test_invoice"))
+        commit(repo, "start")
+        invoice(repo)
+        commit(repo, "fixed")
+        result = subprocess.run([sys.executable, "-B", "-m", "unittest", "test_billing.test_invoice"],
+                                cwd=repo, text=True, capture_output=True)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        report = compare(repo)
+        self.assertEqual(states(report), ["supported", "supported"])
+        for run in report["runs"][report["base"]].values():
+            self.assertEqual(run["observer"], "test_billing/test_invoice.py")
+            self.assertIn("test_billing/__init__.py", run["inputs"])
+        (repo / "test_billing.py").write_text("raise AssertionError('ambiguous import')\n")
+        commit(repo, "ambiguous")
+        (repo / "note.txt").write_text("different commit")
+        commit(repo, "another")
+        report = compare(repo, base="ambiguous")
+        self.assertEqual(states(report)[0], "unknown")
+        first = next(iter(report["runs"][report["base"]].values()))
+        self.assertEqual(first["state"], "ambiguous observer module")
+
     def test_missing_then_observed(self):
         repo = undo(self.repo, show_gap=True)
         self.assertEqual(git(repo, "diff", "missed", "leak", "--", "outbox.py", str(RECORD)), "")

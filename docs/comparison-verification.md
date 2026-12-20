@@ -75,7 +75,7 @@ with local loopback access. The comparison suites are counted separately.
 
 | Command | Coverage |
 | --- | --- |
-| `python3 evals/run_compare_evals.py` | 24 groups using real commits, native failures, controls, stale or malformed inputs, privacy checks, fixture drift and partial results. |
+| `python3 evals/run_compare_evals.py` | 25 groups using real commits, native failures, controls, stale or malformed inputs, privacy checks, fixture drift and partial results. |
 | `python3 evals/run_delivery_evals.py` | 7 groups. Installed Codex and Claude Code SessionStart, PreToolUse and Stop commands. Standalone and offline packed npm. Both composite Action Bash blocks on nonempty PR and combined builds, strict failure, human PR, empty-diff refusal, routine edit and scoped reversal. |
 | `python3 evals/run_study_evals.py` | 3 groups covering the frozen sample, assignment, blind scoring, changed materials and exact advancement boundaries with disposable plumbing controls. |
 
@@ -118,6 +118,9 @@ readings when a later empty result follows a disclosure. Review of
 `96931f1` extended that control to duplicate test IDs and caught a
 misleading success sentence on an empty member of a mixed batch.
 Only a comparison with an explicit complete command list may show it.
+Review of `52e3ead` found a valid nested suite that stayed unknown when
+the package name started with `test_`. Suite and method now use the same
+trusted module. More than one matching module leaves the claim unknown.
 The high-risk gate still requires a different family for functional
 and security review. No same-family fallback, external model transfer,
 publication or release was authorized.
