@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Entry point for `npx coding-quality-loop` / `npx cql`.
+// Entry point for `npx coding-quality-loop` and the installed `cql` binary.
 // Kept tiny; all logic lives in src/cli.mjs so the entry stays under 20 lines.
 import { run } from "../src/cli.mjs";
 

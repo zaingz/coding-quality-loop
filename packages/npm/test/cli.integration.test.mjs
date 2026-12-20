@@ -42,6 +42,9 @@ test("--help prints usage and exits 0", () => {
   assert.match(out, /coding-quality-loop/);
   assert.match(out, /Usage/);
   assert.match(out, /init/);
+  // The local binary alias is a different registry package when passed to npx.
+  assert.doesNotMatch(out, /\bnpx\s+cql\b/);
+  assert.match(out, /npx coding-quality-loop check/);
 });
 
 test("unknown command exits non-zero and prints help", () => {

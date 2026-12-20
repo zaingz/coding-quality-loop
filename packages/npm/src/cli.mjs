@@ -30,7 +30,7 @@ ${c.bold("Examples")}
   npx coding-quality-loop init
   npx coding-quality-loop init --host claude-code --yes
   npx coding-quality-loop add git
-  npx cql check
+  npx coding-quality-loop check
 
 Docs: https://github.com/zaingz/coding-quality-loop
 `.trim();
