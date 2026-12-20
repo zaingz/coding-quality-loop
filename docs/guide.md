@@ -206,7 +206,7 @@ green on both sides blocks the change.
 Want only that gate? Install the standalone, zero-dependency skill:
 
 ```bash
-npx skills add zaingz/coding-quality-loop --skill test-integrity-gate
+npx skills add zaingz/coding-quality-loop --skill test-integrity-gate --full-depth
 ```
 
 Claude Code users can also install it from this repo's plugin marketplace:

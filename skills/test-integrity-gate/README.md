@@ -18,7 +18,7 @@ engine is involved.
 Any Agent Skills compatible host:
 
 ```bash
-npx skills add zaingz/coding-quality-loop --skill test-integrity-gate
+npx skills add zaingz/coding-quality-loop --skill test-integrity-gate --full-depth
 ```
 
 Claude Code plugin marketplace:
