@@ -41,8 +41,10 @@ try:
     # Opt-in observability add-on (install.py --with-control-plane); absent on
     # a default install. Gates never depend on it.
     import quality_loop_control as qlctl
-except ImportError:  # pragma: no cover - default installs omit the add-on
-    qlctl = None  # type: ignore[assignment]
+except ModuleNotFoundError as exc:
+    if exc.name != "quality_loop_control":
+        raise
+    qlctl = None
 
 # Re-export the shared primitives moved into quality_loop_core so that
 # `import quality_loop; quality_loop.<name>` (evals) keeps working and this
@@ -1584,38 +1586,6 @@ def _profile_heterogeneity(profiles: Any) -> list[str]:
 
 
 
-def _control_plane_shape_errors(control: Any) -> list[str]:
-    """Minimal core shape check for config.control_plane.
-
-    Runs when the opt-in control-plane add-on is absent so a malformed block
-    (enabled or not) cannot pass just because the add-on's full validator is
-    not installed — gates and config validation never depend on the add-on.
-    """
-    if not isinstance(control, dict):
-        return ["control_plane must be an object"]
-    errors: list[str] = []
-    if "enabled" in control and not isinstance(control["enabled"], bool):
-        errors.append("control_plane.enabled must be a boolean")
-    if "autostart" in control and not isinstance(control["autostart"], bool):
-        errors.append("control_plane.autostart must be a boolean")
-    port = control.get("port")
-    if port is not None:
-        if isinstance(port, bool) or not isinstance(port, int):
-            errors.append("control_plane.port must be an integer")
-        elif not (1 <= port <= 65535):
-            errors.append("control_plane.port must be between 1 and 65535")
-    days = control.get("retention_days")
-    if days is not None:
-        if isinstance(days, bool) or not isinstance(days, int):
-            errors.append("control_plane.retention_days must be an integer")
-        elif days < 0:
-            errors.append("control_plane.retention_days must be >= 0")
-    prices = control.get("prices")
-    if prices is not None and not isinstance(prices, dict):
-        errors.append("control_plane.prices must be an object (model-id -> USD per million tokens)")
-    return errors
-
-
 def _gate_config_shape_errors(config: dict[str, Any]) -> list[str]:
     """Type-validate the deliberate gate-config surface — base /
     tests.path_markers / high_risk_paths — the COMPLETE set
@@ -1651,6 +1621,12 @@ def _gate_config_shape_errors(config: dict[str, Any]) -> list[str]:
 def check_config(args: argparse.Namespace) -> int:
     config = load_json(Path(args.config))
     errors: list[str] = []
+
+    if "control_plane" in config:
+        control = config["control_plane"]
+        errors.extend(qlcore.validate_control_plane(control))
+        if qlctl is None and isinstance(control, dict) and control.get("enabled") is True:
+            errors.append("For automatic event capture, install from source using --with-control-plane.")
 
     version = config.get("version")
     if "version" in config and version != CONFIG_SCHEMA_VERSION:
@@ -1754,22 +1730,7 @@ def check_config(args: argparse.Namespace) -> int:
     if memory is not None:
         errors.extend(qlmem.validate_memory_config(memory))
 
-    control = config.get("control_plane")
-    if control is not None:
-        if qlctl is None:
-            # Core shape floor: config validation must never depend on the
-            # opt-in add-on (whose validator is a superset of this check).
-            errors.extend(_control_plane_shape_errors(control))
-            # A disabled block is inert documentation; only an enabled one
-            # needs the add-on actually installed.
-            if isinstance(control, dict) and control.get("enabled"):
-                errors.append(
-                    "config enables control_plane but the control-plane add-on "
-                    "is not installed — run: python3 scripts/install.py "
-                    "--with-control-plane"
-                )
-        else:
-            errors.extend(qlctl.validate_control_plane(control))
+
 
     routing = config.get("model_routing")
     if routing is not None:

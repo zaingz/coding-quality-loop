@@ -10,7 +10,7 @@ const inputs = [
   "SKILL.md", "LICENSE", "scripts", "assets", "references", "hosts",
   "skills/test-integrity-gate/scripts/quality_loop_compare.py",
   "skills/test-integrity-gate/scripts/quality_loop_observer.py",
-  "examples/cursor/.cursor", "examples/droid/.factory/droids", "examples/pi/.pi",
+  "examples/droid/.factory/droids",
   ...["context-mapper", "planner", "reviewer", "security-reviewer"]
     .map(role => ".claude/agents/quality-loop-" + role + ".md"),
 ];

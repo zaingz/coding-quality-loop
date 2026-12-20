@@ -6,11 +6,10 @@ import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
 import { mkdir, mkdtemp, readFile, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
-import { join, dirname, resolve } from "node:path";
-import { fileURLToPath } from "node:url";
+import { join, resolve } from "node:path";
 
-const HERE = dirname(fileURLToPath(import.meta.url));
-const CLI = resolve(HERE, "..", "bin", "cql.mjs");
+const HERE = import.meta.dirname;
+const CLI = resolve(HERE, "../bin/cql.mjs");
 
 function hasPython() {
   for (const cmd of ["python3", "python"]) {
@@ -113,6 +112,7 @@ test(
     );
     assert.ok(Array.isArray(manifest.files) && manifest.files.length > 0, "manifest lists files");
     assert.match(manifest.host, /claude-code/);
+    assert.ok(manifest.files.includes("assets/quality-loop.config.schema.json"));
 
     // check verifies the manifest and exits 0 on an intact install.
     const check = spawnSync(process.execPath, [CLI, "check", "--target", target], { encoding: "utf8" });
@@ -173,6 +173,11 @@ test("check rejects an unrelated hook under the right event", async () => {
   const result = run("check");
   assert.equal(result.status, 1);
   assert.match(result.stdout, /no longer wires Stop/);
+  const manifestPath = join(target, ".quality-loop/install-manifest.json");
+  const manifest = JSON.parse(await readFile(manifestPath, "utf8"));
+  manifest.hook_groups = [];
+  await writeFile(manifestPath, JSON.stringify(manifest));
+  assert.equal(run("check").status, 1);
 });
 
 test("check rejects an empty {} manifest as unhealthy", async () => {
@@ -234,4 +239,60 @@ test("prepack ships model-neutral agent templates (pins stripped at rest)", asyn
   assert.doesNotMatch(head, /^effort:/m);
   assert.doesNotMatch(head, /^reasoningEffort:/m);
   assert.match(shipped, /Read-only context mapper/);
+});
+
+test("reinstall and remove preserve new edits to shared settings and instructions", async () => {
+  const target = await mkdtemp(join(tmpdir(), "cql-shared-"));
+  const run = (...args) => spawnSync(process.execPath, [CLI, ...args, "--target", target], { encoding: "utf8" });
+  const hooks = join(target, ".codex/hooks.json");
+  const agents = join(target, "AGENTS.md");
+  await mkdir(join(target, ".codex"));
+  await writeFile(agents, "Original instructions\n");
+  await writeFile(hooks, JSON.stringify({user: true}));
+  for (let i = 0; i < 2; i++) assert.equal(run("init", "--yes", "--host", "codex").status, 0);
+  const settings = JSON.parse(await readFile(hooks, "utf8"));
+  settings.user = "updated";
+  settings.hooks.Stop.push({hooks: [{type: "command", command: "my-review"}]});
+  await writeFile(hooks, JSON.stringify(settings));
+  await writeFile(agents, (await readFile(agents, "utf8")) + "Added later\n");
+  assert.equal(run("remove").status, 0);
+  assert.deepEqual(JSON.parse(await readFile(hooks, "utf8")), {
+    user: "updated", hooks: {Stop: [{hooks: [{type: "command", command: "my-review"}]}]},
+  });
+  assert.equal(await readFile(agents, "utf8"), "Original instructions\nAdded later\n");
+});
+
+test("a broken manifest blocks changes before any files are copied", async () => {
+  const target = await mkdtemp(join(tmpdir(), "cql-damaged-"));
+  const path = join(target, ".quality-loop", "install-manifest.json");
+  await mkdir(join(target, ".quality-loop"));
+  for (const body of ["null", "{"]) {
+    await writeFile(path, body);
+    for (const args of [["check"], ["init", "--host", "codex", "--yes"], ["remove"]]) {
+      const result = spawnSync(process.execPath, [CLI, ...args, "--target", target], {encoding: "utf8"});
+      assert.notEqual(result.status, 0);
+      assert.match(result.stdout + result.stderr, /install-manifest/);
+      assert.equal(await readFile(path, "utf8"), body);
+      await assert.rejects(readFile(join(target, "AGENTS.md")), {code: "ENOENT"});
+    }
+  }
+});
+
+test("only explicit, supported installation targets are accepted", async () => {
+  const cwd = await mkdtemp(join(tmpdir(), "cql-host-"));
+  for (const args of [["--host="], ["--host", "cursor"], ["--host", "pi"], ["--target="]]) {
+    const result = spawnSync(process.execPath, [CLI, "init", "--yes", ...args], {cwd});
+    assert.notEqual(result.status, 0);
+    await assert.rejects(readFile(join(cwd, ".quality-loop", "install-manifest.json")), {code: "ENOENT"});
+  }
+});
+
+test("removing a new Codex install keeps later instructions", async () => {
+  const target = await mkdtemp(join(tmpdir(), "cql-instructions-"));
+  const run = (...args) => spawnSync(process.execPath, [CLI, ...args, "--target", target]);
+  const path = join(target, "AGENTS.md");
+  assert.equal(run("init", "--yes", "--host", "codex").status, 0);
+  await writeFile(path, (await readFile(path, "utf8")) + "\nKeep this rule.\n");
+  assert.equal(run("remove").status, 0);
+  assert.equal(await readFile(path, "utf8"), "Keep this rule.\n");
 });

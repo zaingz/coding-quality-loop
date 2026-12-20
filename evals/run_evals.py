@@ -1763,10 +1763,12 @@ def case_check_config_core_control_plane_shape(tmp: Path) -> tuple[bool, str]:
     # A disabled block with an out-of-range port / negative retention / non-bool
     # autostart must still fail in core, not slip through because the add-on's
     # full validator is absent.
-    code_r, out_r = check({"enabled": False, "port": 99999, "retention_days": -1, "autostart": "yes"})
+    code_r, out_r = check({"enabled": False, "port": 80, "retention_days": 0, "autostart": "yes",
+                           "prices": {"m": {"rate_typo": 3}}})
     range_fails = code_r == 1 and all(s in out_r for s in (
-        "control_plane.port must be between 1 and 65535",
-        "control_plane.retention_days must be >= 0",
+        "control_plane.port must be an integer in 1024..65535",
+        "control_plane.retention_days must be a positive integer",
+        "unknown price key: 'rate_typo'",
         "control_plane.autostart must be a boolean",
     ))
 

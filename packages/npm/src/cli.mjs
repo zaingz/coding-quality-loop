@@ -2,7 +2,7 @@ import { parseArgs as parseOptions } from "node:util";
 import { resolve } from "node:path";
 import { detectHosts, KNOWN_HOSTS } from "./detect.mjs";
 import { confirm, select } from "./prompts.mjs";
-import { runHelper, runInstall, checkInstall, readSkillVersion } from "./install.mjs";
+import { runHelper, runInstall, readSkillVersion } from "./install.mjs";
 import { c, header, info, ok, warn, fail, box } from "./report.mjs";
 
 const HELP = `
@@ -49,14 +49,14 @@ export function parseArgs(args) {
 async function commandInit(args) {
   const assumeYes = Boolean(args.flags.yes);
   const dryRun = Boolean(args.flags["dry-run"]);
-  const target = resolve(String(args.flags.target ?? process.cwd()));
+  const target = resolve(args.flags.target ?? process.cwd());
 
   header(
     `Coding Quality Loop v${await readSkillVersion()}`,
     "Agree first. Build small. Prove it.",
   );
 
-  const { hosts: detected, hints, gitRepo } = await detectHosts(target);
+  const { hosts: detected, hints, gitRepo } = detectHosts(target);
   if (detected.length > 0) {
     ok(`Detected host${detected.length > 1 ? "s" : ""}: ${c.bold(detected.join(", "))} ${c.dim(`(${hints.join(", ")})`)}`);
   } else {
@@ -68,13 +68,10 @@ async function commandInit(args) {
   let host = args.flags.host;
   if (host === undefined) {
     const options = [...KNOWN_HOSTS, "all"];
-    // Detection may surface hosts the picker no longer offers (cursor/pi are
-    // advisory recipes now); only preselect a host we can actually install.
-    const preferred = detected.find((h) => options.includes(h)) ?? "claude-code";
     host = await select({
       question: "Which host should the loop wire up?",
       choices: options,
-      default: preferred,
+      default: detected[0],
       assumeYes,
     });
   }
@@ -101,7 +98,7 @@ async function commandAdd(args) {
     console.log(`Available hosts: ${KNOWN_HOSTS.join(", ")}, git, github`);
     return 1;
   }
-  const target = resolve(String(args.flags.target ?? process.cwd()));
+  const target = resolve(args.flags.target ?? process.cwd());
   const dryRun = Boolean(args.flags["dry-run"]);
   header(`Add ${host}`, `Target: ${target}`);
   const result = runInstall({ host, target, dryRun });
@@ -109,27 +106,12 @@ async function commandAdd(args) {
   return 0;
 }
 
-async function commandCheck(args) {
-  const target = resolve(String(args.flags.target ?? process.cwd()));
-  header("Check", `Target: ${target}`);
-  const result = await checkInstall(target);
-  console.log("");
-  if (result.findings.length > 0) {
-    warn(`${result.findings.length} missing item${result.findings.length === 1 ? "" : "s"} — run \`cql init\` to fix`);
-    return 1;
-  }
-  ok("Install looks healthy.");
-  return 0;
-}
-
-async function commandRemove(args) {
-  const target = resolve(String(args.flags.target ?? process.cwd()));
-  const dryRun = Boolean(args.flags["dry-run"]);
-  header(`Remove${dryRun ? " (dry run)" : ""}`, `Target: ${target}`);
-  const result = runInstall({ target, dryRun, uninstall: true });
-  console.log("");
-  result.report.forEach((line) => (result.code === 0 ? ok(line) : warn(line)));
-  return result.code === 0 ? 0 : 1;
+function inspectOrRemove(args, check) {
+  const target = resolve(args.flags.target ?? process.cwd());
+  header(check ? "Check" : "Remove", `Target: ${target}`);
+  const result = runInstall({ target, check, uninstall: !check, dryRun: args.flags["dry-run"] });
+  result.report.forEach(result.code === 0 ? ok : warn);
+  return result.code;
 }
 
 export async function run(argv) {
@@ -145,6 +127,11 @@ export async function run(argv) {
     return 0;
   }
   const cmd = args._[0] ?? "init";
+  if (args.flags.target?.trim() === "") throw new Error("--target needs a project path.");
+  const host = cmd === "add" ? args._[1] : args.flags.host;
+  if (host !== undefined && ![...KNOWN_HOSTS, "git", "github", "all"].includes(host)) {
+    throw new Error(`Unknown host "${host}". See cql --help.`);
+  }
   if (args.flags.host !== undefined && cmd !== "init") throw new Error("--host belongs to init.");
   if (args._.length > (cmd === "add" ? 2 : 1)) throw new Error("Unexpected argument. See cql --help.");
   switch (cmd) {
@@ -153,9 +140,9 @@ export async function run(argv) {
     case "add":
       return commandAdd(args);
     case "check":
-      return commandCheck(args);
+      return inspectOrRemove(args, true);
     case "remove":
-      return commandRemove(args);
+      return inspectOrRemove(args, false);
     default:
       fail(`Unknown command: ${cmd}`);
       console.log(HELP);

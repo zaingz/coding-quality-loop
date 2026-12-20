@@ -45,15 +45,6 @@ DEFAULT_RETENTION_DAYS = 90
 INDEX_DEBOUNCE_SECS = 3.0
 TITLE_MAX = 160
 TARGET_MAX = 200
-CONTROL_KEYS = {
-    "enabled", "port", "autostart", "prices", "retention_days", "note", "description",
-}
-# The only rate keys _cost() reads. Validation rejects anything else so a typo
-# ("input_per_mtok_" etc.) fails loudly instead of silently pricing at $0.
-PRICE_RATE_KEYS = {
-    "input_per_mtok", "output_per_mtok", "cache_read_per_mtok", "cache_creation_per_mtok",
-}
-
 _SCHEMA = """
 CREATE TABLE IF NOT EXISTS sessions(
   id TEXT PRIMARY KEY,
@@ -175,49 +166,6 @@ def _retention_cutoff(root: Path) -> str:
     days = block.get("retention_days")
     days = days if isinstance(days, int) and not isinstance(days, bool) and days >= 1 else DEFAULT_RETENTION_DAYS
     return (datetime.now(timezone.utc) - timedelta(days=days)).isoformat()
-
-
-def validate_control_plane(block: Any) -> list[str]:
-    """Shape-validate a config ``control_plane`` block (used by check-config)."""
-    if not isinstance(block, dict):
-        return ["control_plane must be an object"]
-    errors: list[str] = []
-    for key in block:
-        if key not in CONTROL_KEYS:
-            errors.append(f"control_plane has unknown key: {key!r}")
-    for key in ("enabled", "autostart"):
-        if key in block and not isinstance(block[key], bool):
-            errors.append(f"control_plane.{key} must be a boolean")
-    for key in ("note", "description"):
-        if key in block and not isinstance(block[key], str):
-            errors.append(f"control_plane.{key} must be a string")
-    port = block.get("port")
-    if port is not None and (not isinstance(port, int) or isinstance(port, bool) or not 1024 <= port <= 65535):
-        errors.append("control_plane.port must be an integer in 1024..65535")
-    days = block.get("retention_days")
-    if days is not None and (not isinstance(days, int) or isinstance(days, bool) or days < 1):
-        errors.append("control_plane.retention_days must be a positive integer")
-    prices = block.get("prices")
-    if prices is not None:
-        if not isinstance(prices, dict):
-            errors.append("control_plane.prices must be an object of model -> rate object")
-        else:
-            for model, rates in prices.items():
-                if not isinstance(rates, dict):
-                    errors.append(f"control_plane.prices[{model!r}] must be an object")
-                    continue
-                for rk, rv in rates.items():
-                    if rk not in PRICE_RATE_KEYS:
-                        errors.append(
-                            f"control_plane.prices[{model!r}] has unknown price key: {rk!r} "
-                            f"(valid: {', '.join(sorted(PRICE_RATE_KEYS))})"
-                        )
-                    if (not isinstance(rv, (int, float)) or isinstance(rv, bool)
-                            or not math.isfinite(rv) or rv < 0):
-                        errors.append(
-                            f"control_plane.prices[{model!r}].{rk} must be a finite non-negative number"
-                        )
-    return errors
 
 
 # ---------------------------------------------------------------------------
@@ -1410,7 +1358,7 @@ def _cost(row: dict[str, Any], rates: dict[str, float] | None) -> float | None:
     if not isinstance(rates, dict):
         return None
     total = 0.0
-    for key in PRICE_RATE_KEYS:
+    for key in qlcore.PRICE_RATE_KEYS:
         count = row.get(key.replace("_per_mtok", "_tokens"), 0)
         if not count:
             continue

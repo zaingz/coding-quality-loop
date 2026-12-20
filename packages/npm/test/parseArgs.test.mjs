@@ -25,8 +25,8 @@ test("flag with space-separated value", () => {
 });
 
 test("multiple flags parse independently", () => {
-  const a = parseArgs(["init", "--host", "pi", "--dry-run", "--yes"]);
-  assert.equal(a.flags.host, "pi");
+  const a = parseArgs(["init", "--host", "droid", "--dry-run", "--yes"]);
+  assert.equal(a.flags.host, "droid");
   assert.equal(a.flags["dry-run"], true);
   assert.equal(a.flags.yes, true);
 });

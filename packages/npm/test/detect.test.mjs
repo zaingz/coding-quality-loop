@@ -34,18 +34,10 @@ test("AGENTS.md marks codex", async () => {
   assert.ok(r.hosts.includes("codex"));
 });
 
-test(".cursor/ marks cursor", async () => {
-  const t = await scratch();
-  await mkdir(join(t, ".cursor"), { recursive: true });
-  const r = await detectHosts(t);
-  assert.ok(r.hosts.includes("cursor"));
-});
-
-test(".pi/ marks pi", async () => {
-  const t = await scratch();
-  await mkdir(join(t, ".pi"), { recursive: true });
-  const r = await detectHosts(t);
-  assert.ok(r.hosts.includes("pi"));
+test("advisory examples are not detected as install targets", async () => {
+  const dir = await scratch();
+  for (const name of [".cursor", ".pi"]) await mkdir(join(dir, name));
+  assert.deepEqual((await detectHosts(dir)).hosts, []);
 });
 
 test(".git/ toggles gitRepo=true", async () => {

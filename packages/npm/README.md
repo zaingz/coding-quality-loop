@@ -48,8 +48,9 @@ npx coding-quality-loop remove
 ```
 
 `check` uses the installation manifest to check files and hook wiring.
-Review your edits before removing an installation. Removal restores available
-pre-install backups and can replace later edits to managed files.
+Removal preserves changes outside the managed instructions and hook groups.
+Review edits to installed scripts first. Removing those files restores any
+pre-install backups and can replace later edits.
 
 [All hosts and commands](https://github.com/zaingz/coding-quality-loop/blob/v7.0.0/docs/guide.md)
 · [Upgrade guide](https://github.com/zaingz/coding-quality-loop/blob/v7.0.0/CHANGELOG.md)

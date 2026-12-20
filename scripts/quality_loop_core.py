@@ -191,6 +191,58 @@ def load_gate_config(cwd: Path | None = None) -> dict[str, Any]:
     return data if isinstance(data, dict) else {}
 
 
+CONTROL_KEYS = {
+    "enabled", "port", "autostart", "prices", "retention_days", "note", "description",
+}
+# The only rate keys _cost() reads. Validation rejects anything else so a typo
+# ("input_per_mtok_" etc.) fails loudly instead of silently pricing at $0.
+PRICE_RATE_KEYS = {
+    "input_per_mtok", "output_per_mtok", "cache_read_per_mtok", "cache_creation_per_mtok",
+}
+
+def validate_control_plane(block: Any) -> list[str]:
+    """Shape-validate a config ``control_plane`` block (used by check-config)."""
+    if not isinstance(block, dict):
+        return ["control_plane must be an object"]
+    errors: list[str] = []
+    for key in block:
+        if key not in CONTROL_KEYS:
+            errors.append(f"control_plane has unknown key: {key!r}")
+    for key in ("enabled", "autostart"):
+        if key in block and not isinstance(block[key], bool):
+            errors.append(f"control_plane.{key} must be a boolean")
+    for key in ("note", "description"):
+        if key in block and not isinstance(block[key], str):
+            errors.append(f"control_plane.{key} must be a string")
+    port = block.get("port")
+    if "port" in block and (not isinstance(port, int) or isinstance(port, bool) or not 1024 <= port <= 65535):
+        errors.append("control_plane.port must be an integer in 1024..65535")
+    days = block.get("retention_days")
+    if "retention_days" in block and (not isinstance(days, int) or isinstance(days, bool) or days < 1):
+        errors.append("control_plane.retention_days must be a positive integer")
+    prices = block.get("prices")
+    if "prices" in block:
+        if not isinstance(prices, dict):
+            errors.append("control_plane.prices must be an object of model -> rate object")
+        else:
+            for model, rates in prices.items():
+                if not isinstance(rates, dict):
+                    errors.append(f"control_plane.prices[{model!r}] must be an object")
+                    continue
+                for rk, rv in rates.items():
+                    if rk not in PRICE_RATE_KEYS:
+                        errors.append(
+                            f"control_plane.prices[{model!r}] has unknown price key: {rk!r} "
+                            f"(valid: {', '.join(sorted(PRICE_RATE_KEYS))})"
+                        )
+                    if (not isinstance(rv, (int, float)) or isinstance(rv, bool)
+                            or not _math.isfinite(rv) or rv < 0):
+                        errors.append(
+                            f"control_plane.prices[{model!r}].{rk} must be a finite non-negative number"
+                        )
+    return errors
+
+
 def config_base(config: dict[str, Any]) -> str | None:
     """The config "base" ref, or None. Precedence is the caller's job
     (--base flag > QUALITY_LOOP_BASE env > this key > repository default branch)."""
