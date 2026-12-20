@@ -236,6 +236,14 @@ def evidence(run, check):
     if row["passed"] is not matched:
         return {"valid": False, "reason": "native assertion and observation disagree"}
     proof = {"valid": True, "actual": row["actual"], "matched": matched}
+    # Optional, predeclared context makes conditional observations readable.
+    # A missing fact can withhold support, never erase a counterexample.
+    if check.get("facts"):
+        supplied = row.get("facts")
+        facts = supplied if isinstance(supplied, dict) else {}
+        proof["facts"] = {key: facts[key] for key in check["facts"] if key in facts}
+        if matched and len(proof["facts"]) != len(check["facts"]):
+            proof.update(valid=False, reason="missing observation context")
     if case["state"] in INCOMPLETE:
         # Do not lose a completed receiver violation when a later step breaks.
         # An incomplete case can never establish support, including a repair.
@@ -323,6 +331,8 @@ def assess(ac, contract, before, after, changed):
     for check in checks:
         if (not isinstance(check, dict) or not present(check.get("effect"))
                 or not present(check.get("case")) or "want" not in check
+                or not isinstance(check.get("facts", []), list)
+                or not all(present(key) for key in check.get("facts", []))
                 or ("through_ms" in check and (type(check["through_ms"]) is not int or check["through_ms"] < 1))
                 or (kind == "absence" and check["want"] != [])):
             claim["observations"].append({"state": UNKNOWN, "reason": "invalid observation"})
@@ -468,6 +478,8 @@ def redact(report):
                 for side in ("base", "candidate"):
                     seen = example.get(side, {})
                     for item in [seen, *seen.get("conflicts", [])]:
+                        for key, value in item.get("facts", {}).items():
+                            item["facts"][key] = public_value(value)
                         for field in ("actual", "control", "window_ms", "drained", "readings"):
                             if field in item:
                                 item[field] = public_value(item[field])
@@ -510,12 +522,16 @@ def render(report):
                 if "candidate" not in o:
                     continue
                 single_control = claim["kind"] == "preserve" and len(claim["observations"]) == 1
-                if o["state"] != GOOD or claim["kind"] in ("absence", "repair") or single_control:
+                if (o["state"] != GOOD or claim["kind"] in ("absence", "repair")
+                        or single_control or o["candidate"].get("facts")):
                     values = [reading(v) for v in (o["base"], o["candidate"])]
                     line = f"    {o['effect']}: {values[0]} → {values[1]} (want {o['want']})"
                     if o["candidate"].get("window_ms") is not None:
                         line += f" through {o['candidate']['window_ms']} ms"
                     lines.append(line)
+                    old, new = (o[side].get("facts", {}) for side in ("base", "candidate"))
+                    for key in dict.fromkeys([*old, *new]):
+                        lines.append(f"    {key}: {old.get(key, 'unobserved')} → {new.get(key, 'unobserved')}")
                     for side in ("base", "candidate"):
                         for peer in o[side].get("conflicts", []):
                             lines.append(f"    {side} disagreed in {peer['command']} · {reading(peer)}")

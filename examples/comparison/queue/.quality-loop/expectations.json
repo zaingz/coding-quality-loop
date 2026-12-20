@@ -5,12 +5,13 @@
   "why": "A push preview cannot be recalled. Measure what reached the receiver.",
   "acceptance_criteria": [
     {
-      "criterion": "No push for an accepted Undo at 5,000 ms",
+      "criterion": "No push after an accepted Undo at 500 ms or 5 s, including any earlier preview",
       "kind": "absence",
       "example": "A schedules the preview at 2 s. B accepts Undo at 5 s under its 10 s window. Delay push until expiry or revisit the Undo promise.",
       "proving_command": "python3 -m unittest test_queue_policy",
       "observations": [
-        {"case": "test_queue_policy.Preview.test_accepted", "effect": "disclosure", "want": [], "through_ms": 18000}
+        {"case": "test_queue_policy.Preview.test_accepted", "effect": "disclosure", "want": [], "through_ms": 18000,
+         "facts": ["Undo at 500 ms accepted", "Undo at 5 s accepted", "Push times for the 5 s attempt (ms)"]}
       ]
     }
   ]

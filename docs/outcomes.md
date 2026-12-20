@@ -73,11 +73,13 @@ In the saved `queue` project, run
 python3 scripts/quality_loop.py compare --base shared --candidate fast --candidate long --candidate combined --candidate resolved
 ```
 
-The two branches work separately. The actual two-parent merge accepts Undo
-at five seconds after delivering a preview at two. The `resolved` commit
-holds push until ten. The probe observes the recipient, filters deliveries
-for an accepted cancellation and uses a second message as a control. This
-example establishes that specific interaction only.
+Each branch must demonstrate a successful cancellation at 500 ms. The
+fast branch refuses a second Undo at five seconds and shows its actual
+two-second preview. The long branch accepts that Undo and withholds the
+preview. Their two-parent merge accepts it after the preview reached the
+recipient. The `resolved` commit holds push until ten. A third message
+confirms the receiver works. Refusing all cancellations leaves the shared
+rule unverified.
 
 ## Use on a team
 
@@ -145,6 +147,11 @@ Keep a retry stream together as one list of observed timestamps. Within
 `self.subTest(effect=..., actual=...)` assert the actual value against the
 agreed value. Match `case`, `effect` and `want` in each observation. Use
 simple JSON values. Lists of event times are nonnegative integer milliseconds.
+For a conditional rule, exercise the condition and show whether it held.
+An observation can name a list of `facts` in the trusted record. Supply
+those keys in a `facts` dictionary on the same subtest. The report includes
+only the declared context, with the same redaction as the measured value.
+Omitted facts withhold support. See the [queue probe](../examples/comparison/queue/test_queue_policy.py).
 An empty expected list always needs the absence controls. Run a named module,
 class or method with an exact `python3 -m unittest test_module[.Class[.method]]`
 selector. A dotted package prefix is allowed. There must be exactly one

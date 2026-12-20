@@ -44,7 +44,7 @@ class Observations(unittest.TestResult):
 
     def record(self, name, params, passed):
         if "effect" in params and "actual" in params:
-            row = {k: params[k] for k in ("effect", "actual", "control", "drained", "window_ms")
+            row = {k: params[k] for k in ("effect", "actual", "control", "drained", "window_ms", "facts")
                    if k in params}
             row["passed"] = passed
             print(json.dumps([name, row], allow_nan=False), file=self.output, flush=True)

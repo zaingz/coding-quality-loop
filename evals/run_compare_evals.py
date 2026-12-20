@@ -192,6 +192,43 @@ class Comparisons(unittest.TestCase):
         self.assertEqual(failed["candidate"]["actual"], [2000])
         self.assertEqual(failed["candidate"]["control"], [7000])
         self.assertEqual(len(report["runs"]), 5)
+        for i, (accepted, pushes) in enumerate([(False, [2000]), (True, []), (True, [2000]), (True, [])]):
+            observation = report["comparisons"][i]["claims"][0]["observations"][0]
+            self.assertEqual(observation["base"]["facts"]["Push times for the 5 s attempt (ms)"], [12000])
+            self.assertEqual(observation["candidate"]["facts"], {
+                "Undo at 500 ms accepted": True, "Undo at 5 s accepted": accepted,
+                "Push times for the 5 s attempt (ms)": pushes})
+        summary = subprocess.check_output([sys.executable, CLI, "compare", "--base", "shared",
+                                          "--candidate", "fast"], cwd=repo, text=True)
+        self.assertIn("Undo at 5 s accepted: False → False", summary)
+        self.assertIn("Push times for the 5 s attempt (ms): [12000] → [2000]", summary)
+        path = repo / "outbox.py"
+        commit(repo, "always_refuse", path.read_text().replace("if self.now <", "if False and self.now <"))
+        self.assertEqual(states(compare(repo, base="shared")), ["unknown"])
+
+    def test_only_declared_facts_are_shown(self):
+        repo = fixture(self.repo, "invoice")
+        data = json.loads((repo / RECORD).read_text())
+        data["acceptance_criteria"][0]["observations"][0]["facts"] = ["count", "sample"]
+        save(repo, data)
+        test = repo / "test_invoice.py"
+        test.write_text(test.read_text().replace("actual=amount):",
+            'actual=amount, facts={"count": 3, "sample": "private text", "private key": 67912}):'))
+        commit(repo, "start")
+        invoice(repo)
+        commit(repo, "done")
+        report = compare(repo)
+        facts = report["comparisons"][0]["claims"][0]["observations"][0]["candidate"]["facts"]
+        self.assertEqual(facts, {"count": 3, "sample": "[redacted]"})
+        self.assertNotIn("private", json.dumps(report))
+        test.write_text(test.read_text().replace('"count": 3, ', ''))
+        (repo / "invoice.py").write_text(git(repo, "show", "start:invoice.py") + "\n")
+        commit(repo, "missing")
+        invoice(repo)
+        commit(repo, "another")
+        row = compare(repo, base="missing")["comparisons"][0]["claims"][0]
+        self.assertEqual(row["state"], "unknown")
+        self.assertEqual(row["reason"], "missing observation context")
 
     def test_no_legacy_approval(self):
         repo = fixture(self.repo, "invoice")
