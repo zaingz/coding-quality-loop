@@ -18,12 +18,13 @@ Twelve local discovery drafts and twelve common evidence drafts were
 generated. They include no scores. Six candidates have historical test
 runs (including one with mixed runs), one has formatting evidence only
 and five lack retrievable CI records. No absent run is counted as a pass.
-One curator spot check replayed both isolated duration-formatting functions
-against the 19 published inputs for [pytest #15145](https://github.com/pytest-dev/pytest/pull/15145).
-The old function matched 10 and the new one 19. At 0.00099996 seconds
-the display changed from `1000.0us` to `1.000ms`. This checked the function
-bodies from the two revisions in isolated Python, without the pytest
-project environment. Full native project replays completed here **0/12**.
+The curator ran the selected native regression from each candidate against
+both pinned source snapshots for **12/12** cases. Across these selections,
+106 of 159 checks passed on the bases and 159 on candidates. Some old
+interfaces were absent. Even the four changes with later corrections passed
+their selected tests. See the [case-level results](curator/README.md#native-replay).
+These are scoped checks, with no full-project CI reruns. They do not measure
+reviewer decisions or CQL's contribution.
 
 No blind human preparers, reviewer assignments, human responses or paid
 model trials. No measured preparation economics, reviewer time, tokens or
