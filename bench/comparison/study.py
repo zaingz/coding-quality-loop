@@ -163,6 +163,19 @@ def assign(directory, seed, reviewers):
             all(re.fullmatch(r"[A-Za-z0-9_-]{1,32}", r) for r in reviewers), "use 3 or 4 distinct reviewer codes")
     require(not read(directory / "inventory.json")["missing_diffs"], "drafts lack patches")
     materials = read(directory / "materials.json")
+    # An abandoned preparation is evidence of cost, never a human vote.
+    # Preserve the frozen cohort and report every such attempt before assigning.
+    failed = []
+    for name in sorted(cases):
+        for arm in arms:
+            info = materials[name][arm]
+            if "failure" in info:
+                require(info["failure"] in ("failed", "timeout") and duration(info["prep_sec"]),
+                        "record preparation failure and elapsed time")
+                failed.append({"case": name, "arm": arm, "failure": info["failure"],
+                               "prep_sec": info["prep_sec"]})
+    if failed:
+        return {"decision": "defer", "packets": 0, "cases": len(cases), "failed_preparations": failed}
     rng = random.Random(seed)
     names = sorted(cases)
     rng.shuffle(names)
@@ -286,6 +299,9 @@ def score(directory):
             priced = [value for value in costs if value is not None]
             report[arm].update(known_cost_usd=sum(priced) if priced else None,
                                unpriced=costs.count(None))
+    eligible = any(report[arm]["threshold_met"] for arm in arms if arm != "template")
+    report.update(decision="owner review of next study" if eligible else "defer",
+                  enforcement_authorized=False, human_provenance="attested by coordinator")
     return report
 
 
@@ -303,10 +319,13 @@ def main():
             sub.add_argument("--reviewers", nargs="+", required=True)
     args = vars(parser.parse_args())
     try:
-        result = args.pop("func")(**args)
+        operation = args.pop("func")
+        result = operation(**args)
     except (OSError, ValueError, TypeError, KeyError) as exc:
         parser.error(f"defer: {exc}")
     print(json.dumps(result, indent=2))
+    if operation is assign and result.get("decision") == "defer":
+        return 2
 
 
 if __name__ == "__main__":

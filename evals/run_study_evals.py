@@ -77,6 +77,19 @@ class StudyTests(unittest.TestCase):
             write(d / "materials.json", materials)
             with self.assertRaises(ValueError):
                 study.assign(d, 11, ["fixture1"] * 3)
+            with (patch.dict(materials["0"]["assisted"], failure="timeout", comparison="", prep_sec=900),
+                  patch.dict(materials["1"]["manual"], failure="failed", comparison="")):
+                write(d / "materials.json", materials)
+                failed = study.assign(d, 11, reviewers)
+                self.assertEqual(failed["decision"], "defer")
+                self.assertEqual((failed["cases"], failed["packets"]), (12, 0))
+                self.assertEqual(failed["failed_preparations"], [
+                    {"case": "0", "arm": "assisted", "failure": "timeout", "prep_sec": 900},
+                    {"case": "1", "arm": "manual", "failure": "failed", "prep_sec": 2}])
+                self.assertEqual(study.read(d / "materials.json"), materials)
+                self.assertFalse((d / "allocation.json").exists())
+                self.assertFalse((d / "responses.json").exists())
+            write(d / "materials.json", materials)
             study.assign(d, 11, reviewers)
             mapping = study.read(d / "allocation.json")["rows"]
             for r in reviewers:
@@ -109,6 +122,9 @@ class StudyTests(unittest.TestCase):
                 row.update(scorer="judge", material_reason_correct=True)
             write(d / "blind.json", blinded)
             result = study.score(d)
+            self.assertEqual(result["decision"], "defer")
+            self.assertFalse(result["enforcement_authorized"])
+            self.assertEqual(result["human_provenance"], "attested by coordinator")
             self.assertFalse(result["manual"]["threshold_met"])
             self.assertEqual(result["template"]["false_reassurance"], 12)
             self.assertIsNone(result["assisted"]["known_cost_usd"])

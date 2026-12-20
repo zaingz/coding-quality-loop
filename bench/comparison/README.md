@@ -71,7 +71,13 @@ filled from simulated judges or from these unit tests.
    without sharing other preparers' work. Use pseudonymous unique role codes.
    If a tool was preregistered add a `tool` object per case with the manual
    fields plus `version`, `duration_sec` and `cost_note`. Keep failures and
-   missing fields, report attrition and defer on incomplete arms.
+   missing fields, report attrition and defer on incomplete arms. For a
+   failed or timed-out preparation put `"failure": "failed"` or
+   `"failure": "timeout"` in that arm with the actual `prep_sec`. Keep
+   the preparer, cause, usage and cost information available. `assign`
+   reports all such cases, creates no packets and exits 2. Keep all 12
+   cases. A missing reviewer decision cannot be inferred from an abandoned
+   preparation.
 5. Freeze the seed and reviewers before assignment. Use three distinct
    reviewer codes, or four with a tool. The randomized rotation gives every
    person one exposure per case and a balanced mix of treatments. Provide
@@ -86,6 +92,9 @@ filled from simulated judges or from these unit tests.
    Preserve the other fields. Lock the decisions before running `score`.
    It requires paired records and returns costs separately from gains.
    Report all outcomes and preparation gaps even when no threshold is met.
+   A positive threshold only invites owner review of the next study.
+   Human participation relies on coordinator attestation. Scoring never
+   authorizes enforcement.
 
 ```sh
 python3 bench/comparison/study.py assign "$DIR" --seed 17 --reviewers r1 r2 r3
