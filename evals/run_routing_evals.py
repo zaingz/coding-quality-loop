@@ -279,8 +279,14 @@ def case_check_config(tmp: Path) -> tuple[bool, str]:
     code5, _, err5 = run_cli("check-config", str(p5))
     bad_think_ok = code5 == 1 and "thinking" in err5
 
-    ok = example_ok and no_section_ok and bad_host_ok and bad_class_ok and bad_think_ok
-    return ok, f"example={example_ok}; no_section={no_section_ok}; bad_host={bad_host_ok}; bad_class={bad_class_ok}; bad_think={bad_think_ok}"
+    retired = load_example()
+    retired["profiles"]["implementer"]["model"] = "conflicting-model"
+    path = tmp / "retired.json"
+    path.write_text(json.dumps(retired), encoding="utf-8")
+    code, _, err = run_cli("check-config", str(path))
+    retired_blocked = code == 1 and "profiles.implementer.model" in err and "model_routing" in err
+    ok = example_ok and no_section_ok and bad_host_ok and bad_class_ok and bad_think_ok and retired_blocked
+    return ok, f"example={example_ok}; no_section={no_section_ok}; bad_host={bad_host_ok}; bad_class={bad_class_ok}; bad_think={bad_think_ok}; retired_blocked={retired_blocked}"
 
 
 def case_check_config_same_model_class(tmp: Path) -> tuple[bool, str]:

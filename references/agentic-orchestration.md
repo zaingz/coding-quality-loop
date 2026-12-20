@@ -19,15 +19,11 @@ The default topology is deliberately small: **one implementer on Claude Code and
 reviewer on Codex**, plus deterministic policy hooks. The orchestrator runs the Claude Code
 main session; it dispatches the diff to the implementer and the review to a Codex worker on a
 **different vendor**, then decides on the findings. That two-vendor split is the load-bearing
-part — `check-config` hard-fails a medium+ config where the implementer and reviewer resolve to
+part — `check-config` rejects a config where the implementer and reviewer resolve to
 the same model family, so "one model grading its own work" cannot happen by accident.
 
-Other hosts (Cursor, Pi, Droid, standalone git/GitHub) are **install targets**: the skill and
-gates drop into them cleanly and `setup-models` can wire their model frontmatter, but they sit
-*outside* the routed kernel. Droid is a supported install target outside the routed kernel;
-delegation to Droid is allowed only when an explicit harness routes it. Use install targets to
-run the loop under a single host; reach for the routed two-vendor split when you want enforced
-review independence.
+Droid is a supported install target outside the routed pair. Git and GitHub run
+checks independently of the coding host. Cursor and Pi have advisory examples only.
 
 ## Brief, not context
 

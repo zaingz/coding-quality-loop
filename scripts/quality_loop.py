@@ -56,10 +56,7 @@ from quality_loop_core import (  # noqa: E402
     REVIEW_READY_STATUSES,
     SECRET_PATTERNS,
     TERMINAL_STATUSES,
-    TEST_PATH_MARKERS,
-    TEST_WEAKENING_PATTERNS,
     _nonempty,
-    atomic_write_text,
     git_capture,
     has_evidence,
     load_gate_config,
@@ -1559,33 +1556,6 @@ CONFIG_SCHEMA_VERSION = "7.0.0"
 STRONG_REASONING_STEPS = {"PLAN"}
 
 
-def _profile_heterogeneity(profiles: Any) -> list[str]:
-    """Error when the implementer and fresh_reviewer PROFILES name one model.
-
-    The routing-resolved heterogeneity (main_session / agents / steps classes,
-    families, placeholders) lives in the single resolver
-    ``qlroute.resolve_heterogeneity``; this covers only the legacy per-profile
-    ``model`` fields, which resolve without model_routing.
-    """
-    impl_profile = profiles.get("implementer", {}) if isinstance(profiles, dict) else {}
-    rev_profile = profiles.get("fresh_reviewer", {}) if isinstance(profiles, dict) else {}
-    impl_model = impl_profile.get("model") if isinstance(impl_profile, dict) else None
-    rev_model = rev_profile.get("model") if isinstance(rev_profile, dict) else None
-    if (
-        isinstance(impl_model, str) and isinstance(rev_model, str)
-        and impl_model and rev_model
-        and impl_model.strip().lower() == rev_model.strip().lower()
-        and not qlroute.is_placeholder_model(impl_model)
-    ):
-        return [
-            f"reviewer heterogeneity: implementer and fresh_reviewer are both "
-            f"routed to {impl_model!r}; medium+ tasks require a different model "
-            f"for review (use a different model or model_class)"
-        ]
-    return []
-
-
-
 def _gate_config_shape_errors(config: dict[str, Any]) -> list[str]:
     """Type-validate the deliberate gate-config surface — base /
     tests.path_markers / high_risk_paths — the COMPLETE set
@@ -1679,6 +1649,12 @@ def check_config(args: argparse.Namespace) -> int:
     profiles = config.get("profiles", {})
     if not isinstance(profiles, dict) or not profiles:
         errors.append("profiles must be a non-empty object")
+        profiles = {}
+    for name, profile in profiles.items():
+        if not isinstance(profile, dict) or not isinstance(profile.get("role"), str):
+            errors.append(f"profiles.{name} must declare a role")
+        elif "model" in profile:
+            errors.append(f"remove profiles.{name}.model and set model IDs in model_routing")
 
     steps = config.get("steps", [])
     if not isinstance(steps, list) or not steps:
@@ -1694,7 +1670,7 @@ def check_config(args: argparse.Namespace) -> int:
             if name not in REQUIRED_STEPS:
                 errors.append(f"step[{idx}] has unknown step name: {name!r}")
             profile = step.get("profile")
-            if profile not in profiles:
+            if not isinstance(profile, str) or profile not in profiles:
                 errors.append(f"step {name!r} references undefined profile: {profile!r}")
             if not step.get("required_artifacts"):
                 errors.append(f"step {name!r} must declare required_artifacts")
@@ -1739,7 +1715,6 @@ def check_config(args: argparse.Namespace) -> int:
     # One resolver for enforcement and display: check-config appends the
     # resolver's errors and prints its status line, so the line can never
     # disagree with what was enforced.
-    errors.extend(_profile_heterogeneity(profiles))
     het = qlroute.resolve_heterogeneity(config)
     errors.extend(het["errors"])
 
@@ -2660,7 +2635,6 @@ def main() -> int:
     p_mrecall.add_argument("--location", choices=["checked_in", "local"], default=None, help="Store override; defaults to the config memory.location, else checked_in")
     p_mrecall.add_argument("--json", action="store_true")
     p_mrecall.add_argument("--bump", action="store_true", help="Increment hit counts for recalled lessons (RETROSPECT-time opt-in; recall is read-only by default)")
-    p_mrecall.add_argument("--no-bump", action="store_true", help=argparse.SUPPRESS)  # deprecated: recall is read-only by default since v6
     p_mrecall.set_defaults(func=qlmem.cmd_recall)
 
     p_mcommit = sub.add_parser("memory-commit", help="Distill an agent record into durable lessons")

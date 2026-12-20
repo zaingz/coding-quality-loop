@@ -131,7 +131,7 @@ def model_family(model: Any, declared: Any = None, extra: Any = None) -> str | N
     prefix, and its entries are merged OVER the built-ins for the token pass.
     Otherwise the id is lowercased, split on non-alphanumerics, and
     token-matched against WELL_KNOWN_FAMILIES so aliases (``sonnet``) and
-    channel ids (``anthropic/claude-sonnet-5``) meet in the same family.
+    channel ids (``anthropic/claude-sonnet-5-5``) meet in the same family.
     Placeholder, unknown, or ambiguous (tokens matching more than one family)
     ids return None -- callers must skip, never fail.
     """

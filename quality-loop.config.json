@@ -16,7 +16,6 @@
   "profiles": {
     "orchestrator": {
       "role": "Mission: scope, classify, context, spec/validation contract, decompose, assign workers, collect findings, stop if unsafe",
-      "model": "<strong-reasoning-model>",
       "tools": [
         "read",
         "search"
@@ -24,14 +23,12 @@
     },
     "contract_agent": {
       "role": "INTAKE: goal -> task contract",
-      "model": "<cheap-fast-model>",
       "tools": [
         "read"
       ]
     },
     "repo_mapper": {
       "role": "EXPLORE/CONTEXT MAP: smallest relevant code map; findings not dumps",
-      "model": "<cheap-fast-model>",
       "tools": [
         "read",
         "search",
@@ -40,7 +37,6 @@
     },
     "planner": {
       "role": "PLAN: design smallest correct change",
-      "model": "<strong-reasoning-model>",
       "tools": [
         "read",
         "search"
@@ -48,14 +44,12 @@
     },
     "minimality_reviewer": {
       "role": "COMPLEXITY BRAKE: pick highest valid rung; simplicity review",
-      "model": "<strong-reasoning-model>",
       "tools": [
         "read"
       ]
     },
     "implementer": {
       "role": "IMPLEMENT_SLICE: write the diff",
-      "model": "<code-specialized-model>",
       "tools": [
         "read",
         "edit",
@@ -65,14 +59,12 @@
     },
     "verification_runner": {
       "role": "VERIFY: run checks, capture evidence",
-      "model": "<cheap-fast-model>",
       "tools": [
         "exec"
       ]
     },
     "fresh_reviewer": {
       "role": "INDEPENDENT REVIEW: validator; diff review vs validation contract",
-      "model": "<strong-reasoning-model>",
       "tools": [
         "read",
         "search"
@@ -81,7 +73,6 @@
     },
     "security_reviewer": {
       "role": "Risk boundaries only: auth, secrets, payments, PII, migrations, upload/download, network, shell, dependencies",
-      "model": "<strong-reasoning-model>",
       "tools": [
         "read",
         "search"
@@ -90,14 +81,12 @@
     },
     "packager": {
       "role": "SHIP/HANDOFF: assemble PR handoff + completion record",
-      "model": "<cheap-fast-model>",
       "tools": [
         "read"
       ]
     },
     "retrospector": {
       "role": "RETROSPECT: convert a repeated failure into a durable harness update (rule/test/hook/checklist)",
-      "model": "<strong-reasoning-model>",
       "tools": [
         "read",
         "write"
@@ -105,7 +94,6 @@
     },
     "policy_guard": {
       "role": "Cross-cutting deterministic safety blocks",
-      "model": null,
       "tools": [
         "hook"
       ],

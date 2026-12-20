@@ -155,9 +155,8 @@ land as five concrete parts:
    that makes long-horizon work orchestratable; decisions live inline in progress bullets and
    commands in the record's `commands_run`, not in separate log files.
 4. **Independent verification** — implementer and validator separated for non-trivial work; the
-   implementer is never the final validator. Different-family review is the portable default;
-   an explicit higher-level harness may pin the same model across separate hosts/sessions when
-   deterministic gates and supervisor verification retain final truth.
+   implementer is never the final validator. Use a different model family for review.
+   If the pairing is unknown, report that gap.
 5. **Complexity discipline** — the right-size gate, applied before planning and again before
    review. Canonical rung ladder: SKILL.md §Right-Size Gate.
 

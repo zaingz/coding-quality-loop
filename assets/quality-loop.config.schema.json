@@ -69,12 +69,7 @@
           "role": {
             "type": "string"
           },
-          "model": {
-            "type": [
-              "string",
-              "null"
-            ]
-          },
+          "model": false,
           "tools": {
             "type": "array",
             "items": {
@@ -301,7 +296,7 @@
     },
     "model_routing": {
       "type": "object",
-      "description": "Per-model-class routing applied by setup-models. Optional v2.3 block; absent = no routing configured.",
+      "description": "Project model choices applied by setup-models. Omit this block for an unrouted project.",
       "properties": {
         "description": {
           "type": "string"

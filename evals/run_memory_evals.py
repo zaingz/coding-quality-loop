@@ -371,7 +371,7 @@ def case_recall_path_only_and_keyword_only(tmp: Path) -> tuple[bool, str]:
     return ok, f"path_only={[l['lesson'] for l in path_only]}; kw_only={[l['lesson'] for l in kw_only]}"
 
 
-def case_recall_no_bump(tmp: Path) -> tuple[bool, str]:
+def case_recall_is_read_only(tmp: Path) -> tuple[bool, str]:
     mem_dir = tmp / ".quality-loop" / "memory"
     mem.append_lesson(mem_dir, mem.normalize_lesson(
         {"lesson": "payment retries must be idempotent", "kind": "failure_mode",
@@ -379,7 +379,7 @@ def case_recall_no_bump(tmp: Path) -> tuple[bool, str]:
     idx_before = (mem_dir / "MEMORY.md").read_text() if (mem_dir / "MEMORY.md").is_file() else ""
     code, out, err = run_cli(
         "memory-recall", "--goal", "payment retry", "--files", "src/payments/charge.py",
-        "--risk", "high", "--no-bump", cwd=str(tmp))
+        "--risk", "high", cwd=str(tmp))
     hits = [l["hits"] for l in mem.load_lessons(mem_dir)]
     idx_after = (mem_dir / "MEMORY.md").read_text() if (mem_dir / "MEMORY.md").is_file() else ""
     ok = code == 0 and hits == [0] and idx_before == idx_after
@@ -465,7 +465,7 @@ def case_global_commit_and_recall(tmp: Path) -> tuple[bool, str]:
          "always read migration guides before schema edits", "--kind", "convention", "--global"],
         text=True, stdout=subprocess.PIPE, stderr=subprocess.PIPE, cwd=str(tmp), env=env, check=False,
     )
-    code, out, err = proc.returncode, proc.stdout, proc.stderr
+    code = proc.returncode
     global_dir = tmp / ".quality-loop" / "global"
     global_lessons = mem.load_lessons(global_dir)
     commit_ok = code == 0 and len(global_lessons) == 1 and "migration guides" in global_lessons[0].get("lesson", "")
@@ -477,10 +477,10 @@ def case_global_commit_and_recall(tmp: Path) -> tuple[bool, str]:
 
     proc2 = subprocess.run(
         [sys.executable, str(SCRIPT), "memory-recall", "--goal", "migration schema retry",
-         "--files", "src/payments/charge.py", "--risk", "high", "--budget", "1500", "--no-bump"],
+         "--files", "src/payments/charge.py", "--risk", "high", "--budget", "1500"],
         text=True, stdout=subprocess.PIPE, stderr=subprocess.PIPE, cwd=str(tmp), env=env, check=False,
     )
-    code2, out2, err2 = proc2.returncode, proc2.stdout, proc2.stderr
+    code2, out2 = proc2.returncode, proc2.stdout
     recall_ok = code2 == 0 and "migration guides" in out2 and "idempotent" in out2 and "[global]" in out2
     return commit_ok and recall_ok, f"commit_code={code}; recall_code={code2}; out={out2.strip()!r}"
 
@@ -492,7 +492,7 @@ def case_global_status_reports(tmp: Path) -> tuple[bool, str]:
         [sys.executable, str(SCRIPT), "memory-status"],
         text=True, stdout=subprocess.PIPE, stderr=subprocess.PIPE, cwd=str(tmp), env=env, check=False,
     )
-    code, out, err = proc.returncode, proc.stdout, proc.stderr
+    code, out = proc.returncode, proc.stdout
     ok = False
     try:
         data = json.loads(out)
@@ -554,7 +554,7 @@ def case_global_commit_redacts_secrets(tmp: Path) -> tuple[bool, str]:
          "use api key AKIAIOSFODNN7EXAMPLE for deploys", "--kind", "convention", "--global"],
         text=True, stdout=subprocess.PIPE, stderr=subprocess.PIPE, cwd=str(tmp), env=env, check=False,
     )
-    code, out, err = proc.returncode, proc.stdout, proc.stderr
+    code, err = proc.returncode, proc.stderr
     body = (tmp / ".quality-loop" / "global" / "lessons.jsonl").read_text()
     ok = code == 0 and "AKIAIOSFODNN7EXAMPLE" not in body and "[REDACTED]" in body
     return ok, f"code={code}; secret_in_store={'AKIAIOSFODNN7EXAMPLE' in body}; err={err.strip()!r}"
@@ -809,7 +809,7 @@ CASES = [
     ("MEMORY.md stays <=40 lines even with multi-line lesson text", case_index_caps_multiline_lessons),
     ("secrets in a committed record are redacted before persistence", case_secrets_redacted_on_commit),
     ("recall fires on path-only and keyword-only matches (OR contract)", case_recall_path_only_and_keyword_only),
-    ("memory-recall --no-bump leaves hits and index unchanged", case_recall_no_bump),
+    ("memory-recall leaves hits and index unchanged", case_recall_is_read_only),
     ("memory-recall clamps a non-positive --budget", case_budget_clamped),
     ("OpenAI hyphenated key (sk-live-*) is redacted from lessons + keywords", case_openai_hyphenated_key_redacted),
     ("sk-proj-* and sk-test-* variants are redacted", case_openai_proj_and_test_keys_redacted),
