@@ -90,6 +90,16 @@ class StudyTests(unittest.TestCase):
             for row in responses.values():
                 row.update(human=True, decision="merge", reason="unit test", seconds=2)
             write(d / "responses.json", responses)
+            with patch.dict(key["1"], decision="merge"):
+                with self.assertRaisesRegex(ValueError, "changed cohort"):
+                    study.blind(d)
+            original = (d / "allocation.json").read_bytes()
+            changed = study.read(d / "allocation.json")
+            changed["rows"][next(iter(mapping))]["arm"] = "changed"
+            write(d / "allocation.json", changed)
+            with self.assertRaisesRegex(ValueError, "allocation changed"):
+                study.blind(d)
+            (d / "allocation.json").write_bytes(original)
             study.blind(d)
             with self.assertRaises(ValueError):
                 study.score(d)

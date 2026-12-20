@@ -42,6 +42,25 @@ def checksum(data):
     return hashlib.sha256(data).hexdigest()
 
 
+def fingerprint(cases, key):
+    frozen = json.dumps([cases, key], sort_keys=True).encode()
+    return checksum(frozen + (HERE / "protocol.md").read_bytes())
+
+
+def frozen_cohort(directory):
+    cases, key = cohort()
+    inventory = read(directory / "inventory.json")
+    require(inventory["cohort_sha256"] == fingerprint(cases, key), "changed cohort, rubric or protocol")
+    return cases, key
+
+
+def load_allocation(directory):
+    path = directory / "allocation.json"
+    require(checksum(path.read_bytes()) == read(directory / "allocation-lock.json")["sha256"],
+            "allocation changed after assignment")
+    return read(path)
+
+
 def text(value):
     return isinstance(value, str) and bool(value.strip())
 
@@ -75,7 +94,7 @@ def scrub(body):
 
 
 def prepare(directory, patches):
-    cases, _ = cohort()
+    cases, key = cohort()
     directory.mkdir(parents=True)
     template, missing = {}, []
     for name, case in cases.items():
@@ -104,6 +123,7 @@ def prepare(directory, patches):
         }
     save(directory / "materials.json", template)
     save(directory / "inventory.json", {"cases": len(cases), "missing_diffs": missing,
+                                       "cohort_sha256": fingerprint(cases, key),
                                        "assigned": 0, "human_reviews": 0})
     return {"drafts": len(cases), "pinned_diffs": len(cases) - len(missing), "decision": "defer"}
 
@@ -136,7 +156,7 @@ def validate_material(row, arms):
 
 
 def assign(directory, seed, reviewers):
-    cases, _ = cohort()
+    cases, _ = frozen_cohort(directory)
     arms = ARMS + (("tool",) if len(reviewers) == 4 else ())
     require(len(set(reviewers)) == len(reviewers) == len(arms) and
             all(re.fullmatch(r"[A-Za-z0-9_-]{1,32}", r) for r in reviewers), "use 3 or 4 distinct reviewer codes")
@@ -166,6 +186,7 @@ def assign(directory, seed, reviewers):
             packets[reviewer][token] = packet
     save(directory / "allocation.json", {"seed": seed, "rows": allocation,
         "materials_sha256": checksum((directory / "materials.json").read_bytes())})
+    save(directory / "allocation-lock.json", {"sha256": checksum((directory / "allocation.json").read_bytes())})
     for reviewer, items in packets.items():
         save(directory / "packets" / (reviewer + ".json"), dict(sorted(items.items())))
     save(directory / "responses.json", {token: {"decision": "", "reason": "", "seconds": None,
@@ -174,8 +195,8 @@ def assign(directory, seed, reviewers):
 
 
 def blind(directory):
-    _, key = cohort()
-    allocation = read(directory / "allocation.json")["rows"]
+    _, key = frozen_cohort(directory)
+    allocation = load_allocation(directory)["rows"]
     responses = read(directory / "responses.json")
     require(responses.keys() == allocation.keys(), "missing or extra response")
     blinded = {}
@@ -215,8 +236,8 @@ def paired(rows, arm):
 
 
 def score(directory):
-    cases, key = cohort()
-    allocation = read(directory / "allocation.json")
+    cases, key = frozen_cohort(directory)
+    allocation = load_allocation(directory)
     reviews = read(directory / "responses.json")
     blind_rows = read(directory / "blind.json")
     materials = read(directory / "materials.json")

@@ -93,6 +93,9 @@ python3 bench/comparison/study.py score "$DIR"
 python3 evals/run_study_evals.py
 ```
 
-The code can reject missing fields, duplicate exposure and changed
-responses. It cannot establish human identity, provenance, independence,
+Preparation fingerprints the protocol, case index and historical answer
+key. Assignment records the materials and allocation checksums. Blinding
+locks the responses. Keep these files with the coordinator. The checks
+can catch accidental edits, missing fields and duplicate exposure.
+They cannot establish human identity, provenance, independence,
 quality of reasons or actual time spent. Those remain curator duties.
