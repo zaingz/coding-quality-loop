@@ -405,7 +405,8 @@ def compare(base, candidates, reference, record, timeout):
         "schema": "cql.compare.v1", "advisory": True, "base": base, "reference": ref,
         "record": record, "decision_sha256": digest(trusted[record]),
         "goal": contract.get("goal"), "source": contract.get("source"), "why": contract.get("why"),
-        "environment": {"python": sys.version, "system": platform.platform(),
+        "environment": {"python": platform.python_version(), "system": sys.platform,
+                        "build_sha256": digest((sys.version + "\n" + platform.platform()).encode()),
                         "adapter_sha256": digest(OBSERVER.read_bytes()),
                         "reader_sha256": digest(Path(__file__).read_bytes()), "timeout": timeout},
         "runs": runs, "comparisons": [],
@@ -592,8 +593,16 @@ def render(report):
 
 
 def replay(report, standalone):
-    # Human PRs and standalone installs need not contain scripts/ at all.
-    args = ["python3", os.path.relpath(sys.argv[0])]
+    # Shared reports must not print the reviewer's checkout path. An
+    # external runner never falls back to code in the candidate project.
+    script = "scripts/quality_loop_compare.py" if standalone else "scripts/quality_loop.py"
+    if not standalone and os.environ.get("CQL_NPM_CLI") == "1":
+        prefix = "cql"
+    elif Path(sys.argv[0]).absolute() == Path.cwd() / script:
+        prefix = "python3 " + script
+    else:
+        prefix = 'python3 "${CQL_ROOT:?Set CQL_ROOT to the trusted skill directory}/' + script + '"'
+    args = []
     if not standalone:
         args.append("compare")
     args.extend(["--base", report["base"], "--record", report["record"],
@@ -602,7 +611,7 @@ def replay(report, standalone):
         if item["candidate"] is None:
             return "Resolve each missing candidate commit and retry."
         args.extend(["--candidate", item["candidate"]])
-    return shlex.join(args + ["--json"])
+    return prefix + " " + shlex.join(args + ["--json"])
 
 
 def main(argv=None):
@@ -634,7 +643,7 @@ def main(argv=None):
                 stream.write(encoded + "\n")
         except OSError:
             parser.error("cannot create evidence file; choose a new writable path")
-        summary += f"\nEvidence · {args.output}"
+        summary += "\nEvidence · saved to the requested JSON file"
     if "reproduce" in report:
         summary += "\nReplay · " + report["reproduce"]
     if args.json:

@@ -85,6 +85,7 @@ export async function runCompare(argv) {
   const root = await resolveSkillRoot();
   const result = spawnSync(resolvePython(), [join(root, "scripts", "quality_loop.py"), "compare", ...argv], {
     stdio: "inherit",
+    env: { ...process.env, CQL_NPM_CLI: "1" },
   });
   if (result.error) throw result.error;
   return result.status ?? 1;

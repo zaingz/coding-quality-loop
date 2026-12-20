@@ -32,9 +32,13 @@ python3 -m unittest test_messages
 
 The installed path and the source path use the same reader. Replace the
 candidate with your own commit to rerun. Uncommitted files are excluded.
-The replay line pins the Git IDs and points to the runner relative to
-the repository. On a different machine use the same version of the local
-CLI with those arguments. The JSON includes individual cases,
+The replay line pins the Git IDs. A project install uses its local script.
+For a packaged command put the reviewed `cql` binary on `PATH`. For an
+external Python runner or an Action report, set `CQL_ROOT` once to the
+trusted CQL checkout so the command can run without publishing local
+paths or relying on a script supplied by the candidate. For example,
+run `export CQL_ROOT="$PWD"` in the CQL checkout before moving to the
+project. Use the same version for replay. The JSON includes individual cases,
 observations, time windows, commands, decision and observer hashes, runtime
 and environment. Use `--output new.json` for a new evidence file alongside
 the human view. Keep evidence outside the checkout. It is disposable.
@@ -203,7 +207,9 @@ per-command timeout (10 seconds by default, up to 120). Limit batches to
 32 candidates, 32 commands and 100 criteria. Use synthetic examples.
 Free-form command output is discarded. Observation text and objects are
 redacted. Only agreed case names are listed in the command inventory.
-Treat approved prose, test IDs, commands and numbers as public.
+Treat approved prose, repository paths, test IDs, commands, numbers,
+Python version and OS family as public. The report fingerprints the
+interpreter build and platform without printing their full strings.
 The pinned author must verify that the observer, positive control, time
 source, fixtures and domain really measure the stated effect.
 

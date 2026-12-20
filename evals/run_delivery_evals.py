@@ -45,6 +45,15 @@ def normalize(data):
     return data
 
 
+def external_replay(repo, data, root):
+    # Only run the generated command on these synthetic, reviewed examples.
+    # An external runner must not expose its host location or silently
+    # select a script from the candidate checkout.
+    command = data["reproduce"]
+    assert "CQL_ROOT" in command and ".." not in command
+    return json.loads(invoke(repo, "sh", "-c", command, env=dict(os.environ, CQL_ROOT=str(root))))
+
+
 def action(repo, base, strict, record=".quality-loop/expectations.json"):
     source = (ROOT / "action.yml").read_text()
     blocks = re.findall(r"^      run: \|\n((?:        .*(?:\n|$))+)", source, re.M)
@@ -134,11 +143,12 @@ class Delivery(unittest.TestCase):
 
     def test_independent_standalone(self):
         repo = linked(self.root / "consumer")
-        directory = shutil.copytree(STANDALONE, self.root / "standalone")
+        directory = shutil.copytree(STANDALONE, self.root / "private reviewer")
         script = directory / "scripts/quality_loop_compare.py"
         data = json.loads(invoke(repo, sys.executable, str(script), "--base", "shared",
                                  "--candidate", "combined", "--json"))
-        replay = json.loads(invoke(repo, *shlex.split(data["reproduce"])))
+        self.assertNotIn("private reviewer", json.dumps(data))
+        replay = external_replay(repo, data, directory)
         self.assertEqual(normalize(data), normalize(replay))
         self.assertEqual(normalize(data), normalize(compare(repo, "combined", base="shared")))
         # Exercise the original standalone CLI with a changed native repair test.
@@ -164,8 +174,30 @@ class Delivery(unittest.TestCase):
         self.assertNotEqual(result.returncode, 0)  # legacy record has no matching pytest suite
         self.assertEqual(states(data), ["supported"] * 2)
         self.assertFalse((repo / "scripts").exists())
-        replay = json.loads(invoke(repo, *shlex.split(data["reproduce"])))
+        replay = external_replay(repo, data, ROOT)
         self.assertEqual(normalize(replay), normalize(data))
+
+    def test_shareable_summary_and_local_replay(self):
+        repo = linked(self.root / "project")
+        private = self.root / "private reviewer"
+        private.mkdir()
+        install(private, "codex")
+        script = private / "scripts/quality_loop.py"
+        output = private / "local evidence.json"
+        summary = invoke(repo, sys.executable, script, "compare", "--base", "shared",
+                         "--summary", "--output", output)
+        self.assertNotIn("private reviewer", summary)
+        self.assertNotIn("local evidence", summary)
+        report = json.loads(output.read_text())
+        self.assertNotIn("private reviewer", json.dumps(report))
+        self.assertNotIn(sys.version, json.dumps(report))
+        self.assertEqual(normalize(external_replay(repo, report, private)), normalize(report))
+        install(repo, "codex")
+        local = json.loads(invoke(repo, sys.executable, "scripts/quality_loop.py", "compare",
+                                  "--base", "shared", "--json"))
+        self.assertTrue(local["reproduce"].startswith("python3 scripts/quality_loop.py compare "))
+        replay = json.loads(invoke(repo, *shlex.split(local["reproduce"])))
+        self.assertEqual(normalize(replay), normalize(local))
 
     def test_routine_edit(self):
         repo = self.root / "small"
@@ -203,7 +235,9 @@ class Delivery(unittest.TestCase):
         self.assertIn("--base", invoke(dest, binary, "compare", "--help"))
         repo = linked(self.root / "packed")
         without_install = json.loads(invoke(repo, binary, "compare", "--base", "shared", "--json"))
-        replay = json.loads(invoke(repo, *shlex.split(without_install["reproduce"])))
+        self.assertTrue(without_install["reproduce"].startswith("cql compare "))
+        env["PATH"] = str(dest / "node_modules/.bin") + os.pathsep + env["PATH"]
+        replay = json.loads(invoke(repo, *shlex.split(without_install["reproduce"]), env=env))
         self.assertEqual(normalize(without_install), normalize(replay))
         invoke(repo, binary, "init", "--yes", "--host", "codex")
         invoke(repo, binary, "check")

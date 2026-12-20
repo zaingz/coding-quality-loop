@@ -47,8 +47,12 @@ without network access. Tests import project code with runner permissions.
 From the consuming project run
 
 ```sh
-python3 "<skill-root>/scripts/quality_loop_compare.py" --base <trusted-sha> --candidate HEAD --json
+export CQL_ROOT="/path/to/reviewed/test-integrity-gate"
+python3 "$CQL_ROOT/scripts/quality_loop_compare.py" --base <trusted-sha> --candidate HEAD --json
 ```
+
+The JSON replay line uses `CQL_ROOT` when the skill lives outside your
+project. Keep it pointed at the same trusted copy.
 
 On that base put `python3 -m unittest test_items` in
 `.quality-loop/allowed-commands`. In `test_items.Items.test_count` use
