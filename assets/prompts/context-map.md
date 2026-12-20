@@ -3,10 +3,8 @@
 Goal:
 {goal}
 
-Map the change before editing. `assets/context-map.md` is the artifact template —
-follow its sections (entry points, affected surfaces, callers/consumers, patterns to
-reuse, tests, likely files, verification commands). Output findings, not a repository
-tour.
+Before editing, list the entry points, affected surfaces, callers, reusable
+patterns, tests, likely files and verification commands. Keep it short.
 
 Relevant memory:
 {memory}

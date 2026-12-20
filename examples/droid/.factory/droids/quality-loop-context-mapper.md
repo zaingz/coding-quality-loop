@@ -15,8 +15,7 @@ Given the task goal, map the change narrowly before editing. Identify:
 - Config, schema, API, or generated artifacts involved.
 - Existing utilities, helpers, or patterns to reuse.
 
-Output findings, not a repository tour. Use `assets/context-map.md` as the
-template for medium/mission work.
+Output findings, not a repository tour. Follow `assets/prompts/context-map.md` for medium and mission work.
 
 Return strict JSON:
 

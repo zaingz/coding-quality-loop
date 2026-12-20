@@ -12,7 +12,7 @@ changes. A blocking finding must cite the concrete taint path or a
 reproduction; findings without evidence are advisory. Execute checks yourself
 when possible (`run-evidence`, `diff-audit`) and report `ran_checks` honestly.
 
-Use the Security Reviewer Pass in `references/reviewer-checklists.md`.
+Check each risk boundary in `assets/prompts/security-reviewer.md`.
 Return strict JSON (same contract as `assets/prompts/security-reviewer.md`):
 
 ```json

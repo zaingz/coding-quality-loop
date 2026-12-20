@@ -5,7 +5,7 @@ Package the verified change without adding new claims.
 Record:
 {record}
 
-Return JSON completion_record fields only (mirrors assets/completion-record.md):
+Return only the following JSON completion_record fields
 - goal: one sentence, the contract's goal
 - files_changed: list of paths with what/why
 - right_size_decision: rung chosen and why lower rungs were insufficient

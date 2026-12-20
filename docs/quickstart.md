@@ -58,26 +58,11 @@ npx coding-quality-loop check
   uses Claude Code and Codex. [Cursor](../examples/cursor/) and [Pi](../examples/pi/)
   have instructions only.
 
-Review the changes and commit the install separately. Follow the printed
-setup steps to choose models available to you. For Claude Code or Codex,
-copy the example only if you don't already have a project config.
-
-```sh
-cp -n assets/quality-loop.config.example.json quality-loop.config.json
-```
-
-For independent review, use the [two-host setup](../assets/routing/README.md).
-Replace the entire `model_routing` section with `assets/routing/balanced.json`.
-After installing both hosts, check that you see `verified (claude vs gpt)`.
-
-```sh
-python3 scripts/quality_loop.py check-config quality-loop.config.json
-python3 scripts/quality_loop.py setup-models --dry-run
-python3 scripts/quality_loop.py setup-models
-```
-
-Claude Code updates its project agent files. Select the implementation model in
-your Claude session and save the printed Codex roles in the indicated TOML files.
+Review the changes and commit the installation separately. For independent
+review, install both hosts and follow [Apply a preset](../assets/routing/README.md#apply-a-preset).
+The example creates a balanced project configuration and leaves an existing
+one alone. Check for `verified (claude vs gpt)`, select the Claude implementation
+model and save the printed Codex roles in the indicated TOML files.
 
 Start a fresh session. Pick a bug in your project and ask the agent to follow
 Coding Quality Loop. Use the [invoice conversation](#30-second-demo) as a guide.

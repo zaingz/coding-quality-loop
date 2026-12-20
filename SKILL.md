@@ -12,6 +12,8 @@ metadata:
 
 Goal: the smallest correct change, with evidence a human can trust, review, revert, or merge. This file is the only always-loaded text. Load `references/` only when needed. Workers never load either.
 
+Read `references/` and work templates next to this skill. Resolve `scripts/`, `assets/prompts/`, `assets/routing/` and project configuration from the project root.
+
 ## Orchestrator Layer
 
 The main session is the **orchestrator**. It thinks hard and makes every decision; workers only execute.

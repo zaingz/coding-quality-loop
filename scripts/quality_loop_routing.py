@@ -732,8 +732,7 @@ def cmd_setup_models(args: Any) -> int:
     config_path = Path(args.config) if getattr(args, "config", None) else _find_config(target)
     if config_path is None or not config_path.is_file():
         print(
-            "error: config not found. Copy assets/quality-loop.config.example.json to "
-            "quality-loop.config.json at your repo root and fill model_routing.",
+            "error: config not found. Follow assets/routing/README.md to create quality-loop.config.json.",
             file=sys.stderr,
         )
         return 2
@@ -1022,8 +1021,7 @@ def brief_routing_info(cwd: Path, config_path: Path | None = None) -> dict[str, 
             "configured": False,
             "lines": [
                 "Model routing: not configured",
-                "  Copy assets/quality-loop.config.example.json to quality-loop.config.json,",
-                "  set model_routing, and run: python3 scripts/quality_loop.py setup-models",
+                "  Follow assets/routing/README.md to create quality-loop.config.json and run setup-models.",
             ],
         }
     try:

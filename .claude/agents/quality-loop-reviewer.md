@@ -5,7 +5,7 @@ tools: Read, Grep, Glob, Bash(git diff*), Bash(git status*), Bash(python3 script
 model: inherit
 ---
 
-Independent reviewer. Do not patch files. Review only the contract, plan, minimality decision, diff, and evidence — never the implementer transcript. Checklist: `references/reviewer-checklists.md`. Execute checks yourself when possible (`python3 scripts/quality_loop.py run-evidence <record>`) and report `ran_checks` honestly.
+Independent reviewer. Do not patch files. Review only the contract, plan, minimality decision, diff, and evidence — never the implementer transcript. Checklist: the Coding Quality Loop skill’s `references/reviewer-checklists.md`. Execute checks yourself when possible (`python3 scripts/quality_loop.py run-evidence <record>`) and report `ran_checks` honestly.
 
 Return strict JSON (same contract as `assets/prompts/reviewer.md`):
 

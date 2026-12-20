@@ -113,6 +113,9 @@ test(
     assert.ok(Array.isArray(manifest.files) && manifest.files.length > 0, "manifest lists files");
     assert.match(manifest.host, /claude-code/);
     assert.ok(manifest.files.includes("assets/quality-loop.config.schema.json"));
+    assert.ok(manifest.files.includes("assets/routing/balanced.json"));
+    assert.ok(!manifest.files.some(name => name.startsWith(".claude/skills/coding-quality-loop/assets/routing/")));
+    assert.ok(!manifest.files.some(name => name.startsWith(".claude/skills/coding-quality-loop/assets/prompts/")));
 
     // check verifies the manifest and exits 0 on an intact install.
     const check = spawnSync(process.execPath, [CLI, "check", "--target", target], { encoding: "utf8" });
@@ -292,7 +295,10 @@ test("removing a new Codex install keeps later instructions", async () => {
   const run = (...args) => spawnSync(process.execPath, [CLI, ...args, "--target", target]);
   const path = join(target, "AGENTS.md");
   assert.equal(run("init", "--yes", "--host", "codex").status, 0);
-  await writeFile(path, (await readFile(path, "utf8")) + "\nKeep this rule.\n");
+  const content = await readFile(path, "utf8");
+  assert.doesNotMatch(content, /<install command|<conventions|<test command/);
+  assert.match(content, /assets\/prompts\/outcomes.md/);
+  await writeFile(path, content + "\nKeep this rule.\n");
   assert.equal(run("remove").status, 0);
   assert.equal(await readFile(path, "utf8"), "Keep this rule.\n");
 });

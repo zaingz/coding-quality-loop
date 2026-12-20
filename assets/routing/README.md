@@ -16,11 +16,26 @@ effort for mapping and high for the remaining roles. Project routing caps effort
 
 ## Apply a preset
 
-1. Install the Claude Code and Codex integrations. If you have no project config, copy
-   `assets/quality-loop.config.example.json` to `quality-loop.config.json`.
-2. Replace the entire `model_routing` value in that file with the contents of one
-   preset. Keep your project's other settings intact.
-3. From the project root, check the pairing and preview the changes.
+Install both hosts. For a new project, run this in the project root to select
+**balanced**. It stops if `quality-loop.config.json` already exists.
+
+```sh
+python3 - <<'PY'
+import json
+from pathlib import Path
+
+assets = Path("assets")
+config = json.loads((assets / "quality-loop.config.example.json").read_text())
+config["$schema"] = "assets/quality-loop.config.schema.json"
+config["model_routing"] = json.loads((assets / "routing/balanced.json").read_text())
+with open("quality-loop.config.json", "x") as destination:
+    json.dump(config, destination, indent=2)
+    destination.write("\n")
+PY
+```
+
+For an existing project, replace only `model_routing` with a preset's contents.
+Keep your other settings. Check the pairing and preview the changes.
 
 ```sh
 python3 scripts/quality_loop.py check-config quality-loop.config.json
@@ -31,12 +46,13 @@ Expect `verified (claude vs gpt)`. A skipped check means the declared models cou
 not establish independence. For a private model ID, declare its actual `family`.
 The same family cannot review its own work.
 
-4. Run `python3 scripts/quality_loop.py setup-models`. This updates the
-   [Claude agent files](https://code.claude.com/docs/en/sub-agents#choose-a-model).
-   Select the implementation model in the main Claude session yourself.
-5. Save each printed [Codex agent](https://developers.openai.com/codex/agent-configuration/subagents/#custom-agents)
-   in its indicated `.codex/agents/*.toml` file. The parent session controls permissions.
-   Run review in a fresh, read-only session. Record the models actually used.
+Run `python3 scripts/quality_loop.py setup-models`. This updates the
+[Claude agent files](https://code.claude.com/docs/en/sub-agents#choose-a-model).
+Select the implementation model in the main Claude session yourself.
+
+Save each printed [Codex agent](https://developers.openai.com/codex/agent-configuration/subagents/#custom-agents)
+in its indicated `.codex/agents/*.toml` file. The parent session controls permissions.
+Run review in a fresh, read-only session. Record the models actually used.
 
 `python3 scripts/quality_loop.py brief` checks file-based routing for drift.
 Printed settings remain unverified until you check them in the host.

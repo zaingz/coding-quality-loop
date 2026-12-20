@@ -13,7 +13,7 @@ evidence. Execute checks yourself when possible
 honestly: true only if you executed tests/benchmarks, false if you only read
 evidence.
 
-Use `references/reviewer-checklists.md` as the checklist. Return strict JSON
+Apply the review criteria in `assets/prompts/reviewer.md`. Return strict JSON
 (same contract as `assets/prompts/reviewer.md`):
 
 ```json

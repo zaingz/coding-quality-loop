@@ -169,7 +169,7 @@ def _write_text(path: Path, body: str, dry_run: bool) -> None:
     path.write_text(body, encoding="utf-8")
 
 
-def install_runtime(target: Path, dry_run: bool) -> list[str]:
+def install_runtime(target: Path, dry_run: bool, hosts: set[str]) -> list[str]:
     # One implementation for the standalone skill, packaged CLI and both hosts.
     for src in (ROOT / "skills" / "test-integrity-gate" / "scripts").glob("quality_loop_*.py"):
         copy_file(src, target / "scripts" / src.name, dry_run)
@@ -177,26 +177,17 @@ def install_runtime(target: Path, dry_run: bool) -> list[str]:
         if src.name == "quality_loop_control.py" and not _WITH_CONTROL_PLANE:
             continue
         copy_file(src, target / "scripts" / src.name, dry_run)
-    for src in (ROOT / "hosts" / "claude-code").glob("*.py"):
-        if src.name == "control_plane.py" and not _WITH_CONTROL_PLANE:
-            continue
-        copy_file(src, target / "hosts" / "claude-code" / src.name, dry_run)
-    for name in ("quality-loop.config.example.json", "quality-loop.config.schema.json"):
-        copy_file(ROOT / "assets" / name, target / "assets" / name, dry_run)
-    # render-prompt resolves assets/prompts/<role>.md as a sibling of scripts/;
-    # ship the prompt cards with every runtime install so it works end to end.
-    for src in sorted((ROOT / "assets" / "prompts").glob("*.md")):
-        copy_file(src, target / "assets" / "prompts" / src.name, dry_run)
-    # Pre-validated routing variants (the intelligence<->cost knob) + dated menu.
-    # Core routing, NOT part of the control-plane opt-in: SKILL.md and
-    # setup-models reference assets/routing/ on a default install.
-    for src in sorted((ROOT / "assets" / "routing").glob("*")):
-        if src.is_file():
-            copy_file(src, target / "assets" / "routing" / src.name, dry_run)
-    report = [
-        "Runtime: copied stdlib Quality Loop scripts, host hook shims, the example config, "
-        "render-prompt cards (assets/prompts/), and routing variants (assets/routing/)"
-    ]
+    report = ["Runtime: copied the Python checks"]
+    if hosts & {"claude-code", "codex"} or _WITH_CONTROL_PLANE:
+        for src in (ROOT / "hosts/claude-code").glob("*.py"):
+            if src.name != "control_plane.py" or _WITH_CONTROL_PLANE:
+                copy_file(src, target / src.relative_to(ROOT), dry_run)
+    if hosts & {"claude-code", "codex", "droid"}:
+        # Keep one project copy for render-prompt, setup-models and the skill.
+        for pattern in ("quality-loop.config.*.json", "prompts/*.md", "routing/*.json", "routing/README.md"):
+            for src in sorted((ROOT / "assets").glob(pattern)):
+                copy_file(src, target / src.relative_to(ROOT), dry_run)
+        report.append("Project: model presets, prompt cards and configuration example in assets/")
     if _WITH_CONTROL_PLANE:
         # Control-plane dashboard: control-serve looks for it next to scripts/.
         for src in sorted((ROOT / "assets" / "control-plane").glob("*")):
@@ -277,7 +268,10 @@ def install_claude(target: Path, dry_run: bool) -> list[str]:
 def install_agents_md(target: Path, dry_run: bool) -> str:
     """Manage one marked section, even when CQL creates AGENTS.md."""
     dest = target / "AGENTS.md"
-    body = (ROOT / "assets/AGENTS.template.md").read_text(encoding="utf-8").rstrip("\n")
+    template = (ROOT / "assets/AGENTS.template.md").read_text(encoding="utf-8").rstrip("\n")
+    # Commands and project notes are for manual adoption. Keep them out of
+    # managed instructions so a reinstall cannot overwrite filled-in examples.
+    body = template[template.index("## How To Work Here"):template.index("## Project-Specific Notes")].strip()
     existing = dest.read_text(encoding="utf-8") if dest.exists() else ""
     section = f"{AGENTS_BEGIN}\n{body}\n{AGENTS_END}"
     if AGENTS_BEGIN in existing and AGENTS_END in existing:
@@ -289,7 +283,7 @@ def install_agents_md(target: Path, dry_run: bool) -> str:
             _record_file(dest)
             _note_preexisting(dest)
             return "Codex: AGENTS.md already contains the template"
-        updated = existing.replace(body, section, 1)
+        updated = existing.replace(template if template in existing else body, section, 1)
     else:
         updated = (existing.rstrip("\n") + "\n\n" if existing else "") + section + "\n"
     _record_file(dest)
@@ -328,38 +322,13 @@ def install_droid(target: Path, dry_run: bool) -> list[str]:
     return report
 
 
-def _copy_tree(src: Path, dest: Path, dry_run: bool, skip_dirs: tuple[str, ...] = ()) -> None:
-    if not src.is_dir():
-        return
-    for item in src.rglob("*"):
-        if item.is_dir():
-            continue
-        # Skip Python bytecode caches so they never land in a user's project.
-        parts = item.relative_to(src).parts
-        if "__pycache__" in parts or item.suffix == ".pyc":
-            continue
-        if parts and parts[0] in skip_dirs:
-            continue
-        rel = item.relative_to(src)
-        copy_file(item, dest / rel, dry_run)
-
-
 def install_skill_bundle(dest_skill_dir: Path, dry_run: bool) -> None:
-    """Copy the portable skill bundle (SKILL.md + references + templates)
-    into a host-specific skill directory such as .claude/skills/coding-quality-loop/. This is what makes the host actually
-    *discover* the skill, not just wire hooks. The runtime scripts are NOT
-    duplicated here: the single runtime copy lives at <target>/scripts/ (see
-    install_runtime), which is the path SKILL.md and the host hooks reference."""
-    # SKILL.md — the entry point every host loader reads.
-    src_skill = ROOT / "SKILL.md"
-    if src_skill.is_file():
-        copy_file(src_skill, dest_skill_dir / "SKILL.md", dry_run)
-    # references/ — progressive-disclosure deep dives (loaded on demand).
-    _copy_tree(ROOT / "references", dest_skill_dir / "references", dry_run)
-    # assets/ — templates the skill references (validation contract, plans,
-    # routing variants, etc.). Only the control-plane dashboard is opt-in;
-    # routing is core (SKILL.md references assets/routing/ on every install).
-    _copy_tree(ROOT / "assets", dest_skill_dir / "assets", dry_run, skip_dirs=("control-plane",))
+    """Keep skill references and work templates together. Runtime assets live at the project root."""
+    copy_file(ROOT / "SKILL.md", dest_skill_dir / "SKILL.md", dry_run)
+    for pattern in ("references/*.md", "assets/*.md", "assets/*.schema.json"):
+        for src in sorted(ROOT.glob(pattern)):
+            if src.name not in {"AGENTS.template.md", "quality-loop.config.schema.json"}:
+                copy_file(src, dest_skill_dir / src.relative_to(ROOT), dry_run)
 
 
 def _launcher_interpreter() -> str | None:
@@ -835,7 +804,7 @@ def main() -> int:
         print(json.dumps({"report": [message]}) if args.json else message)
         return 1
     if {"claude-code", "codex", "droid", "git"} & selected.keys():
-        report.extend(install_runtime(target, args.dry_run))
+        report.extend(install_runtime(target, args.dry_run, set(selected)))
     for installer in selected.values():
         report.extend(installer(target, args.dry_run))
     write_manifest(target, sorted(selected.keys()), args.dry_run, manifest)
