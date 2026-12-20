@@ -140,7 +140,8 @@ selector. Declare dependent test data or helpers in `fixtures` and additional
 mandatory selectors in `required_commands`. Keep unsupported checks in CI.
 Unknown or missing observations cannot pass. A completed observation can
 remain valid even if another case fails. A violation stays visible after a
-later error or skip. Overlapping observations that disagree are retained as
+later error, skip or timeout. A timed-out command cannot establish support.
+Overlapping observations that disagree are retained as
 conflicts and cannot support a claim. Changed or deleted observers, including
 ones listed only in `required_commands`, flag the comparison for review.
 An explicit required base command needs a successful run or a failure
@@ -172,7 +173,8 @@ environment, separate temp directories, a POSIX process group and a
 per-command timeout (10 seconds by default, up to 120). Limit batches to
 32 candidates, 32 commands and 100 criteria. Use synthetic examples.
 Free-form command output is discarded. Observation text and objects are
-redacted. Treat approved prose, test IDs, commands and numbers as public.
+redacted. Only agreed case names are listed in the command inventory.
+Treat approved prose, test IDs, commands and numbers as public.
 The pinned author must verify that the observer, positive control, time
 source, fixtures and domain really measure the stated effect.
 

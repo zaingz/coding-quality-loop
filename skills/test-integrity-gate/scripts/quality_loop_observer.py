@@ -10,9 +10,10 @@ import unittest
 class Observations(unittest.TestResult):
     """Only named, completed subtests supply observations. Never parse the log."""
 
-    def __init__(self):
+    def __init__(self, output):
         super().__init__()
         self.cases = {}
+        self.output = output
 
     def startTest(self, test):
         super().startTest(test)
@@ -20,7 +21,7 @@ class Observations(unittest.TestResult):
         if name in self.cases:
             self.cases[name]["state"] = "duplicate"
         else:
-            self.cases[name] = {"state": "started", "effects": []}
+            self.cases[name] = {"state": "started"}
 
     def addSubTest(self, test, subtest, err):
         super().addSubTest(test, subtest, err)
@@ -33,8 +34,8 @@ class Observations(unittest.TestResult):
             row = {k: params[k] for k in ("effect", "actual", "control", "drained", "window_ms")
                    if k in params}
             row["passed"] = err is None
-            # A receiver may reuse and clear its buffer during a later step.
-            case["effects"].append(json.loads(json.dumps(row, allow_nan=False)))
+            # Timestamped values must survive later buffer reuse or a timeout.
+            print(json.dumps([test.id(), row], allow_nan=False), file=self.output, flush=True)
         if err and case["state"] == "started":
             case["state"] = "failed"
 
@@ -53,15 +54,20 @@ class Observations(unittest.TestResult):
 def main():
     output, sys.stdout = sys.stdout, sys.stderr
     sys.path.insert(0, os.getcwd())
-    result = Observations()
-    unittest.defaultTestLoader.loadTestsFromName(sys.argv[1]).run(result)
+    result = Observations(output)
+    tests = unittest.defaultTestLoader.loadTestsFromName(sys.argv[1])
     module, expected_file = sys.argv[2:]
     if getattr(sys.modules.get(module), "__file__", None) != os.path.abspath(expected_file):
         raise SystemExit(2)
+    tests.run(result)
     state = ("error" if result.errors else "failed" if not result.wasSuccessful()
              else "skipped" if result.skipped or result.expectedFailures
              else "passed" if result.testsRun else "empty")
-    json.dump({"state": state, "cases": result.cases}, output, allow_nan=False)
+    report = {"state": state, "cases": result.cases}
+    if state == "failed":
+        report["failure_count"] = len(result.failures)
+        report["incomplete"] = bool(result.skipped or result.expectedFailures or result.unexpectedSuccesses)
+    print(json.dumps(report), file=output)
 
 
 if __name__ == "__main__":

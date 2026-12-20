@@ -221,7 +221,8 @@ class Comparisons(unittest.TestCase):
         self.assertEqual(states(compare(repo)), ["unknown", "supported"])
 
     def test_violation_before_later_error_or_skip(self):
-        for i, suffix in enumerate(["raise RuntimeError()", "self.skipTest('late')"]):
+        for i, suffix in enumerate(["raise RuntimeError()", "self.skipTest('late')",
+                                    "import time; time.sleep(3)"]):
             repo = fixture(self.root / str(i), "undo")
             test = repo / "test_messages.py"
             line = 'self.receiver("push", 9_999, "push")'
@@ -229,11 +230,27 @@ class Comparisons(unittest.TestCase):
             commit(repo, "start", OLD)
             commit(repo, "leak", LEAK)
             commit(repo, "clean", SOURCE)
-            report = compare(repo, "leak", "clean")
+            report = compare(repo, "leak", "clean", extra=("--timeout", "1"))
             self.assertEqual(states(report)[1], "contradicted")
             self.assertEqual(states(report, 1)[1], "unknown")
             row = report["comparisons"][0]["claims"][1]["observations"][0]
             self.assertEqual(row["candidate"]["actual"], [10000])
+
+    def test_required_base_unrelated_failure_in_same_case(self):
+        repo = fixture(self.repo, "invoice")
+        data = json.loads((repo / RECORD).read_text())
+        data["required_commands"] = [SUITE]
+        save(repo, data)
+        test = repo / "test_invoice.py"
+        test.write_text(test.read_text().replace("    def test_single(self):",
+            '        if amount == "10.01": self.fail("independent check")\n\n    def test_single(self):'))
+        commit(repo, "start")
+        invoice(repo)
+        commit(repo, "done")
+        result = compare(repo)["comparisons"][0]
+        self.assertEqual(result["claims"][0]["state"], "supported")
+        self.assertEqual(result["state"], "unknown")
+        self.assertEqual(result["incomplete_base_commands"], [SUITE])
 
     def test_required_base_setup(self):
         repo = fixture(self.repo, "invoice")
@@ -259,12 +276,16 @@ class Comparisons(unittest.TestCase):
         data["acceptance_criteria"][0]["observations"][0].update(
             actual="sensitive note", notes={"raw_capture": "sensitive note"})
         save(repo, data)
+        with (repo / "test_invoice.py").open("a") as test:
+            test.write('\nclass Extra(unittest.TestCase):\n    def id(self): return "private case title"\n'
+                       '    def test_extra(self): pass\n')
         commit(repo, "start")
         invoice(repo)
         commit(repo, "done")
         report = compare(repo)
         self.assertEqual(states(report), ["supported"] * 2)
         self.assertNotIn("sensitive note", json.dumps(report))
+        self.assertNotIn("private case title", json.dumps(report))
         output = subprocess.check_output([sys.executable, CLI, "compare", "--base", "start", "--summary"],
                                          cwd=repo, text=True)
         self.assertNotIn("sensitive note", output)

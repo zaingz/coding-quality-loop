@@ -100,6 +100,39 @@ def snapshot(revision):
     return files
 
 
+def read_run(raw, timed_out):
+    """A final case inventory is required for support. Retain earlier violations."""
+    lines = raw.splitlines(keepends=True)
+    if timed_out:
+        result = {"state": "timeout", "cases": {}}
+    else:
+        result = parse(lines.pop())
+        if (result["state"] not in ("passed", "failed", "empty", "skipped", "error")
+                or not isinstance(result["cases"], dict)):
+            raise ValueError("invalid result")
+        if result["state"] == "failed" and (
+                type(result.get("failure_count")) is not int or type(result.get("incomplete")) is not bool):
+            raise ValueError("missing failure details")
+        for case in result["cases"].values():
+            if case["state"] not in ("passed", "failed", "error", "skipped", "duplicate", "started"):
+                raise ValueError("invalid case")
+            case["effects"] = []
+        fields = ["state", "cases"]
+        if result["state"] == "failed":
+            fields.extend(["failure_count", "incomplete"])
+        result = {k: result[k] for k in fields}
+    for line in lines:
+        if timed_out and not line.endswith(b"\n"):
+            break
+        name, row = parse(line)
+        if not present(name) or not present(row["effect"]) or type(row["passed"]) is not bool or "actual" not in row:
+            raise ValueError("invalid observation")
+        if timed_out:
+            result["cases"].setdefault(name, {"state": "timeout", "effects": []})
+        result["cases"][name]["effects"].append(row)
+    return result
+
+
 def execute(files, module, suffix, observer, timeout):
     """Bound each process. The outer machine must also be disposable for untrusted code."""
     if os.name != "posix":
@@ -119,7 +152,7 @@ def execute(files, module, suffix, observer, timeout):
             try:
                 code = process.wait(timeout=timeout)
             except subprocess.TimeoutExpired:
-                return {"state": "timeout"}
+                code = None
             finally:
                 try:
                     os.killpg(process.pid, signal.SIGKILL)
@@ -129,14 +162,9 @@ def execute(files, module, suffix, observer, timeout):
             return {"state": "runner error"}
         out.seek(0)
         try:
-            result = parse(out.read())
-            if (isinstance(result, dict) and result.get("state") in
-                    ("passed", "failed", "empty", "skipped", "error")
-                    and isinstance(result.get("cases"), dict)):
-                return {"state": result["state"], "cases": result["cases"]}
-        except (ValueError, RecursionError):
-            pass
-        return {"state": "invalid output"}
+            return read_run(out.read(), code is None)
+        except (ValueError, KeyError, TypeError, IndexError, RecursionError):
+            return {"state": "invalid output"}
 
 
 def run(files, reference, inputs, command, timeout):
@@ -181,10 +209,10 @@ def evidence(run, check):
     missing = {"valid": False, "reason": run["state"]}
     case = run.get("cases", {}).get(check["case"])
     if not case:
-        if "cases" in run:
+        if "cases" in run and run["state"] != "timeout":
             missing["reason"] = "case unavailable or not run"
         return missing
-    if case["state"] not in ("passed", "failed", "error", "skipped"):
+    if case["state"] not in ("passed", "failed", "error", "skipped", "timeout"):
         return {"valid": False, "reason": "case " + case["state"]}
     rows = [o for o in case["effects"] if o["effect"] == check["effect"]]
     if len(rows) != 1:
@@ -194,7 +222,7 @@ def evidence(run, check):
     if row["passed"] is not matched:
         return {"valid": False, "reason": "native assertion and observation disagree"}
     proof = {"valid": True, "actual": row["actual"], "matched": matched}
-    if case["state"] in ("skipped", "error"):
+    if case["state"] in ("skipped", "error", "timeout"):
         # Do not lose a completed receiver violation when a later step breaks.
         # An incomplete case can never establish support, including a repair.
         proof["incomplete"] = case["state"]
@@ -296,12 +324,14 @@ def base_complete(result, claims):
     """An explicitly required base run may be red only for expected repairs."""
     if result["state"] != "failed":
         return result["state"] == "passed"
-    failures = {name for name, case in result["cases"].items() if case["state"] == "failed"}
-    expected = {obs["case"] for claim in claims if claim["kind"] == "repair"
+    failures = [(name, row["effect"]) for name, case in result["cases"].items()
+                for row in case["effects"] if not row["passed"]]
+    expected = {(obs["case"], obs["effect"]) for claim in claims if claim["kind"] == "repair"
                 for obs in claim["observations"] if obs.get("base", {}).get("valid")
                 and "was" in obs and same(obs["base"]["actual"], obs["was"])
                 and not obs["base"]["matched"]}
-    return bool(failures) and failures.issubset(expected)
+    return (bool(failures) and not result.get("incomplete")
+            and len(failures) == result.get("failure_count") and set(failures) <= expected)
 
 
 def compare(base, candidates, reference, record, timeout):
@@ -391,11 +421,14 @@ def compare(base, candidates, reference, record, timeout):
                                       "incomplete_commands": issues})
     # Expose structured evidence under each observation. Omit unselected test
     # values and arbitrary diagnostics from the runner inventory.
+    named = {o["case"] for item in output["comparisons"] for c in item["claims"]
+             for o in c["observations"] if "case" in o}
     for commands_run in runs.values():
         for result in commands_run.values():
-            result["cases"] = {k: v["state"] for k, v in result.get("cases", {}).items()}
+            cases = result.get("cases", {})
+            result["case_count"] = len(cases)
+            result["cases"] = {k: v["state"] for k, v in cases.items() if k in named}
     return redact(output)
-
 
 
 def public_value(value):
@@ -451,8 +484,8 @@ def render(report):
             for o in claim["observations"]:
                 if "candidate" not in o:
                     continue
-                if o["state"] != GOOD or claim["kind"] in ("absence", "repair"):
-                    values = [v.get("actual", "?") for v in (o["base"], o["candidate"])]
+                if o["state"] != GOOD or claim["kind"] in ("absence", "repair", "preserve"):
+                    values = [v.get("actual", "unobserved") for v in (o["base"], o["candidate"])]
                     line = f"    {o['effect']}: {values[0]} → {values[1]} (want {o['want']})"
                     if o["candidate"].get("window_ms") is not None:
                         line += f" through {o['candidate']['window_ms']} ms"
