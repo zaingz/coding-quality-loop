@@ -391,6 +391,8 @@ def run(report: str, results: dict, pages: dict, logos: dict, work: Path) -> lis
                   ("avatar-1024.png", 1024, 1024, None, [0, 0], paper),
                   ("favicon-32.png", 32, 32, None, [15, 1], paper),  # the gap between the top two cells
                   ("lockup-light.png", lw, lh, dbox, [0, 0], clear), ("lockup-dark.png", lw, lh, dbox, [0, 0], clear)]
+    for theme, ground in GITHUB_GROUND.items():
+        logos_spec.append((f"header-{theme}.png", lw, lh, dbox, [0, 0], ground))
     for file, w, h, blue, empty, ground in logos_spec:
         png = build.BRAND / file
         if not png.exists():

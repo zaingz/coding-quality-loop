@@ -780,6 +780,9 @@ def logo_pages() -> dict[Path, tuple[str, int, int]]:
         BRAND / "favicon-32.png": (svg_page(svg[BRAND / "favicon.svg"], 32, 32), 32, 32),
         BRAND / "lockup-light.png": (svg_page(svg[BRAND / "lockup-light.svg"], lw, lh), lw, lh),
         BRAND / "lockup-dark.png": (svg_page(svg[BRAND / "lockup-dark.svg"], lw, lh), lw, lh),
+        # Browser theme and GitHub appearance can differ. Keep mobile ink on its own ground.
+        **{BRAND / f"header-{theme}.png": (svg_page(svg[BRAND / f"lockup-{theme}.svg"], lw, lh, ground), lw, lh)
+           for theme, ground in B.README_GROUND.items()},
     }
 
 

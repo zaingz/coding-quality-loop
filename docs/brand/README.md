@@ -64,6 +64,7 @@ from the name.
 | `mark-512.png`, `mark-1024.png` | the mark as PNG, transparent |
 | `avatar-1024.png` | the mark at 64% on paper, for avatars; a circle crop keeps every corner |
 | `lockup-light.svg`, `lockup-dark.svg` (+ `.png`) | mark and name together |
+| `header-light.png`, `header-dark.png` | Compact README header with an opaque background for phones |
 | `../images/brand/readme-hero-{light,dark}.png` | README header, 1660 px wide (2x of GitHub's 830 px column) |
 | `../images/brand/diagram-{light,dark}.png` | Outcome guide diagram: every Undo promise across missed, leak and fixed |
 | `../images/brand/verdict-strip-{light,dark}.png` | one promise's time window across the three revisions, for `docs/outcomes.md` and the film's leak beat |
@@ -141,7 +142,7 @@ no ticks. Promises may stay blue in the film, since nothing there is clickable.
 Use the [live README](../../README.md) as the source for the header. The
 `<picture>` selects the wordmark alone on narrow screens so the legend stays
 readable as text in the example. On larger screens it uses the full hero.
-Both have light and dark variants. The three badges link to the version,
+Both have light and dark variants with their own backgrounds. GitHub can use a different theme from the device. The three badges link to the version,
 license and live checks. Keep the `version-X.Y.Z` badge in sync with the
 release. The release parity check reads it.
 

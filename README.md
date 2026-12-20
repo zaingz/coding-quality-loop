@@ -1,6 +1,6 @@
 <picture>
-  <source media="(max-width: 600px) and (prefers-color-scheme: dark)" srcset="docs/brand/lockup-dark.png">
-  <source media="(max-width: 600px)" srcset="docs/brand/lockup-light.png">
+  <source media="(max-width: 600px) and (prefers-color-scheme: dark)" srcset="docs/brand/header-dark.png">
+  <source media="(max-width: 600px)" srcset="docs/brand/header-light.png">
   <source media="(prefers-color-scheme: dark)" srcset="docs/images/brand/readme-hero-dark.png">
   <img src="docs/images/brand/readme-hero-light.png" width="830" alt="Coding Quality Loop. Did we deliver the intended behavior and preserve what matters? Each promise gets a verdict.">
 </picture>
@@ -52,7 +52,8 @@ From a clone of this repo on Linux or macOS, run the example with Git and
 Python 3.10+. It uses temporary projects and needs no model or account.
 
 ```sh
-python3 examples/comparison/demo.py --later
+cd examples/comparison
+python3 demo.py --later
 ```
 
 | Verdict | Evidence for Undo |
