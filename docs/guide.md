@@ -150,7 +150,7 @@ Then start your own. For medium/high-risk work, create a state record and run th
 
 ```bash
 python3 scripts/quality_loop.py init-record --goal "Fix invoice total rounding" --risk-tier medium --output .quality-loop/agent-record.json
-python3 scripts/quality_loop.py verify .quality-loop/agent-record.json --red-green   # --base defaults to the merge-base with origin/main
+python3 scripts/quality_loop.py verify .quality-loop/agent-record.json --red-green   # Add --base <trusted-commit> for committed work
 # Overall: FAIL
 # (expected — a freshly-initialized record has no evidence or review yet; verify lists exactly what to fill in)
 ```

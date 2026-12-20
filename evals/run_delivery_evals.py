@@ -160,6 +160,21 @@ class Delivery(unittest.TestCase):
         self.assertNotEqual(result.returncode, 0)
         self.assertIn("missing at missing-record.json", result.stdout)
 
+    def test_empty_commit_does_not_close_a_task(self):
+        repo = self.root
+        terminal_fixture(repo)
+        task = repo / ".quality-loop/agent-record.json"
+        record = json.loads(task.read_text())
+        record["status"] = "implement"
+        task.write_text(json.dumps(record))
+        git(repo, "commit", "-qam", "Work in progress")
+        base = git(repo, "rev-parse", "HEAD")
+        git(repo, "commit", "--allow-empty", "-qm", "No changes")
+        self.assertEqual(git(repo, "diff", "--stat", base), "")
+        result, _, _ = action(repo, base)
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("work shipped without closing the loop", result.stdout)
+
     def test_later_session_and_reversal(self):
         repo = notices(self.root / "later")
         unapproved = compare(repo, "scoped", base="fixed")

@@ -1116,12 +1116,7 @@ def case_bugfix_fixture_not_bugfix(tmp: Path) -> tuple[bool, str]:
 
 
 def case_no_origin_auto_base_defaults_to_head(tmp: Path) -> tuple[bool, str]:
-    """No-origin repos (2.2b): when no origin/* rung resolves and the ladder
-    would fall through to the empty tree, the LOCAL auto default becomes HEAD
-    with a one-line advisory — diffing the whole repository forever poisoned
-    day one. Commit-first evasion is CI's job by doctrine: under
-    --require-terminal the empty-tree fallback remains, as a loud blocking
-    finding instead of a note."""
+    """Local work can be compared with HEAD. CI needs a separate baseline."""
     repo = make_repo(tmp)
     _git(repo, "branch", "-m", "trunk")  # no main/master anywhere
     committed = repo / "src" / "auth"
@@ -1152,10 +1147,13 @@ def case_no_origin_auto_base_defaults_to_head(tmp: Path) -> tuple[bool, str]:
     ci_combined = out_ci + err_ci
     ci_blocks = (code_ci == 2 and "pass --base" in ci_combined and "Overall: FAIL" in ci_combined
                  and "run-evidence" not in ci_combined)
-    ok = local_ok and ci_blocks
+    _git(repo, "update-ref", "refs/remotes/origin/main", "HEAD")
+    code, out, err = run_cli("verify", str(path), "--require-terminal", cwd=str(repo))
+    same_remote_blocked = code == 2 and "No distinct baseline" in out + err
+    ok = local_ok and ci_blocks and same_remote_blocked
     return ok, (
         f"local(exit={code},noted={noted},committed_invisible={committed_invisible}); "
-        f"ci(exit={code_ci},blocks={ci_blocks})"
+        f"ci(exit={code_ci},blocks={ci_blocks},same_remote_blocked={same_remote_blocked})"
     )
 
 

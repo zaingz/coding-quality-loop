@@ -79,7 +79,7 @@ Run `brief` at session start; update `.quality-loop/progress.md` at PACKAGE/RETR
 python3 scripts/quality_loop.py verify .quality-loop/agent-record.json --red-green
 ```
 
-`--base` defaults to the auto merge-base of the origin/main ladder (override with the config `base` key or the `QUALITY_LOOP_BASE` env var); pass the flag only to override those. Full command catalog (incl. `memory-*`): `references/tool-contracts.md`. Control plane: opt-in add-on installed via `install.py --with-control-plane`; see `docs/control-plane.md`. Drop-in prompt for skill-less agents: `assets/prompts/drop-in-prompt.md`.
+Use `--base <trusted-commit>` to include committed work. Otherwise verification uses the merge base with `QUALITY_LOOP_BASE`, the project’s `base` setting or the default branch. A local project without a distinct baseline checks uncommitted work only. See `references/tool-contracts.md` for commands. Use `npx coding-quality-loop dashboard` to inspect local reports. For hosts without skill support see `assets/prompts/drop-in-prompt.md`.
 
 ## References (load on demand only)
 

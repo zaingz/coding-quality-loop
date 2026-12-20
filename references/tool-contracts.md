@@ -34,8 +34,8 @@ AC-to-command coverage in one pass.
 - `--timeout <seconds>` bounds each evidence re-execution; precedence is `--timeout` >
   `QUALITY_LOOP_TIMEOUT` env > default 120. (The standalone `run-evidence` subcommand keeps
   its own `--timeout` default of 30 and does not read `QUALITY_LOOP_TIMEOUT`.)
-- `--require-terminal` fails when the diff vs base is non-empty while the record status is
-  not `package`/`done`.
+- `--require-terminal` requires `package` or `done` status before command replay,
+  including when there are no file changes. Supply a distinct `--base` for CI.
 
 **Gate configuration (exactly three keys).** The gates read three keys from the canonical root
 `quality-loop.config.json`, and these three are the complete, deliberate gate-config surface —

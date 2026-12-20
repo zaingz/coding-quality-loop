@@ -1010,7 +1010,7 @@ def _resolve_default_base(require_terminal: bool = False) -> tuple[str, str | No
         code, out, _ = qlcore.git_capture(["merge-base", commit, head])
         if code or not out.strip():
             raise BaseError(f"No common ancestor with {ref!r}. Fetch the history or pass --base <commit>.")
-        if ref.startswith("origin/") or out.strip() != head:
+        if out.strip() != head or (not require_terminal and ref.startswith("origin/")):
             return out.strip(), None
     if require_terminal:
         raise BaseError("No distinct baseline for committed work. Fetch the target and pass --base <commit>.")
@@ -2236,7 +2236,7 @@ def verify(args: argparse.Namespace) -> int:
     import io
 
     record_path = Path(args.record)
-    record = load_json(record_path)
+    record = _load_record_object(record_path)
     requested_base = getattr(args, "base", None)
     require_terminal = bool(getattr(args, "require_terminal", False))
     if requested_base is None:
@@ -2244,6 +2244,12 @@ def verify(args: argparse.Namespace) -> int:
         requested_base = "auto"
     else:
         base, base_hint = requested_base, None
+    if require_terminal and record.get("status") not in TERMINAL_STATUSES:
+        print("VERIFY — unified gate report")
+        print(f"[FAIL] work shipped without closing the loop: status is {record.get('status')!r}")
+        print("Overall: FAIL")
+        return 1
+
     all_findings: list[str] = []
     all_warnings: list[str] = [base_hint] if base_hint else []
     sections: list[tuple[str, int, str]] = []  # (name, exit_code, output)
@@ -2355,29 +2361,6 @@ def verify(args: argparse.Namespace) -> int:
         0,
         "\n".join(f"{name}: {digest}" for name, digest in sorted(integrity.items())),
     ))
-
-    # 6. Require-terminal (opt-in; the CI action passes this): work must not ship
-    #    with an unclosed loop. If the diff vs --base is non-empty and the record
-    #    status is not terminal (package/done), fail. Uses the same diff mechanism
-    #    (tracked changes + untracked non-ignored files) as the reality layer.
-    if getattr(args, "require_terminal", False):
-        rec_status = record.get("status")
-        d_code, d_out, _ = git_capture(["diff", "--name-only", base])
-        u_code, u_out, _ = git_capture(["ls-files", "--others", "--exclude-standard"])
-        diff_nonempty = (d_code == 0 and bool(d_out.strip())) or (u_code == 0 and bool(u_out.strip()))
-        if diff_nonempty and rec_status not in TERMINAL_STATUSES:
-            finding = (
-                f"work shipped without closing the loop: status is {rec_status!r} "
-                f"with a non-empty diff vs {base}"
-            )
-            all_findings.append(finding)
-            sections.append(("require-terminal", 1, finding))
-        else:
-            sections.append((
-                "require-terminal",
-                0,
-                f"status={rec_status!r}; diff_nonempty={diff_nonempty}",
-            ))
 
     # Unified report
     print("=" * 60)
@@ -2621,7 +2604,7 @@ def main() -> int:
     p_verify.add_argument("--base", default=None, help="Git base ref (default: auto — QUALITY_LOOP_BASE env, else the config \"base\" key, else the repository default branch; merge-base with HEAD keeps committed-but-unpushed work in the diff)")
     p_verify.add_argument("--timeout", type=int, default=None, help="Per-command evidence timeout in seconds (default: QUALITY_LOOP_TIMEOUT env, else 120)")
     p_verify.add_argument("--red-green", action="store_true", help="Also replay red_green commands at base (expect fail) and HEAD (expect pass)")
-    p_verify.add_argument("--require-terminal", action="store_true", help="Fail if the diff vs --base is non-empty while the record status is not package/done (loop shipped unclosed)")
+    p_verify.add_argument("--require-terminal", action="store_true", help="Require package or done status before executing recorded commands")
     p_verify.set_defaults(func=verify)
 
     p_config = sub.add_parser("check-config", help="Validate an orchestration config")
