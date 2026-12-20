@@ -326,3 +326,20 @@ test("a nested target never installs hooks in the parent repository", async () =
   await assert.rejects(readFile(join(root, ".git/hooks/pre-commit")), {code: "ENOENT"});
   await assert.rejects(readFile(join(nested, ".quality-loop/install-manifest.json")), {code: "ENOENT"});
 });
+
+test("upgrading a section-only manifest restores the original instructions", async () => {
+  const target = await mkdtemp(join(tmpdir(), "cql-upgrade-"));
+  const run = (...args) => spawnSync(process.execPath, [CLI, ...args, "--target", target]);
+  const rules = join(target, "AGENTS.md");
+  const path = join(target, ".quality-loop/install-manifest.json");
+  await writeFile(rules, "Project rules.\n");
+  assert.equal(run("init", "--yes", "--host", "codex").status, 0);
+  // The 6.x installer listed just the managed section in an existing AGENTS.md.
+  const manifest = JSON.parse(await readFile(path, "utf8"));
+  manifest.files = manifest.files.filter(name => name !== "AGENTS.md");
+  await writeFile(path, JSON.stringify(manifest));
+  assert.equal(run("init", "--yes", "--host", "codex").status, 0);
+  assert.equal(run("remove").status, 0);
+  assert.equal(await readFile(rules, "utf8"), "Project rules.\n");
+  await assert.rejects(readFile(rules + ".bak"), { code: "ENOENT" });
+});

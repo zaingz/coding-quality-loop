@@ -15,7 +15,9 @@ only when your rates cover the observed model and token categories.
    Review local edits, preview `npx coding-quality-loop@7.0.0 init --dry-run`
    and rerun `init` for the hosts you use. Run `npx coding-quality-loop@7.0.0 check`.
    Install the Git hook at the repository root with local `.git/hooks`.
-   It leaves `.pre-commit-config.yaml` alone.
+   New installs leave `.pre-commit-config.yaml` alone. If you remove a 6.x
+   installation, check permissions on the restored pre-commit hook. Old backups
+   did not preserve its executable bit.
 2. Keep the live record in `.quality-loop/agent-record.json` and configuration
    in `quality-loop.config.json` at the project root. Merge old settings into
    the new example with schema version `7.0.0`. Remove `protect_harness` and

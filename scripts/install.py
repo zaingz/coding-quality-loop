@@ -46,6 +46,7 @@ _MANIFEST_PREEXISTING: set[Path] = set()
 _TARGET: Path | None = None
 _OWNED: set[str] = set()
 
+
 def _say(msg: str) -> None:
     if not _QUIET:
         print(msg)
@@ -661,6 +662,8 @@ def uninstall(target: Path, dry_run: bool, manifest: dict) -> tuple[int, list[st
         if backup is not None:
             shutil.move(str(backup), str(path))
             report.append(f"restored {rel} from {backup.name}")
+            if rel == ".git/hooks/pre-commit" and os.name == "posix" and not os.access(path, os.X_OK):
+                report.append("The restored pre-commit hook is not executable. Review it before enabling it.")
         else:
             path.unlink()
             removed_paths.append(path)
@@ -821,7 +824,10 @@ def main() -> int:
             print("\n".join(report))
         return code
 
-    _OWNED.update(set(manifest.get("files", [])) - set(manifest.get("preexisting", [])))
+    # An existing AGENTS.md may record only the managed section, not the whole file.
+    _OWNED.update(manifest.get("files", []))
+    _OWNED.update(group["file"] for group in manifest.get("hook_groups", []))
+    _OWNED.difference_update(manifest.get("preexisting", []))
     selected = INSTALLERS if "all" in requested else {host: INSTALLERS[host] for host in requested}
     report: list[str] = []
     if "git" in selected and not args.dry_run and not _local_git_hooks(target):
