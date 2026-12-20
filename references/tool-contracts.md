@@ -24,12 +24,13 @@ python3 scripts/quality_loop.py verify .quality-loop/agent-record.json --red-gre
 `verify` runs record-shape gates, diff-grounded reality checks, evidence re-execution, and
 AC-to-command coverage in one pass.
 
-- `--base` defaults to **auto**: the merge-base of the first resolvable ref in the
-  `origin/main` → `origin/master` → `main` → `master` → `HEAD` ladder and `HEAD` (empty tree
-  as last resort), so committed-but-unpushed work stays in the diff. Precedence: an explicit
-  `--base` flag wins, then the `QUALITY_LOOP_BASE` env var, then the config `base` key, then the
-  auto ladder. `verify-gates` and `render-prompt` share this auto default; `diff-audit`,
-  `run-evidence`, and `attest-review` keep a `--base` default of `HEAD`.
+- An explicit `--base` must resolve to a commit. A typo stops the command before
+  any replay. With no flag, `verify`, `verify-gates --against-diff`, `render-prompt`
+  and `attest-review` use the merge base with `QUALITY_LOOP_BASE`, the project
+  `base` setting or the default branch, in that order. An invalid setting stops
+  verification. In a local-only repository with no distinct baseline, the
+  default checks uncommitted work and prints a note. `--require-terminal` needs
+  a baseline for committed work. `diff-audit` and `run-evidence` default to `HEAD`.
 - `--timeout <seconds>` bounds each evidence re-execution; precedence is `--timeout` >
   `QUALITY_LOOP_TIMEOUT` env > default 120. (The standalone `run-evidence` subcommand keeps
   its own `--timeout` default of 30 and does not read `QUALITY_LOOP_TIMEOUT`.)
@@ -40,7 +41,7 @@ AC-to-command coverage in one pass.
 `quality-loop.config.json`, and these three are the complete, deliberate gate-config surface —
 everything else about the gates is intentionally not configurable:
 
-- `base` — seeds the base-resolution ladder above (overridden by `QUALITY_LOOP_BASE`, then by an
+- `base` — sets the default branch above (overridden by `QUALITY_LOOP_BASE`, then by an
   explicit `--base`).
 - `tests.path_markers` — the path fragments that mark a file as a test, so a repo whose tests
   live under `evals/` or `spec/` gets the bugfix-test and test-shrinkage gates. Point markers at

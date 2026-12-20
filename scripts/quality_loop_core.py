@@ -193,7 +193,7 @@ def load_gate_config(cwd: Path | None = None) -> dict[str, Any]:
 
 def config_base(config: dict[str, Any]) -> str | None:
     """The config "base" ref, or None. Precedence is the caller's job
-    (--base flag > QUALITY_LOOP_BASE env > this key > the built-in ladder)."""
+    (--base flag > QUALITY_LOOP_BASE env > this key > repository default branch)."""
     base = config.get("base") if isinstance(config, dict) else None
     if isinstance(base, str) and base.strip():
         return base.strip()
@@ -709,6 +709,13 @@ def git_capture(
     except subprocess.TimeoutExpired:
         return 124, "", f"git {' '.join(args[:2])}: timeout after {timeout}s"
     return proc.returncode, proc.stdout, proc.stderr
+
+
+def commit_sha(ref: str, cwd: Path | None = None) -> str | None:
+    if not ref or ref.startswith("-"):
+        return None
+    code, out, _ = git_capture(["rev-parse", "--verify", "--quiet", "--end-of-options", ref + "^{commit}"], cwd)
+    return out.strip() if code == 0 else None
 
 
 def run_git(args: list[str], cwd: Path | None = None) -> str:

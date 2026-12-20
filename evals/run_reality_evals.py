@@ -535,23 +535,31 @@ def case_verify_in_non_git_repo(tmp: Path) -> tuple[bool, str]:
     return ok, f"exit={code}; no_129={no_129}; report={has_report}; no_traceback={no_traceback}"
 
 
-def case_unresolvable_base_falls_back_with_hint(tmp: Path) -> tuple[bool, str]:
-    """P1.7: an unresolvable --base must not crash. diff-audit resolves a sane
-    fallback and surfaces a human-readable hint in `advisory` (exit 0)."""
+def case_unresolvable_base_stops_before_replay(tmp: Path) -> tuple[bool, str]:
+    """A typo must never turn into a different diff or run project commands."""
     repo = make_repo(tmp)
-    code, out, err = run_cli("diff-audit", "--base", "origin/does-not-exist", cwd=str(repo))
-    try:
-        payload = json.loads(out)
-    except json.JSONDecodeError:
-        return False, f"non-json output (exit={code}): {(out + err)[:120]!r}"
-    resolved_base = payload.get("base")
-    fell_back = bool(resolved_base) and resolved_base != "origin/does-not-exist"
-    hint = any(
-        "did not resolve" in a or "falling back" in a or "fell back" in a
-        for a in payload.get("advisory", [])
-    )
-    ok = code == 0 and fell_back and hint
-    return ok, f"exit={code}; resolved_base={resolved_base!r}; hint={hint}"
+    cmd = f"{sys.executable} -c \"open('executed', 'w').close()\""
+    write_allowlist(repo, [cmd])
+    path = str(write_record(repo, passing_record(repo, commands_run=[
+        {"cmd": cmd, "class": "unit", "result": "pass", "evidence": "ok"}])))
+    marker = repo / ".quality-loop" / "last-verified.json"
+    marker.write_text("{}")
+    bad = "origin/does-not-exist"
+    calls = [
+        run_cli(*args, "--base", bad, cwd=str(repo)) for args in [
+            ["diff-audit"], ["verify", path], ["verify-gates", path, "--against-diff"],
+            ["render-prompt", "--role", "reviewer", "--record", path],
+            ["attest-review", path],
+        ]
+    ]
+    calls.append(run_cli("verify", path, cwd=str(repo), env={"QUALITY_LOOP_BASE": bad}))
+    (repo / "quality-loop.config.json").write_text(json.dumps({"base": bad}))
+    calls.append(run_cli("verify", path, cwd=str(repo)))
+    ok = all(rc == 2 and bad in out + err and "Traceback" not in err for rc, out, err in calls)
+    code, summary, _ = run_cli("run-evidence", path, "--base", bad, cwd=str(repo))
+    ok = ok and code == 1 and bad in summary and json.loads(summary)["commands_rerun"] == 0
+    ran = (repo / "executed").exists()
+    return ok and not ran and not marker.exists(), f"exits={[c[0] for c in calls]}, replayed={ran}"
 
 
 def case_verify_object_ac_coverage(tmp: Path) -> tuple[bool, str]:
@@ -830,7 +838,7 @@ def _default_branch(repo: Path) -> str:
 def case_committed_work_still_diffed(tmp: Path) -> tuple[bool, str]:
     """Commit-first evasion (1.1): work fully committed on a feature branch must
     still be visible to the diff-grounded gates via the auto-resolved default
-    base (merge-base vs the origin/main ladder) — with --base defaulting to
+    base (merge-base with the default branch) — with --base defaulting to
     HEAD this record passed silently."""
     repo = make_repo(tmp)
     _git(repo, "checkout", "-b", "feature")
@@ -1137,26 +1145,24 @@ def case_no_origin_auto_base_defaults_to_head(tmp: Path) -> tuple[bool, str]:
     committed_invisible = "diff-derived risk floor" not in combined.lower()
     local_ok = code == 0 and noted and committed_invisible
 
-    # CI anchor: verify --require-terminal keeps the empty tree and the
-    # unresolvable-baseline hint lands in Findings (Overall: FAIL).
+    # CI must stop before replay if it cannot anchor committed work.
     code_ci, out_ci, err_ci = run_cli(
         "verify", str(path), "--require-terminal", cwd=str(repo)
     )
     ci_combined = out_ci + err_ci
-    ci_empty_tree = "4b825dc642cb6eb9a060e54bf8d69288fbee4904" in ci_combined
-    ci_blocks = code_ci != 0 and "empty tree" in ci_combined and "Overall: FAIL" in ci_combined
-    ok = local_ok and ci_empty_tree and ci_blocks
+    ci_blocks = (code_ci == 2 and "pass --base" in ci_combined and "Overall: FAIL" in ci_combined
+                 and "run-evidence" not in ci_combined)
+    ok = local_ok and ci_blocks
     return ok, (
         f"local(exit={code},noted={noted},committed_invisible={committed_invisible}); "
-        f"ci(exit={code_ci},empty_tree={ci_empty_tree},blocks={ci_blocks})"
+        f"ci(exit={code_ci},blocks={ci_blocks})"
     )
 
 
 def case_local_main_auto_base_defaults_to_head(tmp: Path) -> tuple[bool, str]:
     """Auto-base on a local-only main/master (no remote) whose merge-base with
     HEAD IS HEAD (2.2b): the local default becomes HEAD with the no-origin
-    advisory — committed work is CI's job (--require-terminal keeps the empty
-    tree there). Contrast case_committed_work_still_diffed, where the local
+    advisory — committed work is CI's job (--require-terminal needs a baseline). Contrast case_committed_work_still_diffed, where the local
     branch diverges from main/master and the merge-base default still sees the
     committed diff."""
     repo = make_repo(tmp)  # git init defaults to main/master, no remote
@@ -1181,12 +1187,12 @@ def case_local_main_auto_base_defaults_to_head(tmp: Path) -> tuple[bool, str]:
 
     code_ci, out_ci, err_ci = run_cli("verify", str(path), "--require-terminal", cwd=str(repo))
     ci_combined = out_ci + err_ci
-    ci_empty_tree = "4b825dc642cb6eb9a060e54bf8d69288fbee4904" in ci_combined
-    ci_blocks = code_ci != 0 and "empty tree" in ci_combined
-    ok = in_flight_visible_clean and noted and committed_invisible and ci_empty_tree and ci_blocks
+    ci_blocks = (code_ci == 2 and "pass --base" in ci_combined and "Overall: FAIL" in ci_combined
+                 and "run-evidence" not in ci_combined)
+    ok = in_flight_visible_clean and noted and committed_invisible and ci_blocks
     return ok, (
         f"local(exit={code},noted={noted},committed_invisible={committed_invisible}); "
-        f"ci(exit={code_ci},empty_tree={ci_empty_tree},blocks={ci_blocks})"
+        f"ci(exit={code_ci},blocks={ci_blocks})"
     )
 
 
@@ -1332,7 +1338,7 @@ def case_render_prompt_substitutes(tmp: Path) -> tuple[bool, str]:
 
 def case_base_env_and_config_precedence(tmp: Path) -> tuple[bool, str]:
     """Default-base precedence (2.2a): --base flag > QUALITY_LOOP_BASE env >
-    config "base" > the built-in ladder. The config key seeds the ladder; the
+    config "base" > repository default. The
     env var beats the config key."""
     repo = make_repo(tmp)
     _git(repo, "branch", "baseline")  # pin the initial commit
@@ -1359,7 +1365,7 @@ def case_base_env_and_config_precedence(tmp: Path) -> tuple[bool, str]:
         review_findings=[],
     )
     path = write_record(repo, record)
-    # No --base, no env: the config "base" seeds the ladder, so the committed
+    # No --base, no env: the config "base" sets the comparison point, so the committed
     # auth work is diffed against `baseline` and the risk floor fires.
     code_cfg, out_cfg, err_cfg = run_cli("verify-gates", str(path), "--against-diff", cwd=str(repo))
     config_used = code_cfg == 1 and "diff-derived risk floor" in (out_cfg + err_cfg).lower()
@@ -2213,7 +2219,7 @@ CASES = [
     ("verify umbrella fails when a constituent section fails (verify-gates)", case_verify_umbrella_fails_when_section_fails),
     ("verify surfaces dormant reviewer heterogeneity as a warn-only line", case_verify_surfaces_dormant_heterogeneity),
     ("verify in a non-git repo emits a report instead of exit 129", case_verify_in_non_git_repo),
-    ("unresolvable --base falls back to a sane ref with a hint (P1.7)", case_unresolvable_base_falls_back_with_hint),
+    ("an unknown base stops all checks before replay", case_unresolvable_base_stops_before_replay),
     ("verify AC coverage reads proving_command off object acceptance criteria", case_verify_object_ac_coverage),
     ("record-only trailing change does not stale an attested review", case_record_only_trailing_change_stays_fresh),
     ("init-record scaffolds the run-evidence allowlist", case_init_record_scaffolds_allowlist),
@@ -2233,9 +2239,9 @@ CASES = [
     ("render-prompt substitutes {contract}/{diff}/{evidence} for the reviewer role", case_render_prompt_substitutes),
     ("task_class=medium with risk_tier=low still fires scope integrity (classifier parity)", case_task_class_medium_low_risk_scope_integrity),
     ("'add a test fixture' is not a bugfix; 'fix the rounding' is (explicit inflections)", case_bugfix_fixture_not_bugfix),
-    ("no-origin repo: local auto base is HEAD with a note; CI keeps the empty tree", case_no_origin_auto_base_defaults_to_head),
-    ("local-only main/master at HEAD: local auto base is HEAD; CI keeps the empty tree", case_local_main_auto_base_defaults_to_head),
-    ("default-base precedence: env beats config 'base' beats the ladder", case_base_env_and_config_precedence),
+    ("no-origin repo: local auto base is HEAD with a note; CI requires a base", case_no_origin_auto_base_defaults_to_head),
+    ("local-only main/master at HEAD: local auto base is HEAD; CI requires a base", case_local_main_auto_base_defaults_to_head),
+    ("default-base precedence: env beats config 'base' beats auto discovery", case_base_env_and_config_precedence),
     ("tests.path_markers and high_risk_paths extend the gates additively", case_gate_config_markers_and_high_risk),
     ("bugfix test waiver must cite a recorded passing command", case_waiver_must_cite_passing_command),
     ("bare-* allowlist line authorizes nothing and is named in a warning", case_bare_star_allowlist_authorizes_nothing),

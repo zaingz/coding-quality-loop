@@ -988,106 +988,34 @@ def check_record(args: argparse.Namespace) -> int:
 # diff-size advisory and scope integrity only.
 
 
-# Empty tree object — diffing against it treats every tracked file as new, a
-# sane last resort when no base ref resolves (e.g. a brand-new repo).
-_EMPTY_TREE_SHA = "4b825dc642cb6eb9a060e54bf8d69288fbee4904"
-
-
-def _resolve_base(base: str, allow_head_fallback: bool = True) -> tuple[str, str | None]:
-    """Resolve a git base ref, falling back through common defaults.
-
-    Returns (resolved_ref, hint). ``hint`` is a human-readable note when the
-    requested base was unresolvable and a fallback was chosen, else None. A
-    fresh or detached checkout often lacks ``origin/main``; rather than surface
-    git's raw ``fatal: Needed a single revision`` (exit 128), pick a sane
-    fallback and tell the caller what happened. ``allow_head_fallback=False``
-    (the auto-base path) skips the HEAD rung: falling back to HEAD would empty
-    the diff for committed work, recreating commit-first evasion.
-    """
-    def _resolves(ref: str) -> bool:
-        # Route through the core git wrapper (Side B centralized all git
-        # subprocess in quality_loop_core); returncode 0 means the ref resolves.
-        code, _, _ = qlcore.git_capture(["rev-parse", "--verify", "--quiet", ref + "^{commit}"])
-        return code == 0
-
-    if _resolves(base):
-        return base, None
-    for cand in ("origin/main", "origin/master", "main", "master", "HEAD"):
-        if cand == "HEAD" and not allow_head_fallback:
-            continue
-        if cand != base and _resolves(cand):
-            return cand, (
-                f"base {base!r} did not resolve; using {cand!r}. "
-                "Pass --base <ref> explicitly on a fresh/detached checkout."
-            )
-    tail = (
-        "diffing against the empty tree (all tracked files treated as new)."
-        if allow_head_fallback
-        else "diffing against the empty tree so committed work stays visible "
-        "(pass --base HEAD explicitly to compare against the last commit only)."
-    )
-    return _EMPTY_TREE_SHA, f"base {base!r} did not resolve and no fallback base ref exists; {tail}"
-
-
-# One-line advisory for the no-origin local default. Local commit-first
-# evasion is CI's job by doctrine: the CI anchor (verify --require-terminal)
-# keeps the empty-tree fallback and blocks loudly instead.
-_NO_ORIGIN_BASE_NOTE = (
-    "no origin baseline; diffing against HEAD — commit-first evasion is gated "
-    "in CI (pin a baseline with --base, QUALITY_LOOP_BASE, or the config \"base\" key)"
-)
+class BaseError(ValueError):
+    """The requested comparison cannot be made without changing its meaning."""
 
 
 def _resolve_default_base(require_terminal: bool = False) -> tuple[str, str | None]:
-    """Auto-resolve the default diff base for verify/verify-gates.
-
-    Seed precedence: ``--base`` flag (handled by callers) > ``QUALITY_LOOP_BASE``
-    env > config ``base`` key > ``origin/main``. The seed walks the
-    ``_resolve_base`` ladder, then prefers ``git merge-base <candidate> HEAD``
-    so committed-but-unpushed work stays visible to the diff-grounded gates —
-    a bare ``HEAD`` default let an agent hide its entire diff (scope, secrets,
-    risk floor) by committing first.
-
-    Repos with NO origin baseline (a fresh ``git init``, or a local-only
-    main/master whose merge-base IS HEAD) default to ``HEAD`` with a one-line
-    advisory: diffing the whole repository forever poisoned day one (60 scope
-    errors, ~110k-token reviewer prompts for a one-line change), and
-    commit-first evasion is the CI anchor's job. Only under
-    ``--require-terminal`` (CI) does the empty-tree fallback remain, as a loud
-    blocking finding rather than a note.
-    """
-    seed = os.environ.get("QUALITY_LOOP_BASE", "").strip() or qlcore.config_base(
-        qlcore.load_gate_config()
-    ) or "origin/main"
-    resolved, hint = _resolve_base(seed, allow_head_fallback=False)
-
-    def _head_sha() -> str | None:
-        code, out, _ = qlcore.git_capture(["rev-parse", "HEAD^{commit}"])
-        return out.strip() if code == 0 and out.strip() else None
-
-    if resolved == _EMPTY_TREE_SHA:
-        if not require_terminal and _head_sha():
-            return "HEAD", _NO_ORIGIN_BASE_NOTE
-        return resolved, hint
-    code, out, _ = qlcore.git_capture(["merge-base", resolved, "HEAD"])
-    base = out.strip() if code == 0 and out.strip() else resolved
-    # A local-only baseline (no origin/* rung resolved) whose merge-base with
-    # HEAD IS HEAD's commit has nothing to diff against. This only applies to
-    # non-origin refs: when a real origin/* base resolves to HEAD, the empty
-    # diff is a genuine "nothing shipped" signal (phantom completion) and must
-    # be kept.
-    if not resolved.startswith("origin/"):
-        head_sha = _head_sha()
-        bc, base_sha, _ = qlcore.git_capture(["rev-parse", base + "^{commit}"])
-        if head_sha and bc == 0 and head_sha == base_sha.strip():
-            if require_terminal:
-                return _EMPTY_TREE_SHA, (
-                    "auto-base resolved to HEAD (local-only ref with no distinct "
-                    "base); diffing against the empty tree so committed work stays "
-                    "visible under --require-terminal (the CI anchor)."
-                )
-            return "HEAD", _NO_ORIGIN_BASE_NOTE
-    return base, hint
+    """Use the common ancestor of HEAD and the configured or discovered branch."""
+    ref = os.environ.get("QUALITY_LOOP_BASE", "").strip() or qlcore.config_base(qlcore.load_gate_config())
+    if ref:
+        commit = qlcore.commit_sha(ref)
+        if not commit:
+            raise BaseError(f"base {ref!r} did not resolve. Fetch it or pass --base <commit>.")
+    else:
+        for ref in ("origin/HEAD", "origin/main", "origin/master", "main", "master"):
+            commit = qlcore.commit_sha(ref)
+            if commit:
+                break
+    head = qlcore.commit_sha("HEAD")
+    if not head:
+        raise BaseError("HEAD did not resolve. Start in a Git project with a commit.")
+    if commit:
+        code, out, _ = qlcore.git_capture(["merge-base", commit, head])
+        if code or not out.strip():
+            raise BaseError(f"No common ancestor with {ref!r}. Fetch the history or pass --base <commit>.")
+        if ref.startswith("origin/") or out.strip() != head:
+            return out.strip(), None
+    if require_terminal:
+        raise BaseError("No distinct baseline for committed work. Fetch the target and pass --base <commit>.")
+    return "HEAD", "no origin baseline. Checking local changes only. Use --base to include committed work."
 
 
 # Intentional simplifications (P3.17) are marked with an inline `cql:` comment
@@ -1134,10 +1062,7 @@ def diff_audit(args: argparse.Namespace) -> int:
         untracked: list[str] = []
         base_label = "staged"
     else:
-        resolved, hint = _resolve_base(args.base or "HEAD")
-        if hint:
-            advisory.append(hint)
-        base_label = resolved
+        resolved = base_label = args.base
         diff = run_git(["diff", "--numstat", resolved])
         name_only = run_git(["diff", "--name-only", resolved])
         patch = run_git(["diff", resolved])
@@ -2364,28 +2289,14 @@ def verify(args: argparse.Namespace) -> int:
     record_path = Path(args.record)
     record = load_json(record_path)
     requested_base = getattr(args, "base", None)
-    # Resolve the base once and reuse it for every diff-grounded section. With
-    # no explicit --base, auto-resolve (merge-base of the origin/main ladder and
-    # HEAD) so committed-but-unpushed work stays visible to the diff-grounded
-    # gates. On a fresh/detached checkout a requested ref may not exist; rather
-    # than let each section die with git's raw exit 128, fall back to a sane
-    # ref and tell the caller how to pin it explicitly.
     require_terminal = bool(getattr(args, "require_terminal", False))
-    if requested_base:
-        base, base_hint = _resolve_base(requested_base)
-    else:
+    if requested_base is None:
         base, base_hint = _resolve_default_base(require_terminal=require_terminal)
         requested_base = "auto"
+    else:
+        base, base_hint = requested_base, None
     all_findings: list[str] = []
-    all_warnings: list[str] = []
-    if base_hint:
-        # Under --require-terminal (the CI anchor) an empty-tree fallback is a
-        # loud blocking finding, not a note: CI without a resolvable baseline
-        # is a misconfiguration the anchor must not paper over.
-        if require_terminal and base == _EMPTY_TREE_SHA:
-            all_findings.append(base_hint)
-        else:
-            all_warnings.append(base_hint)
+    all_warnings: list[str] = [base_hint] if base_hint else []
     sections: list[tuple[str, int, str]] = []  # (name, exit_code, output)
 
     def _run_section(fn) -> tuple[int, str]:
@@ -2572,8 +2483,6 @@ def verify(args: argparse.Namespace) -> int:
                 "status": record.get("status"),
                 "verified_at": _utc_now_iso(),
             })
-        else:
-            marker.unlink(missing_ok=True)
     except (OSError, SystemExit):
         pass
 
@@ -2621,20 +2530,10 @@ def render_prompt(args: argparse.Namespace) -> int:
         return 1
     record = load_json(Path(args.record))
 
-    requested_base = getattr(args, "base", None)
-    if requested_base:
-        base, _hint = _resolve_base(requested_base)
-    else:
-        base, _hint = _resolve_default_base()
-    try:
-        # The same canonical diff attest-review hashes: tracked changes plus
-        # untracked file content, minus .quality-loop/ scaffolding — the
-        # reviewer must see exactly what the attestation will pin.
-        diff = qlreal.diff_patch(base, cwd=Path.cwd(), exclude_record_dir=True)
-    except SystemExit:
-        code, diff, err = git_capture(["diff", base])
-        if code != 0:
-            diff = f"(could not read git diff vs {base}: {redact(err.strip())})"
+    base = args.base
+    if base is None:
+        base, _ = _resolve_default_base()
+    diff = qlreal.diff_patch(base, cwd=Path.cwd(), exclude_record_dir=True)
 
     contract = {
         key: record.get(key)
@@ -2756,8 +2655,9 @@ def main() -> int:
     p_rout.set_defaults(func=record_outcome)
 
     p_diff = sub.add_parser("diff-audit", help="Summarize and flag git diff risks")
-    p_diff.add_argument("--base", default="HEAD")
-    p_diff.add_argument("--staged", action="store_true", help="Audit the staged (cached) diff instead of a base ref — pre-commit mode")
+    diff_mode = p_diff.add_mutually_exclusive_group()
+    diff_mode.add_argument("--base", default="HEAD")
+    diff_mode.add_argument("--staged", action="store_true", help="Audit the staged (cached) diff instead of a base ref — pre-commit mode")
     p_diff.add_argument("--max-files", type=int, default=12)
     p_diff.add_argument("--max-lines", type=int, default=600)
     p_diff.set_defaults(func=diff_audit)
@@ -2765,12 +2665,12 @@ def main() -> int:
     p_gates = sub.add_parser("verify-gates", help="Check verification evidence against risk tier")
     p_gates.add_argument("record")
     p_gates.add_argument("--against-diff", action="store_true", help="Also verify the record against the real git diff (phantom completion, scope integrity, review freshness, etc.)")
-    p_gates.add_argument("--base", default=None, help="Git base ref for --against-diff (default: auto — QUALITY_LOOP_BASE env, else the config \"base\" key, else the origin/main ladder; merge-base with HEAD keeps committed-but-unpushed work in the diff)")
+    p_gates.add_argument("--base", default=None, help="Git base ref for --against-diff (default: auto — QUALITY_LOOP_BASE env, else the config \"base\" key, else the repository default branch; merge-base with HEAD keeps committed-but-unpushed work in the diff)")
     p_gates.set_defaults(func=verify_gates)
 
     p_verify = sub.add_parser("verify", help="Umbrella: record gates + diff audit + evidence re-execution + AC coverage in one command")
     p_verify.add_argument("record")
-    p_verify.add_argument("--base", default=None, help="Git base ref (default: auto — QUALITY_LOOP_BASE env, else the config \"base\" key, else the origin/main ladder; merge-base with HEAD keeps committed-but-unpushed work in the diff)")
+    p_verify.add_argument("--base", default=None, help="Git base ref (default: auto — QUALITY_LOOP_BASE env, else the config \"base\" key, else the repository default branch; merge-base with HEAD keeps committed-but-unpushed work in the diff)")
     p_verify.add_argument("--timeout", type=int, default=None, help="Per-command evidence timeout in seconds (default: QUALITY_LOOP_TIMEOUT env, else 120)")
     p_verify.add_argument("--red-green", action="store_true", help="Also replay red_green commands at base (expect fail) and HEAD (expect pass)")
     p_verify.add_argument("--require-terminal", action="store_true", help="Fail if the diff vs --base is non-empty while the record status is not package/done (loop shipped unclosed)")
@@ -2835,7 +2735,7 @@ def main() -> int:
     p_render = sub.add_parser("render-prompt", help="Render a cross-CLI reviewer prompt (assets/prompts/<role>.md) with {contract}/{diff}/{evidence} substituted; pipe stdout to the reviewing CLI")
     p_render.add_argument("--role", required=True, choices=list(_RENDER_PROMPT_ROLES), help="Prompt template to render")
     p_render.add_argument("--record", required=True, help="Agent record JSON supplying the contract and evidence")
-    p_render.add_argument("--base", default=None, help="Git base ref for the diff (default: auto — same resolution as verify: QUALITY_LOOP_BASE env / config \"base\" / the origin/main ladder)")
+    p_render.add_argument("--base", default=None, help="Git base ref for the diff (default: auto — same resolution as verify: QUALITY_LOOP_BASE env / config \"base\" / the repository default branch)")
     p_render.set_defaults(func=render_prompt)
 
     p_scan = sub.add_parser("scan-text", help="Secret-scan text from stdin (for host hook shims)")
@@ -2895,7 +2795,28 @@ def main() -> int:
         p_creport.set_defaults(func=qlctl.cmd_report)
 
     args = parser.parse_args()
-    return args.func(args)
+    if args.func is verify:
+        # A rejected base or unreadable record must also retire an old pass.
+        try:
+            (Path.cwd() / ".quality-loop" / "last-verified.json").unlink(missing_ok=True)
+        except OSError as exc:
+            print(f"error: could not clear previous verification: {exc}", file=sys.stderr)
+            return 2
+    try:
+        # All commands that accept a base must validate it before reading a
+        # diff, marking a review fresh, or running any recorded command.
+        base = getattr(args, "base", None)
+        if (base is not None and args.func is not qlreal.cmd_run_evidence
+                and not getattr(args, "staged", False) and not qlcore.commit_sha(base)):
+            raise BaseError(f"base {base!r} did not resolve. Fetch it or pass --base <commit>.")
+        return args.func(args)
+    except BaseError as exc:
+        if args.func is verify:
+            print("VERIFY — unified gate report")
+            print(f"[FAIL] {exc}\nOverall: FAIL")
+        else:
+            print(f"error: {exc}", file=sys.stderr)
+        return 2
 
 
 if __name__ == "__main__":

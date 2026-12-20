@@ -92,7 +92,10 @@ def changed_files(base: str = "HEAD", cwd: Path | None = None) -> list[str]:
 
 def _changed_files_for_replay(base: str, cwd: Path) -> tuple[list[str], str]:
     """Read changed paths without aborting evidence reporting on git failure."""
-    code, tracked, error = _git(["diff", "--name-only", base], cwd)
+    commit = qlc.commit_sha(base, cwd)
+    if not commit:
+        return [], f"base {base!r} did not resolve. Fetch it or pass --base <commit>."
+    code, tracked, error = _git(["diff", "--name-only", commit, "--"], cwd)
     if code != 0:
         return [], qlc.redact(error.strip() or f"could not diff {base}")
     code, untracked, error = _git(
@@ -802,6 +805,14 @@ def run_evidence(
     reruns: list[dict[str, Any]] = []
     head_outcomes: dict[str, dict[str, Any]] = {}
 
+    # Establish the diff before running any project code. Even on a bad
+    # revision the caller gets the normal JSON report and evidence file.
+    changed, changed_error = _changed_files_for_replay(base, cwd)
+    changed = [path for path in changed if not path.startswith(".quality-loop/")]
+    if changed_error:
+        findings.append("test-integrity replay not proven: could not inspect changed files: " + changed_error)
+        commands = []
+
     for cmd_entry in commands:
         cmd = str(cmd_entry.get("cmd", "")).strip()
         if not cmd:
@@ -845,7 +856,7 @@ def run_evidence(
     precommitted_replay = (
         isinstance(precommitted, dict) and precommitted.get("precommitted") is True
     )
-    if red_green or precommitted_replay:
+    if not changed_error and (red_green or precommitted_replay):
         rg_commands = [c for c in commands if c.get("red_green")]
         if not rg_commands:
             findings.append(
@@ -874,20 +885,6 @@ def run_evidence(
                 )
 
     gate_cfg = qlc.load_gate_config(cwd)
-    changed: list[str] = []
-    changed_error = ""
-    if record.get("status") in qlc.POST_IMPLEMENT_STATUSES:
-        changed, changed_error = _changed_files_for_replay(base, cwd)
-        changed = [
-            path
-            for path in changed
-            if not path.startswith(".quality-loop/")
-        ]
-        if changed_error:
-            findings.append(
-                "test-integrity replay not proven: could not inspect changed files: "
-                + changed_error
-            )
     diff_forces_high = any(
         _path_matches_high_tier(path, qlc.high_risk_path_extras(gate_cfg))
         for path in changed
