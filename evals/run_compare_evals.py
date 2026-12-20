@@ -1,0 +1,246 @@
+"""Black-box outcome comparisons on disposable, committed projects."""
+from __future__ import annotations
+
+import json
+from pathlib import Path
+import subprocess
+import sys
+import tempfile
+import unittest
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / "examples/comparison"))
+from demo import LEAK, OLD, RECORD, SOURCE, commit, fixture, git, linked, save, undo
+
+CLI = ROOT / "scripts/quality_loop.py"
+SUITE = "python3 -m unittest test_invoice"
+COMMANDS = [SUITE, SUITE + ".Invoice.test_multi", SUITE + ".Invoice.test_single"]
+UPDATE = 'cents(sum(Decimal(line) for line in lines))'
+
+
+def invoice(repo):
+    path = repo / "invoice.py"
+    path.write_text(path.read_text().replace("sum(cents(Decimal(line)) for line in lines)", UPDATE))
+
+
+def compare(repo, *refs, base="start", extra=()):
+    args = [sys.executable, str(CLI), "compare", "--json", "--base", base, *extra]
+    for ref in refs:
+        args.extend(["--candidate", ref])
+    return json.loads(subprocess.check_output(args, cwd=repo, text=True))
+
+
+def states(report, index=0):
+    return [c["state"] for c in report["comparisons"][index]["claims"]]
+
+
+class Comparisons(unittest.TestCase):
+    def setUp(self):
+        temp = tempfile.TemporaryDirectory()
+        self.addCleanup(temp.cleanup)
+        self.root = Path(temp.name)
+        self.repo = self.root / "app"
+
+    def test_invoice(self):
+        for n, index in enumerate([0, 2, 0]):
+            with self.subTest(index=n):
+                repo = fixture(self.root / str(n), "invoice")
+                record = json.loads((repo / RECORD).read_text())
+                record["required_commands"] = COMMANDS
+                record["acceptance_criteria"][1]["proving_command"] = COMMANDS[index]
+                save(repo, record)
+                start = commit(repo, "start")
+                invoice(repo)
+                end = commit(repo, "candidate")
+                data = compare(repo, "candidate", end)
+                self.assertEqual(len(data["comparisons"]), 1)
+                self.assertEqual(states(data), ["supported", "supported"])
+                for rev, expected in [(start, ["failed", "failed", "passed"]), (end, ["passed"] * 3)]:
+                    self.assertEqual([r["state"] for r in data["runs"][rev].values()], expected)
+                first, second = data["comparisons"][0]["claims"]
+                self.assertEqual(first["observations"][0]["base"]["actual"], "10.01")
+                self.assertEqual(first["observations"][0]["candidate"]["actual"], "10.00")
+                for side in ("base", "candidate"):
+                    self.assertEqual(second["observations"][0][side]["actual"], "3.34")
+
+    def test_grouping(self):
+        for n, split in enumerate([["", "", ""], ["", "", ".test_ordinary"],
+                                    [".test_chat", ".test_push", ".test_ordinary"]]):
+            repo = fixture(self.root / str(n), "undo")
+            record = json.loads((repo / RECORD).read_text())
+            claims = record["acceptance_criteria"] = record["acceptance_criteria"][:4]
+            split.append(split[-1])  # the same method covers both ordinary routes
+            for claim, suffix in zip(claims, split):
+                claim["proving_command"] += suffix
+            save(repo, record)
+            commit(repo, "start", OLD)
+            commit(repo, "done", SOURCE)
+            report = compare(repo)
+            self.assertEqual(states(report), ["supported"] * 4)
+            self.assertEqual(len(report["runs"][report["base"]]), n + 1)
+
+    def test_missing_then_observed(self):
+        repo = fixture(self.repo, "undo")
+        test = repo / "test_messages.py"
+        complete = test.read_text()
+        test.write_text(complete.replace('self.receiver("push", 9_999, "push")', "pass"))
+        commit(repo, "start", OLD)
+        commit(repo, "leak", LEAK)
+        self.assertEqual(states(compare(repo))[:3], ["supported", "unknown", "supported"])
+        test.write_text(complete)
+        commit(repo, "observed", OLD)
+        commit(repo, "still_wrong", LEAK)
+        commit(repo, "fixed", SOURCE)
+        data = compare(repo, "still_wrong", "fixed", base="observed")
+        self.assertEqual(states(data)[:3], ["supported", "contradicted", "supported"])
+        self.assertEqual(states(data, 1), ["supported"] * 6 + ["decision needed"])
+        self.assertEqual(data["comparisons"][0]["claims"][1]["observations"][0]["candidate"]["actual"], [10000])
+        self.assertEqual(len(data["runs"]), 3)
+
+    def test_inferred(self):
+        repo = fixture(self.repo, "undo")
+        record = json.loads((repo / RECORD).read_text())
+        record["acceptance_criteria"][1]["authority"] = "inferred"
+        save(repo, record)
+        commit(repo, "start", OLD)
+        commit(repo, "leak", LEAK)
+        self.assertEqual(states(compare(repo))[1], "decision needed")
+
+    def test_faults(self):
+        repo = undo(self.repo)
+        faults = [
+            ("deadline", SOURCE.replace("if self.now <", "if self.now <="), 4, "accepted"),
+            ("zero", SOURCE.replace("if self.now <", "if self.now != self.deadlines[key] - UNDO_MS and self.now <"), 4, "accepted"),
+            ("early", SOURCE.replace("if self.now <", "if self.now + 1 <"), 4, "accepted"),
+            ("lost", SOURCE.replace("if key in self.cancelled:", "if True:"), 2, "normal_chat"),
+            ("twice", SOURCE.replace("if (key, channel) not in self.receipts:", "if True:"), 2, "normal_push"),
+        ]
+        for label, source, _, _ in faults:
+            commit(repo, label, source)
+        data = compare(repo, *(f[0] for f in faults))
+        for i, (name, _, index, effect) in enumerate(faults):
+            with self.subTest(name=name):
+                claim = data["comparisons"][i]["claims"][index]
+                self.assertEqual(claim["state"], "contradicted")
+                row = next(o for o in claim["observations"] if o["effect"] == effect)
+                self.assertEqual(row["state"], "contradicted")
+                self.assertNotEqual(row["want"], row["candidate"]["actual"])
+
+    def test_no_receiver_no_proof(self):
+        for i, edit in enumerate([
+            ('log[channel].append', 'channel == "chat" and log[channel].append'),
+            ("drained=drained", "drained=False"),
+            ("window_ms=END", "window_ms=3"),
+            ("control=control", "control=[None]"),
+        ]):
+            repo = fixture(self.root / str(i), "undo")
+            path = repo / "test_messages.py"
+            path.write_text(path.read_text().replace(*edit))
+            commit(repo, "start", OLD)
+            commit(repo, "done", SOURCE)
+            report = compare(repo)
+            self.assertEqual(states(report)[1], "unknown", edit)
+            if i == 0:
+                self.assertEqual(states(report)[0], "supported")
+
+    def test_combination(self):
+        repo = linked(self.repo)
+        self.assertEqual(len(git(repo, "show", "-s", "--format=%P", "combined").split()), 2)
+        report = compare(repo, "fast", "long", "combined", "resolved", base="shared")
+        self.assertEqual([states(report, i)[0] for i in range(4)],
+                         ["supported", "supported", "contradicted", "supported"])
+        failed = report["comparisons"][2]["claims"][0]["observations"][0]
+        self.assertEqual(failed["candidate"]["actual"], [2000])
+        self.assertEqual(failed["candidate"]["control"], [7000])
+        self.assertEqual(len(report["runs"]), 5)
+
+    def test_no_legacy_approval(self):
+        repo = fixture(self.repo, "invoice")
+        old = json.loads((ROOT / "examples/walkthrough/agent-record.json").read_text())
+        save(repo, old)
+        commit(repo, "start")
+        invoice(repo)
+        commit(repo, "done")
+        self.assertEqual(states(compare(repo)), ["unknown"] * 3)
+        self.assertEqual(compare(repo, "start")["comparisons"][0]["reason"], "empty diff")
+
+    def test_drift_and_stale(self):
+        repo = undo(self.repo)
+        report = compare(repo)
+        self.assertEqual(states(report)[1], "supported")
+        (repo / "stale.json").write_text(json.dumps(report))
+        (repo / "test_messages.py").unlink()
+        commit(repo, "deleted")
+        self.assertEqual(states(compare(repo))[1], "unknown")
+        data = json.loads((repo / RECORD).read_text())
+        del data["acceptance_criteria"][1]
+        save(repo, data)
+        commit(repo, "rewrite", LEAK)
+        second = compare(repo)
+        self.assertEqual(states(second)[1], "contradicted")
+        self.assertIn(RECORD.as_posix(), second["comparisons"][0]["changed_reference_files"])
+        self.assertNotEqual(report["comparisons"][0]["candidate"], second["comparisons"][0]["candidate"])
+
+    def test_repair_requires_intended_failure(self):
+        for i, prefix in enumerate(["from only_on_head import placeholder\n",
+                                    'raise AssertionError("irrelevant")\n',
+                                    'import unittest; raise unittest.SkipTest("later")\n',
+                                    'import time; time.sleep(3)\n',
+                                    'import os; os.write(1,b"noise")\n',
+                                    'import os; os._exit(0)\n']):
+            with self.subTest(prefix=prefix):
+                repo = fixture(self.root / str(i), "invoice")
+                path = repo / "invoice.py"
+                before = path.read_text()
+                path.write_text(prefix + before)
+                commit(repo, "start")
+                (repo / "only_on_head.py").write_text("placeholder = True\n")
+                path.write_text(before)
+                invoice(repo)
+                commit(repo, "fixed")
+                data = compare(repo, extra=("--timeout", "1"))
+                self.assertEqual(states(data), ["unknown", "unknown"])
+        repo = fixture(self.repo, "invoice")
+        path = repo / "invoice.py"
+        original = path.read_text()
+        path.write_text(original.replace("return sum(", "return Decimal('0.99') # sum("))
+        commit(repo, "start")
+        path.write_text(original)
+        invoice(repo)
+        commit(repo, "done")
+        self.assertEqual(states(compare(repo)), ["unknown", "contradicted"])
+
+    def test_positive_control_and_no_unrelated_red(self):
+        repo = fixture(self.repo, "invoice")
+        test = repo / "test_invoice.py"
+        test.write_text(test.read_text().replace("self.assertEqual(amount, expected[\"multi\"])",
+                                                  "self.fail('other assertion')"))
+        commit(repo, "start")
+        invoice(repo)
+        commit(repo, "done")
+        self.assertEqual(states(compare(repo)), ["unknown", "supported"])
+
+    def test_required_commands_and_isolation(self):
+        repo = fixture(self.repo, "invoice")
+        data = json.loads((repo / RECORD).read_text())
+        data["required_commands"] = [SUITE + " && echo unexpected", "python3 -m unittest test_missing"]
+        save(repo, data)
+        with (repo / ".quality-loop/allowed-commands").open("a") as fh:
+            fh.write("\n".join(data["required_commands"]))
+        commit(repo, "start")
+        invoice(repo)
+        with (repo / "invoice.py").open("a") as fh:
+            fh.write('\nimport os\nassert "CQL_TEST_PRIVATE" not in os.environ\n')
+        commit(repo, "done")
+        import os
+        from unittest.mock import patch
+        with patch.dict(os.environ, CQL_TEST_PRIVATE="not-for-observer"):
+            report = compare(repo)
+        self.assertEqual(states(report), ["supported"] * 2)
+        self.assertEqual(report["comparisons"][0]["incomplete_commands"], data["required_commands"])
+        self.assertEqual(report["comparisons"][0]["state"], "unknown")
+        self.assertEqual(git(repo, "status", "--porcelain"), "")
+
+
+if __name__ == "__main__":
+    unittest.main(verbosity=2)

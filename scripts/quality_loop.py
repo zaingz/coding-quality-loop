@@ -2110,6 +2110,17 @@ def cmd_brief(args: argparse.Namespace) -> int:
     outcome_notes = qlmem.outcome_lines(project_lessons)
 
     sections: list[str] = []
+    # A pointer to the committed agreement, never a cached verdict. Do not
+    # inject arbitrary issue/PR text or execute a check from SessionStart.
+    decision_path = ".quality-loop/expectations.json"
+    comparison_note = ""
+    if (cwd / decision_path).is_file():
+        comparison_note = (
+            f"Review {decision_path} and its Git history before editing. "
+            "Read assets/prompts/outcomes.md. Run python3 scripts/quality_loop.py "
+            "compare --base <trusted-commit> on a committed change (advisory)."
+        )
+        sections.append("## Shared decision\n" + comparison_note)
     if record_summary and "error" not in record_summary:
         sections.append(
             "## Last record\n"
@@ -2171,6 +2182,8 @@ def cmd_brief(args: argparse.Namespace) -> int:
             "heterogeneity_warning": het_warning,
             "next_step": next_hint,
         }
+        if comparison_note:
+            payload["comparison"] = comparison_note
         if unrecorded:
             # Key present only when there is something to report, so the
             # no-archive JSON shape is byte-compatible with pre-Wave-1 output.
@@ -2336,6 +2349,10 @@ def helper_integrity() -> dict[str, str]:
             out[name] = hashlib.sha256(path.read_bytes()).hexdigest()
         except OSError:
             out[name] = "missing"
+    for name in ("quality_loop_compare.py", "quality_loop_observer.py"):
+        path = _comparison_dir() / name
+        if path.is_file():
+            out[name] = hashlib.sha256(path.read_bytes()).hexdigest()
     return out
 
 
@@ -2728,9 +2745,24 @@ def render_prompt(args: argparse.Namespace) -> int:
     return 0
 
 
+def _comparison_dir() -> Path:
+    here = Path(__file__).resolve().parent
+    if (here / "quality_loop_compare.py").is_file():
+        return here
+    return here.parent / "skills" / "test-integrity-gate" / "scripts"
+
+
 def main() -> int:
+    if sys.argv[1:2] == ["compare"]:
+        import runpy
+        reader = _comparison_dir() / "quality_loop_compare.py"
+        if not reader.is_file():
+            print("Comparison unavailable. Reinstall the full skill.", file=sys.stderr)
+            return 2
+        return runpy.run_path(str(reader))["main"](sys.argv[2:])
     parser = argparse.ArgumentParser(description="Coding Quality Loop helper")
     sub = parser.add_subparsers(required=True)
+    sub.add_parser("compare", help="Advisory comparison of pinned outcomes across committed Git builds")
 
     p_init = sub.add_parser("init-record", help="Create a new agent state record")
     p_init.add_argument("--goal", required=True)

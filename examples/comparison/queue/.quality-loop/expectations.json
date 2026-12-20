@@ -1,0 +1,17 @@
+{
+  "goal": "An accepted cancellation must never follow disclosure.",
+  "authority": "owner",
+  "source": "Shared recipient policy, revision 1",
+  "why": "A push preview cannot be recalled. Measure what reached the receiver.",
+  "acceptance_criteria": [
+    {
+      "criterion": "No push for an accepted Undo at 5,000 ms",
+      "kind": "absence",
+      "example": "A schedules the preview at 2 s. B accepts Undo at 5 s under its 10 s window. Delay push until expiry or revisit the Undo promise.",
+      "proving_command": "python3 -m unittest test_queue_policy",
+      "observations": [
+        {"case": "test_queue_policy.Preview.test_accepted", "effect": "disclosure", "want": [], "through_ms": 18000}
+      ]
+    }
+  ]
+}

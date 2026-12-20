@@ -172,6 +172,9 @@ def _write_text(path: Path, body: str, dry_run: bool) -> None:
 
 
 def install_runtime(target: Path, dry_run: bool) -> list[str]:
+    # One implementation for the standalone skill, packaged CLI and both hosts.
+    for src in (ROOT / "skills" / "test-integrity-gate" / "scripts").glob("quality_loop_*.py"):
+        copy_file(src, target / "scripts" / src.name, dry_run)
     for src in (ROOT / "scripts").glob("quality_loop*.py"):
         if src.name == "quality_loop_control.py" and not _WITH_CONTROL_PLANE:
             continue

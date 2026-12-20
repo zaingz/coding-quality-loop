@@ -27,6 +27,7 @@ Follow the Coding Quality Loop: smallest correct change, with evidence to trust,
 - Deletion, reuse, stdlib, native before new code or new dependencies.
 - Small diffs in existing conventions; no speculative abstraction, no unrelated cleanup.
 - Non-trivial work: validation contract first, independent review, completion record.
+- For consequential changes or a human PR review, read `assets/prompts/outcomes.md` before coding. Use `python3 scripts/quality_loop.py compare --help` for opt-in evidence.
 
 ## Stop Conditions (escalate, do not proceed)
 

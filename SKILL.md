@@ -31,6 +31,8 @@ Risk trumps size: any change touching a risk boundary (auth, payments, secrets, 
 
 ## Lifecycle
 
+For consequential changes or a human PR, read `assets/prompts/outcomes.md` before proposing a solution. Reuse agreed examples. The opt-in `compare` report is advisory.
+
 `PLAN -> EXECUTE -> REVIEW`, each phase closed by its gate.
 Machine sub-steps (records/configs): `INTAKE`, `EXPLORE`, `MINIMALITY_GATE`, `PLAN` | `IMPLEMENT_SLICE`, `VERIFY` | `REVIEW`, `PACKAGE`, `RETROSPECT`.
 

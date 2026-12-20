@@ -1,0 +1,6 @@
+python3 -m unittest test_messages
+python3 -m unittest test_messages.Messages
+python3 -m unittest test_messages.Messages.test_chat
+python3 -m unittest test_messages.Messages.test_push
+python3 -m unittest test_messages.Messages.test_ordinary
+python3 -m unittest test_messages.Boundaries

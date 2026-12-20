@@ -1,0 +1,480 @@
+"""Advisory comparison of native unittest observations on two committed trees.
+
+Shared by CQL and the standalone skill. Git objects are inputs, not a checkout:
+no host hooks, filters, working files or candidate-selected shell commands.
+"""
+from __future__ import annotations
+
+import argparse
+import hashlib
+import html
+import json
+import math
+import os
+from pathlib import Path
+import platform
+import re
+import shlex
+import signal
+import subprocess
+import sys
+import tempfile
+import time
+
+RECORD = ".quality-loop/expectations.json"
+ALLOW = ".quality-loop/allowed-commands"
+OBSERVER = Path(__file__).resolve().with_name("quality_loop_observer.py")
+COMMAND = re.compile(r"python3 -m unittest ((?:[a-zA-Z_]\w*\.)*?test_\w+)(\.\w+(?:\.\w+)?)?", re.ASCII)
+KINDS = {"repair", "preserve", "capability", "invariant", "absence"}
+UNKNOWN = "unknown"
+CHOICE = "decision needed"
+BAD = "contradicted"
+GOOD = "supported"
+
+
+def digest(data):
+    return hashlib.sha256(data).hexdigest()
+
+
+def unique(items):
+    obj = dict(items)
+    if len(obj) != len(items):
+        raise ValueError("duplicate key")
+    return obj
+
+
+def parse(data):
+    def invalid(_):
+        raise ValueError("invalid number")
+    def finite(number):
+        value = float(number)
+        return value if math.isfinite(value) else invalid(number)
+    return json.loads(data, object_pairs_hook=unique, parse_constant=invalid, parse_float=finite)
+
+
+def git(*args, data=b""):
+    env = dict(os.environ, GIT_NO_REPLACE_OBJECTS="1", GIT_TERMINAL_PROMPT="0",
+               GIT_NO_LAZY_FETCH="1", GIT_OPTIONAL_LOCKS="0")
+    return subprocess.run(["git", *args], input=data, stdout=subprocess.PIPE,
+                          stderr=subprocess.DEVNULL, check=True, timeout=30, env=env).stdout
+
+
+def resolve(name):
+    return git("rev-parse", "--verify", "--end-of-options", name + "^{commit}").decode().strip()
+
+
+def safe_path(path):
+    return (isinstance(path, str) and all(part not in ("", ".", "..", ".git")
+            for part in path.lower().split("/")) and not re.search(r"[\\:\x00-\x1f]", path))
+
+
+def snapshot(revision):
+    """Read regular blobs without extracting an archive or accepting link targets."""
+    entries = git("ls-tree", "-rlz", "--full-tree", revision)
+    blobs, size = {}, 0
+    for entry in entries.split(b"\0"):
+        if not entry:
+            continue
+        meta, path = entry.split(b"\t", 1)
+        mode, _, oid, length = meta.split()
+        name = path.decode()
+        if mode not in (b"100644", b"100755") or not safe_path(name):
+            raise ValueError("unsupported tree entry")
+        size += int(length)
+        if size > 64 * 1024 * 1024 or len(blobs) >= 20000:
+            raise ValueError("snapshot limit")
+        blobs[name] = oid
+    raw = git("cat-file", "--batch", data=b"".join(oid + b"\n" for oid in blobs.values()))
+    files, offset = {}, 0
+    for path, oid in blobs.items():
+        start = raw.index(b"\n", offset) + 1
+        actual, kind, length = raw[offset:start].split()
+        if actual != oid or kind != b"blob":
+            raise ValueError("invalid Git object")
+        offset = start + int(length) + 1
+        files[path] = raw[start:offset - 1]
+    return files
+
+
+def execute(files, module, suffix, observer, timeout):
+    """Bound each process. The outer machine must also be disposable for untrusted code."""
+    if os.name != "posix":
+        return {"state": "requires POSIX process groups"}
+    with tempfile.TemporaryDirectory(prefix="cql-observe-") as temp, tempfile.TemporaryFile() as out:
+        root = Path(temp)
+        for name, content in files.items():
+            path = root / name
+            path.parent.mkdir(parents=True, exist_ok=True)
+            with path.open("xb") as stream:
+                stream.write(content)
+        env = {"HOME": temp, "TMPDIR": temp, "PATH": os.defpath, "LANG": "C", "TZ": "UTC"}
+        with subprocess.Popen([sys.executable, "-I", "-S", "-B", str(OBSERVER),
+                               module + suffix, module, observer],
+                              cwd=temp, env=env, stdin=subprocess.DEVNULL, stdout=out,
+                              stderr=subprocess.DEVNULL, start_new_session=True) as process:
+            try:
+                code = process.wait(timeout=timeout)
+            except subprocess.TimeoutExpired:
+                return {"state": "timeout"}
+            finally:
+                try:
+                    os.killpg(process.pid, signal.SIGKILL)
+                except ProcessLookupError:
+                    pass
+        if code or out.tell() > 1024 * 1024:
+            return {"state": "runner error"}
+        out.seek(0)
+        try:
+            result = parse(out.read())
+            if (isinstance(result, dict) and result.get("state") in
+                    ("passed", "failed", "empty", "skipped", "error")
+                    and isinstance(result.get("cases"), dict)):
+                return {"state": result["state"], "cases": result["cases"]}
+        except (ValueError, RecursionError):
+            pass
+        return {"state": "invalid output"}
+
+
+def run(files, reference, inputs, command, timeout):
+    """Execute only a fixed runner and a dotted selector permitted on the trusted ref."""
+    match = COMMAND.fullmatch(command)
+    if not match or command not in reference.get(ALLOW, b"").decode().splitlines():
+        return {"state": "not an allowed unittest selector"}
+    module, suffix = match.groups()
+    observer = module.replace(".", "/") + ".py"
+    if observer not in reference:
+        return {"state": "observer unavailable"}
+    # Overlay a separately approved new probe on both builds. An edit/removal
+    # in the candidate is never silently substituted for a trusted observer.
+    pinned = {*inputs, observer}
+    for parent in Path(observer).parents:
+        init = (parent / "__init__.py").as_posix()
+        if init in reference or init in files:
+            pinned.add(init)
+    if any(p not in reference for p in pinned):
+        return {"state": "observer package changed"}
+    start = time.monotonic()
+    clean = {p: v for p, v in files.items() if not p.endswith((".pyc", ".pyo"))}
+    clean.update({p: reference[p] for p in pinned})
+    result = execute(clean, module, suffix or "", observer, timeout)
+    result.update(observer=observer, observer_sha256=digest(reference[observer]),
+                  inputs={p: digest(reference[p]) for p in sorted(pinned)},
+                  duration_ms=round(1000 * (time.monotonic() - start)))
+    return result
+
+
+def same(a, b):
+    # JSON booleans must never match numeric counts (True == 1 in Python).
+    return json.dumps(a, sort_keys=True, allow_nan=False) == json.dumps(b, sort_keys=True, allow_nan=False)
+
+
+def present(value):
+    return isinstance(value, str) and bool(value.strip())
+
+
+def evidence(run, check):
+    """A command can fail while a different, completed subtest still tells us something."""
+    missing = {"valid": False, "reason": run["state"]}
+    case = run.get("cases", {}).get(check["case"])
+    if not case:
+        if "cases" in run:
+            missing["reason"] = "case unavailable or not run"
+        return missing
+    if case["state"] not in ("passed", "failed"):
+        return {"valid": False, "reason": "case " + case["state"]}
+    rows = [o for o in case["effects"] if o["effect"] == check["effect"]]
+    if len(rows) != 1:
+        return {"valid": False, "reason": "missing or duplicate observation"}
+    row = rows[0]
+    matched = same(row["actual"], check["want"])
+    if row["passed"] is not matched:
+        return {"valid": False, "reason": "native assertion and observation disagree"}
+    proof = {"valid": True, "actual": row["actual"], "matched": matched}
+    if check["want"] == []:
+        # A witnessed event is a counterexample even if the window was truncated.
+        if (not isinstance(row["actual"], list)
+                or not all(type(t) is int and t >= 0 for t in row["actual"])):
+            return {"valid": False, "reason": "invalid event stream"}
+        through = check.get("through_ms")
+        window = row.get("window_ms")
+        control = row.get("control")
+        proof.update(window_ms=window, drained=row.get("drained"), control=control)
+        if matched and not (type(through) is int and through > 0 and type(window) is int
+                            and window >= through and row.get("drained") is True
+                            and isinstance(control, list) and control
+                            and all(type(t) is int and 0 <= t <= window for t in control)):
+            proof.update(valid=False, reason="missing positive control, drain or observation window")
+    return proof
+
+
+def collect(runs, command, check):
+    """Retain disagreements when a required suite and a focused case overlap."""
+    answer = evidence(runs.get(command, {"state": "no observation command"}), check)
+    conflicts = []
+    for other, run in runs.items():
+        if other == command or check["case"] not in run.get("cases", {}):
+            continue
+        peer = evidence(run, check)
+        if not same(peer, answer):
+            conflicts.append({"command": other, **peer})
+    if conflicts:
+        answer.update(valid=False, reason="inconsistent observations", conflicts=conflicts)
+    return answer
+
+
+def observe(check, kind, before, after, cmd):
+    old, new = collect(before, cmd, check), collect(after, cmd, check)
+    result = {**check, "base": old, "candidate": new}
+    if new["valid"] and not new["matched"]:
+        state, reason = BAD, "candidate violates the example"
+    elif not new["valid"]:
+        state, reason = UNKNOWN, new["reason"]
+    elif kind in ("repair", "preserve") and not old["valid"]:
+        state, reason = UNKNOWN, "base: " + old["reason"]
+    elif kind == "preserve" and not old["matched"]:
+        state, reason = BAD, "base does not satisfy the agreed rule"
+    elif kind == "repair" and (old["matched"] or "was" not in check or not same(old["actual"], check["was"])):
+        state, reason = UNKNOWN, "intended failure absent on base"
+    else:
+        state, reason = GOOD, {"preserve": "both versions", "repair": "intended failure corrected"}.get(
+            kind, "candidate only")
+    return dict(result, state=state, reason=reason)
+
+
+def assess(ac, contract, before, after, changed):
+    if not isinstance(ac, dict):
+        ac = {"criterion": ac}
+    kind = ac.get("kind")
+    claim = {"criterion": ac.get("criterion"), "kind": kind,
+             "source": ac.get("source", contract.get("source")),
+             "authority": ac.get("authority", contract.get("authority")),
+             "command": ac.get("proving_command"), "observations": []}
+    for field in ("why", "domain", "choice", "example"):
+        if field in ac:
+            claim[field] = ac[field]
+    if kind == "judgment" or claim["authority"] in ("inferred", "retrospective"):
+        return dict(claim, state=CHOICE, reason=ac.get("choice") or "confirm this interpretation")
+    if not present(claim["criterion"]) or claim["authority"] != "owner" or not present(claim["source"]):
+        return dict(claim, state=UNKNOWN, reason="no pinned owner decision")
+    checks = ac.get("observations")
+    if (kind not in KINDS or not isinstance(checks, list) or not checks
+            or (kind == "invariant" and not present(ac.get("domain")))):
+        return dict(claim, state=UNKNOWN, reason="supply typed observations and the agreed domain")
+    for check in checks:
+        if (not isinstance(check, dict) or not present(check.get("effect"))
+                or not present(check.get("case")) or "want" not in check
+                or (kind == "absence" and check["want"] != [])):
+            claim["observations"].append({"state": UNKNOWN, "reason": "invalid observation"})
+            continue
+        observation = observe(check, kind, before, after, claim["command"])
+        if changed and observation["state"] == GOOD:
+            observation.update(state=UNKNOWN, reason="check or decision changed; review pinned reference")
+        claim["observations"].append(observation)
+    decisive = min(claim["observations"], key=lambda o: [BAD, UNKNOWN, GOOD].index(o["state"]))
+    state, reason = decisive["state"], decisive["reason"]
+    return dict(claim, state=state, reason=reason)
+
+
+def compare(base, candidates, reference, record, timeout):
+    if not safe_path(record) or not 1 <= timeout <= 120:
+        raise ValueError("invalid record or timeout")
+    base = resolve(base)
+    ref = resolve(reference) if reference else base
+    trusted = snapshot(ref)
+    original = trusted if ref == base else snapshot(base)
+    contract = parse(trusted[record])
+    fixtures = contract.get("fixtures", [])
+    if not isinstance(fixtures, list) or not all(safe_path(p) and p in trusted for p in fixtures):
+        raise ValueError("fixture unavailable")
+    inputs = [record, *fixtures]
+    if record in original and original[record] != trusted[record]:
+        amendment = contract.get("amendment", {})
+        if (not isinstance(amendment, dict) or not all(present(amendment.get(key))
+                for key in ("scope", "why", "source")) or amendment.get("replaces") != base):
+            raise ValueError("unexplained reference change")
+    criteria = contract["acceptance_criteria"]
+    if not isinstance(criteria, list) or not criteria or len(criteria) > 100:
+        raise ValueError("expected one to 100 criteria")
+    required = contract.get("required_commands", [])
+    if not isinstance(required, list) or not all(present(cmd) for cmd in required):
+        raise ValueError("invalid required commands")
+    commands = list(dict.fromkeys(required + [
+        ac["proving_command"] for ac in criteria if isinstance(ac, dict)
+        and present(ac.get("proving_command")) and ac.get("kind") != "judgment"]))
+    if len(commands) > 32 or not 1 <= len(candidates) <= 32:
+        raise ValueError("batch limit")
+    runs = {}
+    output = {
+        "schema": "cql.compare.v1", "advisory": True, "base": base, "reference": ref,
+        "record": record, "decision_sha256": digest(trusted[record]),
+        "goal": contract.get("goal"), "source": contract.get("source"), "why": contract.get("why"),
+        "environment": {"python": sys.version, "system": platform.platform(),
+                        "adapter_sha256": digest(OBSERVER.read_bytes()),
+                        "reader_sha256": digest(Path(__file__).read_bytes()), "timeout": timeout},
+        "runs": runs, "comparisons": [],
+    }
+    if "amendment" in contract:
+        output["amendment"] = contract["amendment"]
+    for revision in dict.fromkeys(map(resolve, candidates)):
+        files = snapshot(revision)
+        if revision == ref and ref != base:
+            raise ValueError("candidate cannot select its own reference")
+        if files == original:
+            output["comparisons"].append({"candidate": revision, "state": UNKNOWN,
+                                          "reason": "empty diff", "claims": []})
+            continue
+        for sha, tree in [(base, original), (revision, files)]:
+            if sha not in runs:
+                runs[sha] = {cmd: run(tree, trusted, inputs, cmd, timeout) for cmd in commands}
+        old, new = runs[base], runs[revision]
+        def drift(path):
+            # A new probe can live only in a separate trusted reference.
+            return files.get(path) not in (original.get(path), trusted.get(path))
+        differences = {p for p in [*inputs, ALLOW] if drift(p)}
+        claims = []
+        for ac in criteria:
+            cmd = ac.get("proving_command") if isinstance(ac, dict) else None
+            touched = {p for p in new.get(cmd, {}).get("inputs", {}) if drift(p)}
+            differences.update(touched)
+            claims.append(assess(ac, contract, old, new, touched or drift(ALLOW)))
+        issues = [cmd for cmd in commands if new[cmd]["state"] != "passed"]
+        state = next((s for s in (BAD, CHOICE, UNKNOWN) if any(c["state"] == s for c in claims)),
+                     UNKNOWN if issues or differences else GOOD)
+        output["comparisons"].append({"candidate": revision, "state": state, "claims": claims,
+                                      "changed_reference_files": sorted(differences),
+                                      "incomplete_commands": issues})
+    # Expose structured evidence under each observation. Omit unselected test
+    # values and arbitrary diagnostics from the runner inventory.
+    for commands_run in runs.values():
+        for result in commands_run.values():
+            result["cases"] = {k: v["state"] for k, v in result.get("cases", {}).items()}
+    return redact(output)
+
+
+
+def public_value(value):
+    """Expose small numeric examples only. Text payloads and objects stay private."""
+    if value is None or type(value) in (int, bool, float):
+        return value
+    if isinstance(value, str) and re.fullmatch(r"-?\d{1,8}\.\d{1,8}", value):
+        return value
+    if isinstance(value, list) and len(value) <= 64:
+        return [public_value(v) for v in value]
+    return "[redacted]"
+
+
+def redact(report):
+    for group in report["comparisons"]:
+        for claim in group["claims"]:
+            for example in claim["observations"]:
+                for key in ("want", "was"):
+                    if key in example:
+                        example[key] = public_value(example[key])
+                for side in ("base", "candidate"):
+                    seen = example.get(side, {})
+                    for item in [seen, *seen.get("conflicts", [])]:
+                        for field in ("actual", "control", "window_ms", "drained"):
+                            if field in item:
+                                item[field] = public_value(item[field])
+    return report
+
+
+def render(report):
+    lines = ["CQL shadow · advisory only · legacy gates separate",
+             str(report.get("goal") or "Review the pinned decision")]
+    if report.get("reason"):
+        return "\n".join(lines + ["unknown · " + report["reason"]])
+    base, ref = report["base"], report["reference"]
+    lines.append(f"Decision · {report['record']} @ {ref[:9]}")
+    if report.get("why"):
+        lines.append(report["why"])
+    if report.get("amendment"):
+        lines.append("Amendment · " + json.dumps(report["amendment"]))
+    for comparison in report["comparisons"]:
+        rev = comparison["candidate"]
+        lines.append(f"{base[:9]} → {rev[:9]} · {comparison['state']}")
+        if comparison.get("reason"):
+            lines.append(comparison["reason"])
+        for claim in sorted(comparison["claims"], key=lambda c: [BAD, UNKNOWN, GOOD, CHOICE].index(c["state"])):
+            note = "" if claim["state"] == GOOD else " · " + str(claim["reason"])
+            lines.append(f"  {claim['state']} · {claim['kind'] or 'untyped'} · {claim['criterion']}{note}")
+            if claim.get("example") and claim["state"] != GOOD:
+                lines.append("    " + claim["example"])
+            for o in claim["observations"]:
+                if "candidate" not in o:
+                    continue
+                if o["state"] != GOOD or claim["kind"] in ("absence", "repair"):
+                    values = [v.get("actual", "?") for v in (o["base"], o["candidate"])]
+                    line = f"    {o['effect']}: {values[0]} → {values[1]} (want {o['want']})"
+                    if o["candidate"].get("window_ms") is not None:
+                        line += f" through {o['candidate']['window_ms']} ms"
+                    lines.append(line)
+        for path in comparison.get("changed_reference_files", []):
+            lines.append(f"  Review change to pinned input: {path}")
+        for cmd in comparison.get("incomplete_commands", []):
+            lines.append(f"  {report['runs'][rev][cmd]['state']} · {cmd}")
+        lines.append("Next · " + {
+            BAD: "Inspect the counterexample and correct the candidate or agree a scoped change.",
+            UNKNOWN: "Restore missing evidence and rerun on a nonempty committed change.",
+            CHOICE: "Resolve the open choice with the owner.",
+            GOOD: "Check remaining risks and the separate legacy verdict."
+        }[comparison["state"]])
+    return "\n".join(lines)
+
+
+def replay(report, standalone):
+    args = (["python3", "scripts/quality_loop_compare.py"] if standalone else
+            ["python3", "scripts/quality_loop.py", "compare"])
+    args.extend(["--base", report["base"], "--record", report["record"],
+                 "--reference", report["reference"], "--timeout", str(report["environment"]["timeout"])])
+    for item in report["comparisons"]:
+        args.extend(["--candidate", item["candidate"]])
+    return shlex.join(args + ["--json"])
+
+
+def main(argv=None):
+    parser = argparse.ArgumentParser(description="Compare committed outcomes in shadow mode.")
+    parser.add_argument("--base", required=True, help="Trusted base commit, normally the merge target")
+    parser.add_argument("--candidate", action="append", help="Commit to observe (repeatable, default HEAD)")
+    parser.add_argument("--reference", help="Explicit trusted decision and observer commit (default base)")
+    parser.add_argument("--record", default=RECORD, help="Repository path on the trusted commit")
+    parser.add_argument("--timeout", type=int, default=10, help="Per command in seconds (1–120)")
+    parser.add_argument("--output", type=Path, help="Write evidence to a new JSON file")
+    formats = parser.add_mutually_exclusive_group()
+    formats.add_argument("--json", action="store_true", help="Print the machine result")
+    formats.add_argument("--summary", action="store_true", help="Print a GitHub job summary with evidence")
+    args = parser.parse_args(argv)
+    try:
+        report = compare(args.base, args.candidate or ["HEAD"], args.reference, args.record, args.timeout)
+        report["reproduce"] = replay(report, Path(sys.argv[0]).name == "quality_loop_compare.py")
+        summary = render(report)
+    except (ValueError, TypeError, KeyError, AttributeError, OSError, subprocess.SubprocessError, RecursionError):
+        report = {"schema": "cql.compare.v1", "advisory": True, "state": UNKNOWN,
+                  "reason": "check commits, trusted decision, amendments, observer and supported snapshot limits"}
+        summary = render(report)
+    encoded = json.dumps(report, indent=2, allow_nan=False)
+    if args.output:
+        try:
+            with args.output.open("x", encoding="utf-8") as stream:
+                stream.write(encoded + "\n")
+        except OSError:
+            parser.error("cannot create evidence file; choose a new writable path")
+        summary += f"\nEvidence · {args.output}"
+    if "reproduce" in report:
+        summary += "\nReplay · " + report["reproduce"]
+    if args.json:
+        print(encoded)
+    elif args.summary:
+        print("### CQL outcome comparison\n\n<pre>" + html.escape(summary) + "</pre>")
+        details = html.escape(encoded)
+        if len(details) < 750000:
+            print("\n<details><summary>Evidence (JSON)</summary>\n\n<pre>" + details + "</pre></details>")
+        else:
+            print("\nEvidence exceeds the summary limit. Replay locally for JSON.")
+    else:
+        print(summary)
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
