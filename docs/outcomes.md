@@ -110,7 +110,8 @@ rule unverified.
    `--reference <sha>`. This overlays the same observer on both versions.
    Never take that value from PR text or the proposed branch. Without
    agreed intent use `retrospective` or `inferred`. Never silently convert
-   either to owner approval. A candidate cannot choose its own reference.
+   either to owner approval. A separate commit with identical contents
+   to the candidate cannot serve as its reference.
 5. Inspect each claim and run the normal verification and review too. A
    failed legacy gate remains failed. `verify` still overlays changed tests
    on old source at medium+ risk and expects proving commands to fail there.
@@ -122,8 +123,12 @@ rule unverified.
    history. Reuse the reason and public example. When retaining an old
    repair as policy, deliberately replace `repair` with `preserve` after the
    fix lands. For scoped changes or retirement of examples, name the earlier
-   base SHA in `amendment.replaces` with `scope`, `why` and `source`. Update
-   just those criteria and review the amendment separately. The earlier
+   base SHA in `amendment.replaces` with `scope`, `why` and `source`. The
+   same requirement applies when replacing an existing observer, fixture
+   or allowed command file for an agreed decision on a separate reference.
+   Adding a first probe to fill a gap remains possible. The report lists
+   base-to-reference changes to those inputs in `reference_changes`.
+   Review the amendment separately. The earlier
    commitment stays in Git. In the saved `notices` project try
    `python3 scripts/quality_loop.py compare --base fixed --reference policy --candidate too_broad --candidate scoped`.
    Suppressing every push breaks ordinary sends. A notice-only exception
@@ -165,7 +170,8 @@ are still shown but cannot establish support. A violation stays visible
 after a later assertion failure, error, skip or timeout. A timed-out
 command cannot establish support.
 Overlapping observations that disagree are retained as
-conflicts and cannot support a claim. Changed or deleted observers, including
+conflicts and cannot support a claim. If any conflicting candidate reading
+violates the expectation, the summary flags it for inspection. Changed or deleted observers, including
 ones listed only in `required_commands`, flag the comparison for review.
 An explicit required base command needs a successful run or a failure
 accounted for by the intended repair.

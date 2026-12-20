@@ -168,20 +168,29 @@ def execute(files, module, selector, observer, timeout):
             return {"state": "invalid output"}
 
 
+def observer_matches(selector, paths):
+    # A package or method can itself start with test_. Resolve the module
+    # on the trusted tree, leaving at most a class and method as suffix.
+    parts = selector.split(".")
+    matches = []
+    for i in range(max(1, len(parts) - 2), len(parts) + 1):
+        path = "/".join(parts[:i]) + ".py"
+        if parts[i - 1].startswith("test_") and path in paths:
+            matches.append((".".join(parts[:i]), path))
+    return matches
+
+
+def package_files(observer):
+    return {(parent / "__init__.py").as_posix() for parent in Path(observer).parents}
+
+
 def run(files, reference, inputs, command, timeout):
     """Execute only a fixed runner and a dotted selector permitted on the trusted ref."""
     match = COMMAND.fullmatch(command)
     if not match or command not in reference.get(ALLOW, b"").decode().splitlines():
         return {"state": "not an allowed unittest selector"}
-    # A package or method can itself start with test_. Resolve the module
-    # on the trusted tree, leaving at most a class and method as suffix.
     selector = match.group(1)
-    parts = selector.split(".")
-    matches = []
-    for i in range(max(1, len(parts) - 2), len(parts) + 1):
-        path = "/".join(parts[:i]) + ".py"
-        if parts[i - 1].startswith("test_") and path in reference:
-            matches.append((".".join(parts[:i]), path))
+    matches = observer_matches(selector, reference)
     if not matches:
         return {"state": "observer unavailable"}
     if len(matches) > 1:
@@ -190,8 +199,7 @@ def run(files, reference, inputs, command, timeout):
     # Overlay a separately approved new probe on both builds. An edit/removal
     # in the candidate is never silently substituted for a trusted observer.
     pinned = {*inputs, observer}
-    for parent in Path(observer).parents:
-        init = (parent / "__init__.py").as_posix()
+    for init in package_files(observer):
         if init in reference or init in files:
             pinned.add(init)
     if any(p not in reference for p in pinned):
@@ -226,6 +234,8 @@ def evidence(run, check):
     rows = [o for o in case["effects"] if o["effect"] == check["effect"]]
     if case["state"] == "duplicate" or len(rows) > 1:
         return {"valid": False, "reason": "use a unique case and effect for each observation",
+                "possible_violation": any(not row["passed"] and not same(row["actual"], check["want"])
+                                          for row in rows),
                 "readings": [row["actual"] for row in rows]}
     if case["state"] not in {"passed", "failed"} | INCOMPLETE:
         return {"valid": False, "reason": "case " + case["state"]}
@@ -278,7 +288,10 @@ def collect(runs, command, check):
         if not same(peer, answer):
             conflicts.append({"command": other, **peer})
     if conflicts:
-        answer.update(valid=False, reason="inconsistent observations", conflicts=conflicts)
+        suspect = any(p.get("possible_violation") or p.get("matched") is False
+                      for p in [answer, *conflicts])
+        answer.update(valid=False, reason="inconsistent observations", conflicts=conflicts,
+                      possible_violation=suspect)
     return answer
 
 
@@ -290,6 +303,8 @@ def observe(check, kind, before, after, cmd):
         state, reason = BAD, "candidate violates the example"
     elif not new["valid"]:
         state, reason = UNKNOWN, new["reason"]
+        if new.get("possible_violation"):
+            reason += " (possible violation)"
     elif kind in ("repair", "preserve") and not old["valid"]:
         state, reason = UNKNOWN, "base: " + old["reason"]
     elif kind == "preserve" and not old["matched"]:
@@ -374,11 +389,6 @@ def compare(base, candidates, reference, record, timeout):
     if not isinstance(fixtures, list) or not all(safe_path(p) and p in trusted for p in fixtures):
         raise MissingInput("fixture unavailable on the trusted revision")
     inputs = [record, *fixtures]
-    if record in original and original[record] != trusted[record]:
-        amendment = contract.get("amendment", {})
-        if (not isinstance(amendment, dict) or not all(present(amendment.get(key))
-                for key in ("scope", "why", "source")) or amendment.get("replaces") != base):
-            raise MissingInput("changed decision needs an amendment naming the base, scope, source and reason")
     criteria = contract["acceptance_criteria"]
     if not isinstance(criteria, list) or not criteria or len(criteria) > 100:
         raise ValueError("expected one to 100 criteria")
@@ -400,6 +410,24 @@ def compare(base, candidates, reference, record, timeout):
                         "reader_sha256": digest(Path(__file__).read_bytes()), "timeout": timeout},
         "runs": runs, "comparisons": [],
     }
+    if ref != base:
+        paths = original.keys() | trusted.keys()
+        pinned = {*inputs, ALLOW}
+        for cmd in commands:
+            match = COMMAND.fullmatch(cmd)
+            if match:
+                for _, observer in observer_matches(match.group(1), paths):
+                    pinned.update({observer, *package_files(observer)})
+        changes = sorted(p for p in pinned if original.get(p) != trusted.get(p))
+        output["reference_changes"] = changes
+        # A first observer may be supplied for a human PR. Replacing an
+        # existing input of an agreed decision needs a scoped explanation.
+        if record in original and any(p in original for p in changes):
+            amendment = contract.get("amendment", {})
+            if (not isinstance(amendment, dict) or not all(present(amendment.get(key))
+                    for key in ("scope", "why", "source")) or amendment.get("replaces") != base):
+                return dict(output, state=UNKNOWN, reason="changed reference needs an amendment naming "
+                            "the base, scope, source and reason")
     if "amendment" in contract:
         output["amendment"] = {k: v for k, v in contract["amendment"].items()
                                if k in ("scope", "why", "source", "replaces") and present(v)}
@@ -416,7 +444,7 @@ def compare(base, candidates, reference, record, timeout):
             output["comparisons"].append({"candidate": revision, "state": UNKNOWN, "claims": [],
                                           "reason": f"candidate {index + 1} unavailable or unsupported"})
             continue
-        if files == original or revision == ref:
+        if files == original or files == trusted:
             output["comparisons"].append({"candidate": revision, "state": UNKNOWN,
                                           "reason": "empty diff" if files == original else
                                           "candidate cannot be its own reference", "claims": []})
@@ -495,6 +523,8 @@ def reading(value):
 def render(report):
     lines = ["CQL shadow · advisory only · legacy gates separate",
              str(report.get("goal") or "Review the pinned decision")]
+    for path in report.get("reference_changes", []):
+        lines.append(f"Base to reference · {path}")
     if report.get("reason"):
         return "\n".join(lines + ["unknown · " + report["reason"]])
     base, ref = report["base"], report["reference"]
@@ -552,6 +582,11 @@ def render(report):
                         if o["state"] == UNKNOWN and "case" in o), None)
             if gap:
                 next_step = f"Check {gap['effect']} in {gap['case']} and replay."
+        suspect = next((o for c in comparison["claims"] for o in c["observations"]
+                        if o.get("candidate", {}).get("possible_violation")), None)
+        if suspect:
+            conflict = f"Inspect conflicting {suspect['effect']} readings in {suspect['case']}."
+            next_step = next_step + " " + conflict if comparison["state"] == BAD else conflict
         lines.append("Next · " + next_step)
     return "\n".join(lines)
 
@@ -584,7 +619,8 @@ def main(argv=None):
     args = parser.parse_args(argv)
     try:
         report = compare(args.base, args.candidate or ["HEAD"], args.reference, args.record, args.timeout)
-        report["reproduce"] = replay(report, Path(sys.argv[0]).name == "quality_loop_compare.py")
+        if report["comparisons"]:
+            report["reproduce"] = replay(report, Path(sys.argv[0]).name == "quality_loop_compare.py")
         summary = render(report)
     except (ValueError, TypeError, KeyError, AttributeError, OSError, subprocess.SubprocessError, RecursionError) as exc:
         report = {"schema": "cql.compare.v1", "advisory": True, "state": UNKNOWN,

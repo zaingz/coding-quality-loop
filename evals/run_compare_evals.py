@@ -351,6 +351,8 @@ class Comparisons(unittest.TestCase):
         summary = subprocess.check_output([sys.executable, CLI, "compare", "--base", "start",
                                            "--candidate", "retry"], cwd=repo, text=True)
         self.assertIn("[[10500], []]", summary)
+        self.assertIn("possible violation", summary)
+        self.assertRegex(summary, r"Next · .*Inspect conflicting push readings")
 
         # A custom loader can also reuse a case ID across distinct instances.
         repeat = fixture(self.root / "repeat", "invoice")
@@ -363,6 +365,7 @@ class Comparisons(unittest.TestCase):
         row = compare(repeat)["comparisons"][0]["claims"][0]
         self.assertEqual(row["state"], "unknown")
         self.assertEqual(row["observations"][0]["candidate"]["readings"], ["10.00", "10.00"])
+        self.assertNotIn("possible violation", row["reason"])
 
     def test_required_base_unrelated_failure_in_same_case(self):
         repo = fixture(self.repo, "invoice")
@@ -480,6 +483,10 @@ class Comparisons(unittest.TestCase):
         self.assertEqual(states(report), ["supported", "unknown"])
         observation = report["comparisons"][0]["claims"][1]["observations"][0]
         self.assertEqual(observation["candidate"]["conflicts"][0]["actual"], "3.35")
+        self.assertIn("possible violation", observation["reason"])
+        summary = subprocess.check_output([sys.executable, CLI, "compare", "--base", "start"],
+                                         cwd=repo, text=True)
+        self.assertIn("Next · Inspect conflicting single readings", summary)
 
     def test_named_failure_does_not_erase_completed_sibling(self):
         repo = fixture(self.repo, "invoice")
@@ -601,6 +608,7 @@ class Comparisons(unittest.TestCase):
         self.assertEqual(states(compare(repo)), ["unknown"] * 2)
         observed = compare(repo, extra=("--reference", "independent"))
         self.assertEqual(states(observed), ["supported"] * 2)
+        self.assertEqual(observed["reference_changes"], ["test_invoice.py"])
         record = json.loads((repo / RECORD).read_text())
         record["acceptance_criteria"].pop()
         save(repo, record)
@@ -608,6 +616,38 @@ class Comparisons(unittest.TestCase):
         data = compare(repo, "human", extra=("--reference", "amended"))
         self.assertEqual(data["state"], "unknown")
         self.assertIn("amendment", data["reason"])
+
+    def test_review_observer_replacements_and_same_tree(self):
+        repo = fixture(self.repo, "invoice")
+        record = json.loads((repo / RECORD).read_text())
+        record["fixtures"] = ["prices.json"]
+        save(repo, record)
+        (repo / "prices.json").write_text("[]")
+        base = commit(repo, "start")
+        invoice(repo)
+        commit(repo, "candidate")
+        # A different commit ID alone cannot make a proposal independent.
+        git(repo, "commit", "-qm", "same tree", "--allow-empty")
+        same_tree = compare(repo, "candidate", extra=("--reference", "HEAD"))
+        self.assertEqual(same_tree["comparisons"][0]["state"], "unknown")
+        self.assertFalse(same_tree["runs"])
+        for index, name in enumerate(["test_invoice.py", "prices.json", ".quality-loop/allowed-commands"]):
+            git(repo, "switch", "-q", "--detach", "start")
+            with (repo / name).open("a") as f:
+                f.write("\n")
+            commit(repo, "unexplained" + str(index))
+            changed = compare(repo, "candidate", extra=("--reference", "HEAD"))
+            self.assertEqual(changed["state"], "unknown")
+            self.assertIn("amendment", changed["reason"])
+            self.assertEqual(changed["reference_changes"], [name])
+            self.assertFalse(changed["runs"])
+            record["amendment"] = dict(replaces=base, scope=name, source="Owner note 2",
+                                       why="Fixture normalization")
+            save(repo, record)
+            commit(repo, "reviewed" + str(index))
+            declared = compare(repo, "candidate", extra=("--reference", "HEAD"))
+            self.assertEqual(states(declared), ["supported"] * 2)
+            self.assertEqual(declared["reference_changes"], sorted([str(RECORD), name]))
 
 
 if __name__ == "__main__":
