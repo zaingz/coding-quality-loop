@@ -184,7 +184,7 @@ def evidence(run, check):
         if "cases" in run:
             missing["reason"] = "case unavailable or not run"
         return missing
-    if case["state"] not in ("passed", "failed"):
+    if case["state"] not in ("passed", "failed", "error", "skipped"):
         return {"valid": False, "reason": "case " + case["state"]}
     rows = [o for o in case["effects"] if o["effect"] == check["effect"]]
     if len(rows) != 1:
@@ -194,6 +194,12 @@ def evidence(run, check):
     if row["passed"] is not matched:
         return {"valid": False, "reason": "native assertion and observation disagree"}
     proof = {"valid": True, "actual": row["actual"], "matched": matched}
+    if case["state"] in ("skipped", "error"):
+        # Do not lose a completed receiver violation when a later step breaks.
+        # An incomplete case can never establish support, including a repair.
+        proof["incomplete"] = case["state"]
+        if matched:
+            proof.update(valid=False, reason="case " + case["state"])
     if check["want"] == []:
         # A witnessed event is a counterexample even if the window was truncated.
         if (not isinstance(row["actual"], list)
@@ -228,7 +234,8 @@ def collect(runs, command, check):
 
 def observe(check, kind, before, after, cmd):
     old, new = collect(before, cmd, check), collect(after, cmd, check)
-    result = {**check, "base": old, "candidate": new}
+    result = {k: check[k] for k in ("case", "effect", "want", "was", "through_ms") if k in check}
+    result.update(base=old, candidate=new)
     if new["valid"] and not new["matched"]:
         state, reason = BAD, "candidate violates the example"
     elif not new["valid"]:
@@ -237,7 +244,8 @@ def observe(check, kind, before, after, cmd):
         state, reason = UNKNOWN, "base: " + old["reason"]
     elif kind == "preserve" and not old["matched"]:
         state, reason = BAD, "base does not satisfy the agreed rule"
-    elif kind == "repair" and (old["matched"] or "was" not in check or not same(old["actual"], check["was"])):
+    elif kind == "repair" and (old.get("incomplete") or old["matched"] or "was" not in check
+                               or not same(old["actual"], check["was"])):
         state, reason = UNKNOWN, "intended failure absent on base"
     else:
         state, reason = GOOD, {"preserve": "both versions", "repair": "intended failure corrected"}.get(
@@ -271,6 +279,7 @@ def assess(ac, contract, before, after, changed):
     for check in checks:
         if (not isinstance(check, dict) or not present(check.get("effect"))
                 or not present(check.get("case")) or "want" not in check
+                or ("through_ms" in check and (type(check["through_ms"]) is not int or check["through_ms"] < 1))
                 or (kind == "absence" and check["want"] != [])):
             claim["observations"].append({"state": UNKNOWN, "reason": "invalid observation"})
             continue
@@ -281,6 +290,18 @@ def assess(ac, contract, before, after, changed):
     decisive = min(claim["observations"], key=lambda o: [BAD, UNKNOWN, GOOD].index(o["state"]))
     state, reason = decisive["state"], decisive["reason"]
     return dict(claim, state=state, reason=reason)
+
+
+def base_complete(result, claims):
+    """An explicitly required base run may be red only for expected repairs."""
+    if result["state"] != "failed":
+        return result["state"] == "passed"
+    failures = {name for name, case in result["cases"].items() if case["state"] == "failed"}
+    expected = {obs["case"] for claim in claims if claim["kind"] == "repair"
+                for obs in claim["observations"] if obs.get("base", {}).get("valid")
+                and "was" in obs and same(obs["base"]["actual"], obs["was"])
+                and not obs["base"]["matched"]}
+    return bool(failures) and failures.issubset(expected)
 
 
 def compare(base, candidates, reference, record, timeout):
@@ -324,7 +345,8 @@ def compare(base, candidates, reference, record, timeout):
         "runs": runs, "comparisons": [],
     }
     if "amendment" in contract:
-        output["amendment"] = contract["amendment"]
+        output["amendment"] = {k: v for k, v in contract["amendment"].items()
+                               if k in ("scope", "why", "source", "replaces") and present(v)}
     seen = set()
     for index, candidate in enumerate(candidates):
         revision = None
@@ -338,11 +360,10 @@ def compare(base, candidates, reference, record, timeout):
             output["comparisons"].append({"candidate": revision, "state": UNKNOWN, "claims": [],
                                           "reason": f"candidate {index + 1} unavailable or unsupported"})
             continue
-        if revision == ref and ref != base:
-            raise ValueError("candidate cannot select its own reference")
-        if files == original:
+        if files == original or revision == ref:
             output["comparisons"].append({"candidate": revision, "state": UNKNOWN,
-                                          "reason": "empty diff", "claims": []})
+                                          "reason": "empty diff" if files == original else
+                                          "candidate cannot be its own reference", "claims": []})
             continue
         for sha, tree in [(base, original), (revision, files)]:
             if sha not in runs:
@@ -351,20 +372,22 @@ def compare(base, candidates, reference, record, timeout):
         def drift(path):
             # A new probe can live only in a separate trusted reference.
             return files.get(path) not in (original.get(path), trusted.get(path))
-        differences = {p for p in [*inputs, ALLOW] if drift(p)}
+        pinned = {p for result in new.values() for p in result.get("inputs", {})}
+        differences = {p for p in pinned.union(inputs, {ALLOW}) if drift(p)}
         claims = []
         for ac in criteria:
             cmd = ac.get("proving_command") if isinstance(ac, dict) else None
-            touched = {p for p in new.get(cmd, {}).get("inputs", {}) if drift(p)}
-            differences.update(touched)
-            claims.append(assess(ac, contract, old, new, touched or drift(record) or drift(ALLOW)))
+            touched = differences.intersection(new.get(cmd, {}).get("inputs", {}))
+            claims.append(assess(ac, contract, old, new, touched or record in differences or ALLOW in differences))
         issues = [cmd for cmd in commands if new[cmd]["state"] != "passed"]
+        base_issues = [cmd for cmd in commands if cmd in required and not base_complete(old[cmd], claims)]
         states = {c["state"] for c in claims}
-        if issues or differences:
+        if issues or base_issues or differences:
             states.add(UNKNOWN)
         state = next(s for s in (BAD, UNKNOWN, CHOICE, GOOD) if s in states)
         output["comparisons"].append({"candidate": revision, "state": state, "claims": claims,
                                       "changed_reference_files": sorted(differences),
+                                      "incomplete_base_commands": base_issues,
                                       "incomplete_commands": issues})
     # Expose structured evidence under each observation. Omit unselected test
     # values and arbitrary diagnostics from the runner inventory.
@@ -439,6 +462,8 @@ def render(report):
                             lines.append(f"    {side} disagreed in {peer['command']} · {peer.get('actual', '?')}")
         for path in comparison.get("changed_reference_files", []):
             lines.append(f"  Review change to pinned input: {path}")
+        for cmd in comparison.get("incomplete_base_commands", []):
+            lines.append(f"  base {report['runs'][base][cmd]['state']} · {cmd}")
         for cmd in comparison.get("incomplete_commands", []):
             lines.append(f"  {report['runs'][rev][cmd]['state']} · {cmd}")
         lines.append("Next · " + {
@@ -451,8 +476,10 @@ def render(report):
 
 
 def replay(report, standalone):
-    args = (["python3", "scripts/quality_loop_compare.py"] if standalone else
-            ["python3", "scripts/quality_loop.py", "compare"])
+    # Human PRs and standalone installs need not contain scripts/ at all.
+    args = ["python3", os.path.relpath(sys.argv[0])]
+    if not standalone:
+        args.append("compare")
     args.extend(["--base", report["base"], "--record", report["record"],
                  "--reference", report["reference"], "--timeout", str(report["environment"]["timeout"])])
     for item in report["comparisons"]:

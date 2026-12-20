@@ -30,7 +30,9 @@ python3 -m unittest test_messages
 
 The installed path and the source path use the same reader. Replace the
 candidate with your own commit to rerun. Uncommitted files are excluded.
-The replay line pins the Git IDs. The JSON includes individual cases,
+The replay line pins the Git IDs and points to the runner relative to
+the repository. On a different machine use the same version of the local
+CLI with those arguments. The JSON includes individual cases,
 observations, time windows, commands, decision and observer hashes, runtime
 and environment. Use `--output new.json` for a new evidence file alongside
 the human view. Keep evidence outside the checkout. It is disposable.
@@ -137,12 +139,17 @@ class or method with an exact `python3 -m unittest test_module[.Class[.method]]`
 selector. Declare dependent test data or helpers in `fixtures` and additional
 mandatory selectors in `required_commands`. Keep unsupported checks in CI.
 Unknown or missing observations cannot pass. A completed observation can
-remain valid even if another case fails. Overlapping observations that
-disagree are retained as conflicts and cannot support a claim.
+remain valid even if another case fails. A violation stays visible after a
+later error or skip. Overlapping observations that disagree are retained as
+conflicts and cannot support a claim. Changed or deleted observers, including
+ones listed only in `required_commands`, flag the comparison for review.
+An explicit required base command needs a successful run or a failure
+accounted for by the intended repair.
 
 `cql.compare.v1` stores one command inventory per revision under `runs`,
 and one entry per distinct candidate in `comparisons`. Each entry contains
-`claims`, `incomplete_commands` and `changed_reference_files` when available.
+`claims`, `incomplete_base_commands`, `incomplete_commands` and
+`changed_reference_files` when available.
 Claim states are `supported`, `contradicted`, `unknown` and `decision needed`.
 An unavailable reference yields top-level `state: unknown` and a reason.
 Expect exit zero for an advisory finding, including unknown. Bad CLI usage
@@ -172,7 +179,8 @@ source, fixtures and domain really measure the stated effect.
 The [workflow example](../hosts/github/quality-loop-example.yml) shows
 read-only permissions, no persisted checkout credentials and both event
 bases. After a reviewed version is available, pin its full SHA and enable
-`compare: "true"` on a disposable runner. Use the actual PR merge or
+`compare: "true"` on a disposable runner. Set `compare-record` if the
+trusted criteria live in an existing v6 record. Use the actual PR merge or
 `merge_group` checkout with complete history. The step runs the pinned
 action copy even if legacy verification fails. It posts no comment and
 has no veto. Preserve the project's `allow-missing-record` policy. Remove

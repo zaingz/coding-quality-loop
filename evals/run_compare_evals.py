@@ -220,6 +220,55 @@ class Comparisons(unittest.TestCase):
         commit(repo, "done")
         self.assertEqual(states(compare(repo)), ["unknown", "supported"])
 
+    def test_violation_before_later_error_or_skip(self):
+        for i, suffix in enumerate(["raise RuntimeError()", "self.skipTest('late')"]):
+            repo = fixture(self.root / str(i), "undo")
+            test = repo / "test_messages.py"
+            line = 'self.receiver("push", 9_999, "push")'
+            test.write_text(test.read_text().replace(line, line + "\n        " + suffix))
+            commit(repo, "start", OLD)
+            commit(repo, "leak", LEAK)
+            commit(repo, "clean", SOURCE)
+            report = compare(repo, "leak", "clean")
+            self.assertEqual(states(report)[1], "contradicted")
+            self.assertEqual(states(report, 1)[1], "unknown")
+            row = report["comparisons"][0]["claims"][1]["observations"][0]
+            self.assertEqual(row["candidate"]["actual"], [10000])
+
+    def test_required_base_setup(self):
+        repo = fixture(self.repo, "invoice")
+        data = json.loads((repo / RECORD).read_text())
+        cmd = "python3 -m unittest test_required"
+        data["required_commands"] = [cmd]
+        save(repo, data)
+        with (repo / ".quality-loop/allowed-commands").open("a") as allow:
+            allow.write(cmd + "\n")
+        (repo / "test_required.py").write_text("import unittest, later\nclass Required(unittest.TestCase):\n"
+                                               "    def test_ok(self): self.assertEqual(later.amount, 4)\n")
+        commit(repo, "start")
+        invoice(repo)
+        (repo / "later.py").write_text("amount = 4\n")
+        commit(repo, "done")
+        result = compare(repo)["comparisons"][0]
+        self.assertEqual(result["state"], "unknown")
+        self.assertEqual(result["incomplete_base_commands"], [cmd])
+
+    def test_private_notes_stay_out_of_evidence(self):
+        repo = fixture(self.repo, "invoice")
+        data = json.loads((repo / RECORD).read_text())
+        data["acceptance_criteria"][0]["observations"][0].update(
+            actual="sensitive note", notes={"raw_capture": "sensitive note"})
+        save(repo, data)
+        commit(repo, "start")
+        invoice(repo)
+        commit(repo, "done")
+        report = compare(repo)
+        self.assertEqual(states(report), ["supported"] * 2)
+        self.assertNotIn("sensitive note", json.dumps(report))
+        output = subprocess.check_output([sys.executable, CLI, "compare", "--base", "start", "--summary"],
+                                         cwd=repo, text=True)
+        self.assertNotIn("sensitive note", output)
+
     def test_required_commands_and_isolation(self):
         repo = fixture(self.repo, "invoice")
         data = json.loads((repo / RECORD).read_text())
@@ -280,6 +329,33 @@ class Comparisons(unittest.TestCase):
         self.assertNotIn("private message", json.dumps(data))
         self.assertEqual(states(data), ["contradicted"] * 2)
         self.assertEqual(data["comparisons"][1]["state"], "unknown")
+
+    def test_required_only_check_drift(self):
+        repo = fixture(self.repo, "invoice")
+        record = json.loads((repo / RECORD).read_text())
+        command = "python3 -m unittest test_currency"
+        record["required_commands"] = [command]
+        save(repo, record)
+        with (repo / ".quality-loop/allowed-commands").open("a") as allow:
+            allow.write(command + "\n")
+        check = repo / "test_currency.py"
+        check.write_text("import unittest\nfrom invoice import total\n"
+                         "class Currency(unittest.TestCase):\n"
+                         "    def test_currency(self):\n"
+                         "        self.assertEqual(str(total(['1.005'])), '1.01')\n")
+        commit(repo, "start")
+        invoice(repo)
+        commit(repo, "good")
+        check.write_text(check.read_text().replace("1.01", "1.00"))
+        commit(repo, "edited")
+        check.unlink()
+        commit(repo, "removed")
+        report = compare(repo, "good", "edited", "removed")
+        ok, *drifted = report["comparisons"]
+        self.assertEqual(ok["state"], "supported")
+        for item in drifted:
+            self.assertEqual(item["state"], "unknown")
+            self.assertIn("test_currency.py", item["changed_reference_files"])
 
     def test_new_interface_and_trusted_fixture(self):
         repo = fixture(self.repo, "invoice")

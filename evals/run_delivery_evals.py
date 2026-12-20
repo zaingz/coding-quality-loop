@@ -6,6 +6,7 @@ import json
 import os
 from pathlib import Path
 import re
+import shlex
 import shutil
 import subprocess
 import sys
@@ -44,7 +45,7 @@ def normalize(data):
     return data
 
 
-def action(repo, base, strict):
+def action(repo, base, strict, record=".quality-loop/expectations.json"):
     source = (ROOT / "action.yml").read_text()
     blocks = re.findall(r"^      run: \|\n((?:        .*(?:\n|$))+)", source, re.M)
     assert len(blocks) == 2, "execute the real composite verify and comparison scripts"
@@ -52,7 +53,7 @@ def action(repo, base, strict):
     summary.write_text("")
     env = dict(os.environ, GITHUB_ACTION_PATH=str(ROOT), GITHUB_STEP_SUMMARY=str(summary),
                QL_RED_GREEN="false", QL_RECORD=".quality-loop/agent-record.json", QL_BASE=base,
-               QL_ALLOW_MISSING="false" if strict else "true")
+               QL_COMPARE_RECORD=record, QL_ALLOW_MISSING="false" if strict else "true")
     statuses = []
     for script in blocks:
         statuses.append(subprocess.run(["bash", "-eo", "pipefail", "-c", textwrap.dedent(script)],
@@ -126,7 +127,9 @@ class Delivery(unittest.TestCase):
         self.assertEqual(report["amendment"]["replaces"], report["base"])
         self.assertEqual(states(report)[2], "contradicted")
         self.assertEqual(states(report, 1), ["supported"] * 6 + ["decision needed", "supported"])
-        self.assertEqual(compare(repo, "scoped", base="fixed", extra=("--reference", "scoped"))["state"], "unknown")
+        mixed = compare(repo, "too_broad", "scoped", "policy", base="fixed", extra=("--reference", "policy"))
+        self.assertEqual([c["state"] for c in mixed["comparisons"]], ["contradicted", "decision needed", "unknown"])
+        self.assertIn("own reference", mixed["comparisons"][-1]["reason"])
         self.assertEqual(invoke(repo, sys.executable, "-m", "unittest", "test_messages"), "")
 
     def test_independent_standalone(self):
@@ -135,12 +138,34 @@ class Delivery(unittest.TestCase):
         script = directory / "scripts/quality_loop_compare.py"
         data = json.loads(invoke(repo, sys.executable, str(script), "--base", "shared",
                                  "--candidate", "combined", "--json"))
+        replay = json.loads(invoke(repo, *shlex.split(data["reproduce"])))
+        self.assertEqual(normalize(data), normalize(replay))
         self.assertEqual(normalize(data), normalize(compare(repo, "combined", base="shared")))
         # Exercise the original standalone CLI with a changed native repair test.
         (repo / "test_delay.py").write_text("from outbox import UNDO_MS\nassert UNDO_MS == 10000\n")
         output = invoke(repo, sys.executable, str(directory / "scripts/test_integrity.py"),
                         "--base", "shared", "--command", "python3 test_delay.py")
         self.assertEqual(json.loads(output)["status"], "pass")
+
+    def test_existing_criteria_in_action_and_replay_without_install(self):
+        from run_compare_evals import fixture, commit, invoice, RECORD
+        repo = fixture(self.root / "human", "invoice")
+        record = ".quality-loop/agent-record.json"
+        legacy = json.loads((ROOT / "examples/walkthrough/agent-record.json").read_text())
+        legacy.update(json.loads((repo / RECORD).read_text()))
+        (repo / RECORD).unlink()
+        (repo / record).write_text(json.dumps(legacy))
+        test = repo / "test_invoice.py"
+        test.write_text(test.read_text().replace("expectations.json", "agent-record.json"))
+        commit(repo, "start")
+        invoice(repo)
+        commit(repo, "done")
+        result, _, data = action(repo, "start", False, record=record)
+        self.assertNotEqual(result.returncode, 0)  # legacy record has no matching pytest suite
+        self.assertEqual(states(data), ["supported"] * 2)
+        self.assertFalse((repo / "scripts").exists())
+        replay = json.loads(invoke(repo, *shlex.split(data["reproduce"])))
+        self.assertEqual(normalize(replay), normalize(data))
 
     def test_routine_edit(self):
         repo = self.root / "small"
@@ -177,6 +202,9 @@ class Delivery(unittest.TestCase):
         self.assertIn("compare", invoke(dest, binary, "--help"))
         self.assertIn("--base", invoke(dest, binary, "compare", "--help"))
         repo = linked(self.root / "packed")
+        without_install = json.loads(invoke(repo, binary, "compare", "--base", "shared", "--json"))
+        replay = json.loads(invoke(repo, *shlex.split(without_install["reproduce"])))
+        self.assertEqual(normalize(without_install), normalize(replay))
         invoke(repo, binary, "init", "--yes", "--host", "codex")
         invoke(repo, binary, "check")
         data = json.loads(invoke(repo, binary, "compare", "--base", "shared", "--candidate", "combined", "--json"))

@@ -5,6 +5,10 @@ inputs:
     description: "Opt in to an advisory outcome comparison using the base commit's .quality-loop/expectations.json and allowed unittest selectors. Requires a disposable credential-free Linux or macOS runner."
     required: false
     default: "false"
+  compare-record:
+    description: "Top-level criteria path on the trusted base, independent of the legacy gate record."
+    required: false
+    default: ".quality-loop/expectations.json"
   record:
     description: "Path to the agent record JSON. Defaults to the canonical .quality-loop/agent-record.json; if that path is absent the action falls back to a root-level agent-record.json, matching the stop gate's search order."
     required: false
@@ -90,7 +94,9 @@ runs:
       shell: bash
       env:
         QL_BASE: ${{ inputs.base }}
+        QL_COMPARE_RECORD: ${{ inputs.compare-record }}
       run: |
         # The preceding strict check keeps its own conclusion, even on failure.
         python3 "${GITHUB_ACTION_PATH}/scripts/quality_loop.py" compare \
-          --base "$QL_BASE" --candidate HEAD --summary >> "$GITHUB_STEP_SUMMARY"
+          --base "$QL_BASE" --candidate HEAD --record "${QL_COMPARE_RECORD:-.quality-loop/expectations.json}" \
+          --summary >> "$GITHUB_STEP_SUMMARY"
