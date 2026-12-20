@@ -25,6 +25,7 @@ work=$(mktemp -d)
 python3 examples/comparison/demo.py --later --out "$work/builds"
 cd "$work/builds/undo"
 python3 scripts/quality_loop.py brief
+python3 scripts/quality_loop.py compare --base gap_base --candidate missed
 python3 scripts/quality_loop.py compare --base start --candidate leak --candidate fixed --json
 python3 -m unittest test_messages
 ```
@@ -50,6 +51,11 @@ the delay is acceptable. Here the owner already chose it.
 - The server starts the clock on acceptance. At 9,999 ms a cancellation
   must stop both channels, including retries. At 10,000 ms it is too late.
   The receiver should otherwise see each delivery once.
+- In `missed`, all six native tests pass. They check acceptance, chat and
+  ordinary delivery, but miss push after an accepted cancellation. CQL
+  reports the gap. The agreement and application are identical in `leak`,
+  which adds receiver coverage. Compare them with
+  `git diff missed leak -- outbox.py test_messages.py .quality-loop`.
 - In `leak`, chat stays empty but the receiver gets a preview at 10,000 ms.
   In `fixed`, both logs stay empty through 13,000 ms. Uncancelled controls
   reach the same receivers and the work queue drains.
@@ -133,7 +139,9 @@ example establishes that specific interaction only.
 | `absence` | An empty observed event stream, positive control timestamps, drained work and a measured window at least `through_ms`. A witnessed event is a counterexample even in a shorter window. |
 | `judgment` | Keep the human `choice` open. A sourced owner `decision` and `evidence` support only that a decision was recorded. |
 
-Use fully qualified unittest case IDs and stable effect names. Within
+Use fully qualified unittest case IDs and a distinct effect name for
+each example in a case. Duplicate readings remain visible but ambiguous.
+Keep a retry stream together as one list of observed timestamps. Within
 `self.subTest(effect=..., actual=...)` assert the actual value against the
 agreed value. Match `case`, `effect` and `want` in each observation. Use
 simple JSON values. Lists of event times are nonnegative integer milliseconds.

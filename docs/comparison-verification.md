@@ -75,7 +75,7 @@ with local loopback access. The comparison suites are counted separately.
 
 | Command | Coverage |
 | --- | --- |
-| `python3 evals/run_compare_evals.py` | 23 groups using real commits, native failures, controls, stale or malformed inputs, privacy checks, fixture drift and partial results. |
+| `python3 evals/run_compare_evals.py` | 24 groups using real commits, native failures, controls, stale or malformed inputs, privacy checks, fixture drift and partial results. |
 | `python3 evals/run_delivery_evals.py` | 7 groups. Installed Codex and Claude Code SessionStart, PreToolUse and Stop commands. Standalone and offline packed npm. Both composite Action Bash blocks on nonempty PR and combined builds, strict failure, human PR, empty-diff refusal, routine edit and scoped reversal. |
 | `python3 evals/run_study_evals.py` | 3 groups covering the frozen sample, assignment, blind scoring, changed materials and exact advancement boundaries with disposable plumbing controls. |
 
@@ -110,7 +110,12 @@ lost violations, extra report metadata, a self-referencing batch member
 erasing other results, replay without installation, the existing-record
 Action path and study inputs changing after freeze. The follow-up controls
 also cover unrelated failures within one required case and private case
-titles. The high-risk gate still requires a different family for functional
+titles. Review of `7c5a033` found that a second, generated test could still
+see the leak in the missing-observer exercise. The demo now proves six
+native passes with that blind spot, then adds receiver coverage without
+changing the application or agreement. Repeated names also retain both
+readings when a later empty result follows a disclosure. The high-risk
+gate still requires a different family for functional
 and security review. No same-family fallback, external model transfer,
 publication or release was authorized.
 

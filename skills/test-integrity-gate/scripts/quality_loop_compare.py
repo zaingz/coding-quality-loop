@@ -215,8 +215,11 @@ def evidence(run, check):
     if case["state"] not in ("passed", "failed", "error", "skipped", "timeout"):
         return {"valid": False, "reason": "case " + case["state"]}
     rows = [o for o in case["effects"] if o["effect"] == check["effect"]]
-    if len(rows) != 1:
-        return {"valid": False, "reason": "missing or duplicate observation"}
+    if not rows:
+        return {"valid": False, "reason": "missing observation"}
+    if len(rows) > 1:
+        return {"valid": False, "reason": "repeated effect; give each example a distinct name",
+                "readings": [row["actual"] for row in rows]}
     row = rows[0]
     matched = same(row["actual"], check["want"])
     if row["passed"] is not matched:
@@ -452,10 +455,16 @@ def redact(report):
                 for side in ("base", "candidate"):
                     seen = example.get(side, {})
                     for item in [seen, *seen.get("conflicts", [])]:
-                        for field in ("actual", "control", "window_ms", "drained"):
+                        for field in ("actual", "control", "window_ms", "drained", "readings"):
                             if field in item:
                                 item[field] = public_value(item[field])
     return report
+
+
+def reading(value):
+    if "readings" in value:
+        return f"repeated {value['readings']}"
+    return value.get("actual", "unobserved")
 
 
 def render(report):
@@ -474,6 +483,9 @@ def render(report):
         lines.append(f"{base[:9]} → {rev[:9]} · {comparison['state']}")
         if comparison.get("reason"):
             lines.append(comparison["reason"])
+        if (comparison["state"] == UNKNOWN and report["runs"].get(rev)
+                and not comparison.get("incomplete_commands")):
+            lines.append("  All selected candidate commands passed. Evidence is still incomplete.")
         for claim in sorted(comparison["claims"], key=lambda c: [BAD, UNKNOWN, GOOD, CHOICE].index(c["state"])):
             note = "" if claim["state"] == GOOD else " · " + str(claim["reason"])
             lines.append(f"  {claim['state']} · {claim['kind'] or 'untyped'} · {claim['criterion']}{note}")
@@ -484,27 +496,34 @@ def render(report):
             for o in claim["observations"]:
                 if "candidate" not in o:
                     continue
-                if o["state"] != GOOD or claim["kind"] in ("absence", "repair", "preserve"):
-                    values = [v.get("actual", "unobserved") for v in (o["base"], o["candidate"])]
+                single_control = claim["kind"] == "preserve" and len(claim["observations"]) == 1
+                if o["state"] != GOOD or claim["kind"] in ("absence", "repair") or single_control:
+                    values = [reading(v) for v in (o["base"], o["candidate"])]
                     line = f"    {o['effect']}: {values[0]} → {values[1]} (want {o['want']})"
                     if o["candidate"].get("window_ms") is not None:
                         line += f" through {o['candidate']['window_ms']} ms"
                     lines.append(line)
                     for side in ("base", "candidate"):
                         for peer in o[side].get("conflicts", []):
-                            lines.append(f"    {side} disagreed in {peer['command']} · {peer.get('actual', '?')}")
+                            lines.append(f"    {side} disagreed in {peer['command']} · {reading(peer)}")
         for path in comparison.get("changed_reference_files", []):
             lines.append(f"  Review change to pinned input: {path}")
         for cmd in comparison.get("incomplete_base_commands", []):
             lines.append(f"  base {report['runs'][base][cmd]['state']} · {cmd}")
         for cmd in comparison.get("incomplete_commands", []):
             lines.append(f"  {report['runs'][rev][cmd]['state']} · {cmd}")
-        lines.append("Next · " + {
+        next_step = {
             BAD: "Inspect the counterexample and correct the candidate or agree a scoped change.",
             UNKNOWN: "Restore missing evidence and rerun on a nonempty committed change.",
             CHOICE: "Resolve the open choice with the owner.",
             GOOD: "Check remaining risks and the separate legacy verdict."
-        }[comparison["state"]])
+        }[comparison["state"]]
+        if comparison["state"] == UNKNOWN:
+            gap = next((o for c in comparison["claims"] for o in c["observations"]
+                        if o["state"] == UNKNOWN and "case" in o), None)
+            if gap:
+                next_step = f"Check {gap['effect']} in {gap['case']} and replay."
+        lines.append("Next · " + next_step)
     return "\n".join(lines)
 
 

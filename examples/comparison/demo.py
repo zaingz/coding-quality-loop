@@ -62,8 +62,22 @@ def linked(path):
     return repo
 
 
-def undo(path):
+def undo(path, *, show_gap=False):
     repo = fixture(path, "undo")
+    if show_gap:
+        # Start with the same agreement and a blind spot in every receiver
+        # probe. Ordinary delivery and the chat receiver are still tested.
+        test = repo / "test_messages.py"
+        complete = test.read_text()
+        partial = complete.replace('self.receiver("push", 9_999, "push")',
+                                   'self.assertTrue(journey(9_999)[0])')
+        loop = "for channel, events in log.items():"
+        gap = '\n                    if allow and channel == "push":\n                        continue'
+        test.write_text(partial.replace(loop, loop + gap))
+        commit(repo, "gap_base", OLD)
+        commit(repo, "missed", LEAK)
+        git(repo, "switch", "-qc", "with-receiver", "gap_base")
+        test.write_text(complete)
     commit(repo, "start", OLD)
     commit(repo, "leak", LEAK)
     commit(repo, "fixed", SOURCE)
@@ -117,9 +131,8 @@ def main():
         ]
         if args.later:
             examples.append(("notices", notices, "fixed", ["too_broad", "scoped"]))
-        for name, create, base, revisions in examples:
-            repo = create(root / name)
-            install(repo, "codex")
+
+        def report(repo, name, base, revisions):
             command = [sys.executable, "scripts/quality_loop.py", "compare", "--base", base]
             if name == "notices":
                 command.extend(["--reference", "policy"])
@@ -129,6 +142,15 @@ def main():
             if args.out:
                 command.extend(["--output", str(root / (name + ".json"))])
             subprocess.run(command, cwd=repo, check=True)
+
+        for name, create, base, revisions in examples:
+            repo = create(root / name, show_gap=True) if name == "undo" else create(root / name)
+            install(repo, "codex")
+            if name == "undo":
+                print("Before adding the missing receiver check", flush=True)
+                report(repo, "missing", "gap_base", ["missed"])
+                print("Same implementation, now observed at the receiver", flush=True)
+            report(repo, name, base, revisions)
 
 
 if __name__ == "__main__":

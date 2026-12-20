@@ -80,18 +80,22 @@ class Comparisons(unittest.TestCase):
             self.assertEqual(len(report["runs"][report["base"]]), n + 1)
 
     def test_missing_then_observed(self):
-        repo = fixture(self.repo, "undo")
-        test = repo / "test_messages.py"
-        complete = test.read_text()
-        test.write_text(complete.replace('self.receiver("push", 9_999, "push")', "pass"))
-        commit(repo, "start", OLD)
-        commit(repo, "leak", LEAK)
-        self.assertEqual(states(compare(repo))[:3], ["supported", "unknown", "supported"])
-        test.write_text(complete)
-        commit(repo, "observed", OLD)
-        commit(repo, "still_wrong", LEAK)
-        commit(repo, "fixed", SOURCE)
-        data = compare(repo, "still_wrong", "fixed", base="observed")
+        repo = undo(self.repo, show_gap=True)
+        self.assertEqual(git(repo, "diff", "missed", "leak", "--", "outbox.py", str(RECORD)), "")
+        missing = compare(repo, "missed", base="gap_base")
+        self.assertEqual(states(missing)[:3], ["supported", "unknown", "supported"])
+        self.assertEqual(missing["comparisons"][0]["incomplete_commands"], [])
+        self.assertEqual(missing["comparisons"][0]["state"], "unknown")
+        git(repo, "switch", "-q", "--detach", "missed")
+        native = subprocess.run([sys.executable, "-B", "-m", "unittest", "test_messages"],
+                                cwd=repo, capture_output=True, text=True)
+        self.assertEqual(native.returncode, 0, native.stderr)
+        self.assertIn("Ran 6 tests", native.stderr)
+        summary = subprocess.check_output([sys.executable, CLI, "compare", "--base", "gap_base"],
+                                          cwd=repo, text=True)
+        self.assertIn("All selected candidate commands passed", summary)
+        self.assertIn("Check push in test_messages.Messages.test_push", summary)
+        data = compare(repo, "leak", "fixed")
         self.assertEqual(states(data)[:3], ["supported", "contradicted", "supported"])
         self.assertEqual(states(data, 1), ["supported"] * 6 + ["decision needed"])
         self.assertEqual(data["comparisons"][0]["claims"][1]["observations"][0]["candidate"]["actual"], [10000])
@@ -251,6 +255,28 @@ class Comparisons(unittest.TestCase):
         actual = report["comparisons"][0]["claims"][1]["observations"][0]["candidate"]
         self.assertEqual(actual["actual"], [10000])
         self.assertEqual(actual["control"], [10000])
+
+    def test_ambiguous_repeated_effect_keeps_the_readings(self):
+        # Two distinct cancellations accidentally share a single observation ID.
+        repo = fixture(self.repo, "undo")
+        test = repo / "test_messages.py"
+        line = 'self.receiver("push", 9_999, "push")'
+        test.write_text(test.read_text().replace(line, line + '\n        self.receiver("push", 5_000, "push")'))
+        commit(repo, "start", OLD)
+        broken = SOURCE.replace("self.cancelled.add(key)",
+            "self.cancelled.add(key)\n            self.late = self.now + 1 == self.deadlines[key]")
+        broken = broken.replace("if key in self.cancelled:",
+            'if key in self.cancelled and not (self.late and channel == "push" and at > self.deadlines[key]):')
+        commit(repo, "retry", broken)
+        commit(repo, "fixed", SOURCE)
+        data = compare(repo, "retry", "fixed")
+        for i in range(2):
+            self.assertEqual(states(data, i)[1], "unknown")
+        evidence = data["comparisons"][0]["claims"][1]["observations"][0]["candidate"]
+        self.assertEqual(evidence["readings"], [[10500], []])
+        summary = subprocess.check_output([sys.executable, CLI, "compare", "--base", "start",
+                                           "--candidate", "retry"], cwd=repo, text=True)
+        self.assertIn("[[10500], []]", summary)
 
     def test_required_base_unrelated_failure_in_same_case(self):
         repo = fixture(self.repo, "invoice")
