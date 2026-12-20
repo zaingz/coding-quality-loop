@@ -12,8 +12,11 @@ only when your rates cover the observed model and token categories.
 ### Upgrading from 6.x
 
 1. Use Node.js 22+, Python 3.10+ and Git. The npm CLI has no runtime dependencies.
-   Review local edits, preview `npx coding-quality-loop@7.0.0 init --dry-run`
-   and rerun `init` for the hosts you use. Run `npx coding-quality-loop@7.0.0 check`.
+   Save local edits and review `npx coding-quality-loop@7.0.0 remove --dry-run`
+   in your project. For a clean upgrade, run the same command without
+   `--dry-run` to clear the previous installation, including old copies of
+   model presets inside the Claude skill. Then run `npx coding-quality-loop@7.0.0 init`
+   for the hosts you use and `npx coding-quality-loop@7.0.0 check`.
    Install the Git hook at the repository root with local `.git/hooks`.
    New installs leave `.pre-commit-config.yaml` alone. If you remove a 6.x
    installation, check permissions on the restored pre-commit hook. Old backups
@@ -25,8 +28,8 @@ only when your rates cover the observed model and token categories.
    `memory-recall` calls. Recall is read-only.
 3. Set models in `model_routing`, removing `profiles.*.model`, `allow_same_family`
    and `allow_overthink`. The [balanced preset](assets/routing/README.md) pairs
-   Sonnet 5.5 with GPT-6.2 Sol. Run the preset guide’s `check-config` and
-   `setup-models` commands.
+   Sonnet 5.5 with GPT-6.2 Sol. Public model IDs take precedence over stale
+   family labels. Follow the preset guide to check and apply the settings.
    Use a fresh reviewer from another model family. Remove `same_family_fallback`
    and `same_family_fallback_reason` from new records. Report any missing review.
 4. Update the [Action](hosts/github/quality-loop-example.yml) to v7. Supply a

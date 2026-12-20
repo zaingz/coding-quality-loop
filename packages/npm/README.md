@@ -10,6 +10,9 @@ uses Node.js 22+, Python 3.10+ and Git. No runtime packages to install.
 
 ## Get started
 
+For an existing 6.x project, [follow the upgrade steps](https://github.com/zaingz/coding-quality-loop/blob/v7.0.0/CHANGELOG.md#700)
+to clear old presets and migrate your configuration first.
+
 ```sh
 npx coding-quality-loop init --dry-run
 npx coding-quality-loop init
@@ -53,5 +56,4 @@ Review edits to installed scripts first. Removing those files restores any
 pre-install backups and can replace later edits.
 
 [All hosts and commands](https://github.com/zaingz/coding-quality-loop/blob/v7.0.0/docs/guide.md)
-· [Upgrade guide](https://github.com/zaingz/coding-quality-loop/blob/v7.0.0/CHANGELOG.md)
 · [MIT license](https://github.com/zaingz/coding-quality-loop/blob/main/LICENSE)
