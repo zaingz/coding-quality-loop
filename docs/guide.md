@@ -95,7 +95,7 @@ python3 evals/run_memory_evals.py                                               
 python3 evals/run_reality_evals.py                                                           # 6. reality gates (record↔diff)
 python3 evals/run_hook_evals.py                                                              # 7. host hook fixtures
 python3 evals/run_routing_evals.py                                                           # 8. model routing
-python3 evals/run_control_evals.py                                                           # 9. control-plane add-on (in-repo checkout only; not in the npm tarball)
+python3 evals/run_control_evals.py                                                           # 9. dashboard and session indexing (run these tests from source)
 python3 bench/runner.py --mode fixture --seeds 1 --out /tmp/quality-loop-fixture-smoke.json  # 10. bench fixture smoke
 ```
 

@@ -20,7 +20,11 @@ only when your rates cover the observed model and token categories.
    Install the Git hook at the repository root with local `.git/hooks`.
    New installs leave `.pre-commit-config.yaml` alone. If you remove a 6.x
    installation, check permissions on the restored pre-commit hook. Old backups
-   did not preserve its executable bit.
+   did not preserve its executable bit. The remover accepts old Cursor and Pi
+   installations. It leaves edited, unmarked `AGENTS.md` files in place.
+   Move any edits inside managed markers into your own section. Review and
+   move retained backups before reinstalling. New installs track their own
+   backups and stop on a conflicting `.bak` name.
 2. Keep the live record in `.quality-loop/agent-record.json` and configuration
    in `quality-loop.config.json` at the project root. Merge old settings into
    the new example with schema version `7.0.0`. Remove `protect_harness` and
@@ -33,7 +37,8 @@ only when your rates cover the observed model and token categories.
    Use a fresh reviewer from another model family. Remove `same_family_fallback`
    and `same_family_fallback_reason` from new records. Report any missing review.
 4. Update the [Action](hosts/github/quality-loop-example.yml) to v7. Supply a
-   distinct trusted `base` and a terminal task record. Remove `allow-missing-record`
+   distinct trusted `base` and commit the task record at `package` or `done` through
+   merge, even for tiny changes. Remove `allow-missing-record`
    and `run-evidence`. For advisory comparison pass the pinned agreement path in
    `compare-record` instead of `compare`. Only run project code on disposable,
    credential-free runners. Invalid bases stop verification before command replay.

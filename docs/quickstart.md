@@ -122,7 +122,9 @@ agent: PR: summary, files changed, evidence table, risk note, rollback: revert t
 
 ## Which class is my task?
 
-The loop scales ceremony to risk. Match your work to the smallest class that is safe:
+Choose the smallest safe process below. If you install the GitHub workflow,
+commit `.quality-loop/agent-record.json` at `package` or `done` through merge
+for every class, including tiny fixes.
 
 | Class | Looks like | Process |
 |---|---|---|

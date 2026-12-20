@@ -173,12 +173,15 @@ Do not list required unfinished acceptance criteria as follow-ups. If they are r
 Non-trivial tasks exit only with a `completion-record.md` containing verification evidence —
 the shipping gate. No completion record → not done.
 
-**Teardown.** PACKAGE archives the record to `docs/records/vX.Y.Z-agent-record.json` and removes
-the live file, so the working tree carries no in-flight record between tasks. A record left
-identical to its content at the resolved base ref (nothing locally in flight) is treated as
-closed: the Stop gate allows the stop and does not re-verify it. Closure requires an explicit
-base (`QUALITY_LOOP_BASE` or the config `base` key) or an `origin/*` ref — a solo no-origin repo
-is never "closed", so the full gate still runs there. Phantom-completion detection stays CI's job.
+**Keep the record through merge.** The GitHub Action verifies the committed
+`.quality-loop/agent-record.json` at `package` or `done` for every change, including
+tiny fixes. Commit that file with the change. A custom workflow can set `record` to
+a different committed path. When starting the next task, move the previous record
+to `docs/records/<task-id>.json` and create the new one.
+
+The Stop hook treats a record identical to its version at the resolved base as
+closed and skips replay. This requires an explicit base (`QUALITY_LOOP_BASE` or
+the config `base` key) or an `origin/*` ref. Without one, the full gate still runs.
 
 ### RETROSPECTIVE / SKILL UPDATE
 

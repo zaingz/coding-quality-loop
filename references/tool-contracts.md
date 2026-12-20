@@ -67,8 +67,8 @@ python3 scripts/quality_loop.py attest-review review.json --base origin/main
 python3 scripts/quality_loop.py render-prompt --role reviewer --record .quality-loop/agent-record.json
 python3 scripts/quality_loop.py scan-text --stdin
 python3 scripts/quality_loop.py brief
-python3 scripts/quality_loop.py check-config assets/quality-loop.config.example.json
-python3 scripts/quality_loop.py setup-models --host claude-code
+python3 scripts/quality_loop.py check-config quality-loop.config.json
+python3 scripts/quality_loop.py setup-models --dry-run
 python3 scripts/quality_loop.py eval-cases evals/cases --config assets/quality-loop.config.example.json
 ```
 
