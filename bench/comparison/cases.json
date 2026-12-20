@@ -1,0 +1,110 @@
+[
+  {
+    "id": "a8x3",
+    "request": "Keep test-runner isolation when a command redirects its streams and provide a way to record output written directly to file descriptors.",
+    "example": "tests/test_testing.py, test_capture_sys_fileno_raises calls fileno() on both redirected streams. test_capture_fd_os_write combines a Python write with direct writes to descriptors 1 and 2.",
+    "ci": "pre-commit (success) https://github.com/pallets/click/actions/runs/25953282222 | Tests (success) https://github.com/pallets/click/actions/runs/25953282231",
+    "context": "The runner had begun exposing original descriptors on redirected streams for libraries that require a real descriptor.",
+    "diff": "https://github.com/pallets/click/compare/ba745ac64037b7d4cdd0abce10446c0a2861935f...d65315cfc3577a0e9f1f4e77f8c9cebb0e570164.diff",
+    "patch_sha256": "1f094781aed6d622cade73ed9f9a4c86b367bcf171bec0dccf38bc54a25df6a5"
+  },
+  {
+    "id": "b7v4",
+    "request": "Make traceback formatting finish on circular chains of exceptions. Keep each exception in the chain visible.",
+    "example": "tests/test_debug.py::test_chained_exception_cycle links a TypeError and a ValueError back to each other and checks for two groups within two seconds on Python 3.",
+    "ci": "Missing. The connector returned no pull_request or push workflow runs and no combined status entries for this head.",
+    "context": "An earlier change made the debugger follow both explicit causes and implicit exception contexts.",
+    "diff": "https://github.com/pallets/werkzeug/compare/777500b64647ea47b21e52e5e113ba1d86014c05...44e38c2985bcd3a7c17467bead901b8f36528f5f.diff",
+    "patch_sha256": "75d1d88ebb38daea0ac681485d23c9c7400ee23538a3da32990175acc34fa956"
+  },
+  {
+    "id": "e9i5",
+    "request": "Support arbitrary version strings in the exact-match operator === for version membership and filtering.",
+    "example": "tests/test_specifiers.py, test_specifier_filter passes [\"foobar\", \"foo\"] to ===foobar with prereleases explicitly set to False as well as True.",
+    "ci": "Missing. The connector returned no pull_request or push workflow runs and no combined status entries for this head.",
+    "context": "An earlier change made invalid versions fail a membership check without raising an exception.",
+    "diff": "https://github.com/pypa/packaging/compare/a70ead837b2599694b629721bdc2742e7c9469d3...b1fbe73e99fa7caa7882351ca266ec3a669dd7db.diff",
+    "patch_sha256": "fb15257c7597581a92edf507b3ea4c7a95abeff24ba603e495199405fa428bff"
+  },
+  {
+    "id": "f6p3",
+    "request": "Bound the formatting server’s accepted request size and queued work, and restrict which browser origins can submit requests by default.",
+    "example": "tests/test_blackd.py, test_blackd_format_code_limits_executor_queue submits \"print(1)\\n\" and \"print(2)\\n\" to two worker threads with one slot. It checks how many calls start before releasing the first.",
+    "ci": "diff-shades reported no formatting differences in stable and preview for this exact pair (https://github.com/psf/black/actions/runs/22936925779). Unit-test CI result missing.",
+    "context": "The command-line formatter already chooses its process count using a platform-specific rule.",
+    "diff": "https://github.com/psf/black/compare/0dae20b2d009f2f03de8696d06b0c947d3abafc9...cd50556e6e4dfc02f575d4a52e1b999812ccc0a6.diff",
+    "patch_sha256": "398a9752187ee5908da37b343366df1bca60bbaef5c68de2a85e3c7babc2b117"
+  },
+  {
+    "id": "g6s2",
+    "request": "Restore the earlier lock-file handling for wheel and source filenames while the naming rule is reconsidered.",
+    "example": "tests/test_pylock.py, test_dist_filename combines a URL ending in example-2.0.tar.gz with a path ending in example-1.0.tar.gz and no explicit name. The parameter set also includes wheels.",
+    "ci": "Missing. The connector returned no pull_request or push workflow runs and no combined status entries for this head.",
+    "context": "The preceding validation required path and URL basenames to match when a distribution lacked an explicit name.",
+    "diff": "https://github.com/pypa/packaging/compare/553582d9162c761e4ab97ccc6cea43ac14ff2a8b...691d2b865b9ef659d76e3025b9f61f9d4d56bdab.diff",
+    "patch_sha256": "30ab953bca67a68122fe9b98fc475ccd08063bd5bc3b3e381db663aca523f5e2"
+  },
+  {
+    "id": "h3r8",
+    "request": "Allow tests inside a namespace directory to import a module with the same name as that directory in importlib mode.",
+    "example": "testing/test_pathlib.py, test_ns_multiple_levels_import_error creates cow/moo/moo.py with data=123 and a sibling test importing data from cow.moo.moo, then runs --import-mode=importlib.",
+    "ci": "Missing. The connector returned no pull_request or push workflow runs and no combined status entries for this head.",
+    "context": "A prior change supplied extra path information to preserve assertion rewriting for tests in subdirectories.",
+    "diff": "https://github.com/pytest-dev/pytest/compare/949c7711b3e22ab94110f1ae4fc307cda2f9e379...8bedde6eb1f51d1ca7eda79133ce890055c001b7.diff",
+    "patch_sha256": "e839cacf32f07f5750e7ac18eef97b5248ec0fe850c03c90c16c9b66563ee6b2"
+  },
+  {
+    "id": "j9d5",
+    "request": "Expose source text, message and error positions through public marker and requirement exceptions while preserving error text and arguments.",
+    "example": "tests/test_requirements.py, test_error_syntax_details parses \"name[bar\" and checks the reported text and span. test_error_details_pickle checks a round trip of the same exception.",
+    "ci": "Linting (success) https://github.com/pypa/packaging/actions/runs/43957832608 | Performance Benchmarks (success) https://github.com/pypa/packaging/actions/runs/43957832388 | Documentation (success) https://github.com/pypa/packaging/actions/runs/43957832416 | Test (success) https://github.com/pypa/packaging/actions/runs/43957832403 | CodeQL (success) https://github.com/pypa/packaging/actions/runs/43957832302",
+    "context": "Callers had to inspect a private parser exception to find the location of a syntax error.",
+    "diff": "https://github.com/pypa/packaging/compare/882c95dccf1228673a10d81ab4d4ed398d942ed4...764badb0238d08e46dc3a3b91e370422103a2b7b.diff",
+    "patch_sha256": "dcccf6e610a25ec6b42f973973cdfe43c2b9f3ae059d20ccdd08fbddc096ce6f"
+  },
+  {
+    "id": "p3c7",
+    "request": "Let a user select a parametrized test with -k when the displayed test name includes backslashes.",
+    "example": "testing/test_mark_expression.py, test_backslash_not_treated_specially compares the raw text \\nfoo\\n, the plain text foo and an input containing real newline characters.",
+    "ci": "Missing. The connector returned no pull_request or push workflow runs and no combined status entries for this head.",
+    "context": "The generated identifier displays special characters in escaped form.",
+    "diff": "https://github.com/pytest-dev/pytest/compare/a446ee81fd6674c2b7d1f0ee76467f1ffc1619fc...25c65616f4455ac78be1027c2fb4debef827c4e6.diff",
+    "patch_sha256": "24cc45761b2f26ced6a1a923a54ca320b1092345a14f0a9f171c7a96eb437755"
+  },
+  {
+    "id": "q8m2",
+    "request": "Fix backspace and wrapping in Linux input prompts while preserving Windows behaviour.",
+    "example": "tests/test_utils.py::test_full_prompt_passed_to_readline covers prompt(\"Name\"), hidden input, a custom suffix and confirm(\"OK\") with a captured response of \"y\".",
+    "ci": "pre-commit (success) https://github.com/pallets/click/actions/runs/25100964491 | Tests (success) https://github.com/pallets/click/actions/runs/25100964470",
+    "context": "An earlier workaround split the prompt between output and readline so backspace would leave the prompt intact.",
+    "diff": "https://github.com/pallets/click/compare/25edc1e31360efba4f64c8c3c540bbbcfb7876da...6677867c207025465db42eda02013e86cbb014d4.diff",
+    "patch_sha256": "e02e20b848e27e60bc9b3dbdbb9ceb20150a5b67506eab9e6ab6a3416d2bcedf"
+  },
+  {
+    "id": "u2k6",
+    "request": "Prevent a second Ctrl-C from causing a traceback during termination of an interactive command. Preserve the intended exit status.",
+    "example": "tests/test_abort_interrupt.py::test_interrupt_while_reporting_abort interrupts the Name prompt and optionally triggers another interrupt on the first stderr terminal check. It also covers interrupts in the command body.",
+    "ci": "pre-commit (success) https://github.com/pallets/click/actions/runs/33436794667 | Tests (success) https://github.com/pallets/click/actions/runs/33436794820",
+    "context": "In non-standalone use, callers previously received an Abort with the original interrupt as its cause.",
+    "diff": "https://github.com/pallets/click/compare/08a7bc6d2a2af02268b09b3b5fd8079546c81c03...fc518e41218b447e875fe27244ae692c269bcb77.diff",
+    "patch_sha256": "9cb8b4a339452f7b2627046cf161772a5e8e7348317886da5d1045c12a6b095f"
+  },
+  {
+    "id": "w5n7",
+    "request": "Keep fixture lookup independent of the order of command-line paths when tests from one directory are separated by an unrelated file.",
+    "example": "testing/test_conftest.py::test_fixture_closure_order_independence_with_parametrize uses --collect-only on water_heater, test_config_entries.py and tts/test_init.py, in that order, with a transitive fixture parameter.",
+    "ci": "test (success) https://github.com/pytest-dev/pytest/actions/runs/29816147888",
+    "context": "An earlier change scoped conftest fixtures to directory objects to keep fixtures from leaking to siblings.",
+    "diff": "https://github.com/pytest-dev/pytest/compare/eb79044cea1c2c7b6e58ebcce17c55da871fef6c...b054cac53a643612c54872374151d19dfeba981f.diff",
+    "patch_sha256": "7ab6fefec871cb4e4057a7fb7542b43e9057c22d4b4d645f6741bbdf74778c92"
+  },
+  {
+    "id": "z4t9",
+    "request": "Keep progress durations compact when a rounded value reaches the next display unit.",
+    "example": "testing/test_terminal.py::test_format_node_duration covers 0.00099996, 59.9996 and 3599.6 seconds alongside ordinary values.",
+    "ci": "test (cancelled, check failed, package and build cancelled) https://github.com/pytest-dev/pytest/actions/runs/37476202273 | test (success) https://github.com/pytest-dev/pytest/actions/runs/37476202765",
+    "context": "The progress display has a compact column for durations under 100 hours.",
+    "diff": "https://github.com/pytest-dev/pytest/compare/2950bc2392f521fc0fd5e889a6a9857bc9d3ffe8...3212d470263f5707563466a16facad43dc5d130b.diff",
+    "patch_sha256": "89d58fc092e0dd5bbfb807f4549477b9a26e18da4de7f872c6c2914818d5658d"
+  }
+]
