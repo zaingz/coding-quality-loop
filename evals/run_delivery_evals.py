@@ -419,6 +419,25 @@ class Delivery(unittest.TestCase):
         data = json.loads(invoke(repo, binary, "compare", "--base", "shared", "--candidate", "combined", "--json"))
         self.assertEqual(normalize(data), normalize(compare(repo, "combined", base="shared")))
 
+        # git status cannot see leftover or overwritten hooks. Exercise the
+        # owner's hook after explicit opt-in and removal in the same checkout.
+        team = self.root / "team"
+        team.mkdir()
+        git(team, "init", "-q")
+        hook = team / ".git/hooks/pre-commit"
+        original = b"#!/bin/sh\ntouch .git/owner-ran\n"
+        hook.write_bytes(original)
+        hook.chmod(0o755)
+        invoke(team, binary, "init", "--yes")
+        self.assertEqual(hook.read_bytes(), original)
+        invoke(team, binary, "add", "git")
+        self.assertEqual(hook.read_bytes(), (ROOT / "hosts/git/pre-commit").read_bytes())
+        invoke(team, binary, "remove")
+        self.assertEqual(hook.read_bytes(), original)
+        git(team, "commit", "--allow-empty", "-qm", "Confirm restored team hook")
+        self.assertTrue((team / ".git/owner-ran").is_file(), "The restored team hook did not run")
+        self.assertEqual(git(team, "status", "--porcelain"), "")
+
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)

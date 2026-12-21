@@ -91,6 +91,7 @@ jobs:
           "$cli" init --yes --host all --target "$project"
           "$cli" check --target "$project"
           "$cli" remove --target "$project"
+          test ! -e "$project/.git/hooks/pre-commit"
           test -z "$(git -C "$project" status --porcelain)"
 
           # A valid advisory report can exit zero with missing evidence.
