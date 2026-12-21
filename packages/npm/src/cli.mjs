@@ -1,15 +1,19 @@
 import { parseArgs as parseOptions } from "node:util";
 import { resolve } from "node:path";
 import { detectHosts, KNOWN_HOSTS } from "./detect.mjs";
-import { confirm, select } from "./prompts.mjs";
-import { runHelper, runInstall, readSkillVersion } from "./install.mjs";
+import { select } from "./prompts.mjs";
+import { runHelper, runInstall, readPrompt, readSkillVersion } from "./install.mjs";
 import { c, header, info, ok, warn, fail, box } from "./report.mjs";
 
 const HELP = `
-${c.bold("coding-quality-loop")} — one-command installer for the Coding Quality Loop skill.
+${c.bold("coding-quality-loop")} — a prompt for your coding agent.
 
 ${c.bold("Usage")}
-  npx coding-quality-loop init              interactive install (auto-detects host)
+  npx coding-quality-loop                   print the prompt without changing the project
+  npx coding-quality-loop prompt            same, ready to pipe or copy
+
+${c.bold("Optional project setup · requires Python 3.10+ and Git")}
+  npx coding-quality-loop init              choose a host and install project checks
   npx coding-quality-loop init --yes        accept all defaults (non-interactive)
   npx coding-quality-loop init --host <h>   install for a specific host
   npx coding-quality-loop init --dry-run    preview without writing files
@@ -26,9 +30,8 @@ ${c.bold("Hosts")}
   (cursor and pi: advisory rules recipes live in the repo's examples/ — no runtime install)
 
 ${c.bold("Examples")}
-  npx coding-quality-loop init
-  npx coding-quality-loop init --host claude-code --yes
-  npx coding-quality-loop add git
+  npx coding-quality-loop init --host claude-code --dry-run
+  npx coding-quality-loop add git          install the Git hook explicitly
   npx coding-quality-loop check
 
 Docs: https://github.com/zaingz/coding-quality-loop
@@ -63,7 +66,7 @@ async function commandInit(args) {
     info("No existing host wiring detected.");
   }
   ok(`Target: ${c.bold(target)}`);
-  ok(`Local Git directory: ${gitRepo ? "yes" : c.yellow("no (git backstop will be skipped)")}`);
+  ok(`Local Git directory: ${gitRepo ? "yes" : c.yellow("no")}`);
 
   let host = args.flags.host;
   if (host === undefined) {
@@ -76,15 +79,9 @@ async function commandInit(args) {
     });
   }
 
-  const wireGit = gitRepo && host !== "git" && host !== "all" && await confirm({
-    question: "Also wire the git pre-commit backstop (recommended)?",
-    default: true,
-    assumeYes,
-  });
-
   console.log("");
   info(`Installing loop for ${c.bold(host)}${dryRun ? c.yellow(" (dry run)") : ""}...`);
-  const primary = runInstall({ host, target, dryRun, wireGit });
+  const primary = runInstall({ host, target, dryRun });
   const display = dryRun ? info : ok;
   primary.report.forEach(display);
   box(dryRun ? "Preview" : "Next steps", primary.footer);
@@ -126,7 +123,14 @@ export async function run(argv) {
     console.log(await readSkillVersion());
     return 0;
   }
-  const cmd = args._[0] ?? "init";
+  const cmd = args._[0] ?? "prompt";
+  if (cmd === "prompt") {
+    if (args._.length > 1 || Object.keys(args.flags).length) {
+      throw new Error("The prompt takes no options. Use init for project setup.");
+    }
+    process.stdout.write(await readPrompt());
+    return 0;
+  }
   if (args.flags.target?.trim() === "") throw new Error("--target needs a project path.");
   const host = cmd === "add" ? args._[1] : args.flags.host;
   if (host !== undefined && ![...KNOWN_HOSTS, "git", "github", "all"].includes(host)) {

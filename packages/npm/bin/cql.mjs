@@ -4,9 +4,9 @@
 import { run } from "../src/cli.mjs";
 
 run(process.argv.slice(2)).then(
-  (code) => process.exit(code ?? 0),
+  (code) => { process.exitCode = code ?? 0; },
   (err) => {
     console.error(`error: ${err.message}`);
-    process.exit(1);
+    process.exitCode = 1;
   },
 );

@@ -7,28 +7,6 @@ import { c } from "./report.mjs";
 /**
  * @param {object} opts
  * @param {string} opts.question
- * @param {boolean} [opts.default=true]
- * @param {boolean} [opts.assumeYes=false]
- */
-export async function confirm({ question, default: def = true, assumeYes = false }) {
-  const hint = def ? "Y/n" : "y/N";
-  if (assumeYes || !input.isTTY) {
-    console.log(`${c.cyan("?")} ${question} ${c.dim(`(${hint})`)} ${c.green(def ? "yes" : "no")}`);
-    return def;
-  }
-  const rl = createInterface({ input, output });
-  try {
-    const answer = (await rl.question(`${c.cyan("?")} ${question} ${c.dim(`(${hint})`)} `)).trim().toLowerCase();
-    if (answer === "") return def;
-    return ["y", "yes"].includes(answer);
-  } finally {
-    rl.close();
-  }
-}
-
-/**
- * @param {object} opts
- * @param {string} opts.question
  * @param {string[]} opts.choices
  * @param {string} [opts.default]
  * @param {boolean} [opts.assumeYes=false]

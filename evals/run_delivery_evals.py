@@ -329,6 +329,8 @@ class Delivery(unittest.TestCase):
         bundled = dest / "node_modules/coding-quality-loop/dist/skill"
         for path in excluded:
             self.assertFalse((bundled / path).exists(), path)
+        prompt = (ROOT / "assets/prompts/drop-in-prompt.md").read_text()
+        self.assertEqual(invoke(dest, binary), prompt)
         self.assertIn("dashboard", invoke(dest, binary, "--help"))
         self.assertIn("--port", invoke(dest, binary, "dashboard", "--help"))
         for name in ["assets/control-plane/dashboard.html", "scripts/quality_loop_control.py",
@@ -346,6 +348,15 @@ class Delivery(unittest.TestCase):
         self.assertEqual(normalize(without_install), normalize(replay))
         invoke(repo, binary, "init", "--yes", "--host", "codex")
         invoke(repo, binary, "check")
+        # An existing install must not turn a request for the prompt into a
+        # migration. Include ignored files and Git hooks, not just the diff.
+        def snapshot():
+            return {p.relative_to(repo): p.read_bytes() if p.is_file() else None for p in repo.rglob("*")}
+
+        before = snapshot()
+        for args in ([], ["prompt"]):
+            self.assertEqual(invoke(repo, binary, *args), prompt)
+            self.assertEqual(before, snapshot())
         data = json.loads(invoke(repo, binary, "compare", "--base", "shared", "--candidate", "combined", "--json"))
         self.assertEqual(normalize(data), normalize(compare(repo, "combined", base="shared")))
 

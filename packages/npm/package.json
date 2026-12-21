@@ -1,7 +1,7 @@
 {
   "name": "coding-quality-loop",
   "version": "7.0.0",
-  "description": "Install Coding Quality Loop, compare outcomes and inspect the evidence locally.",
+  "description": "A prompt for coding agents to catch plausible wrong fixes. Optional checks for teams.",
   "keywords": [
     "agent-skills",
     "claude-code",

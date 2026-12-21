@@ -14,6 +14,10 @@ const SKILL_ROOT = existsSync(join(PACKAGE_ROOT, "scripts/prepack.mjs"))
   ? resolve(PACKAGE_ROOT, "../..")
   : join(PACKAGE_ROOT, "dist/skill");
 
+export function readPrompt() {
+  return readFile(join(SKILL_ROOT, "assets/prompts/drop-in-prompt.md"), "utf8");
+}
+
 function python() {
   for (const cmd of process.platform === "win32" ? ["python", "python3"] : ["python3"]) {
     const probe = spawnSync(cmd, ["-c", "import sys; sys.exit(sys.version_info < (3, 10))"], { stdio: "ignore" });
@@ -31,12 +35,11 @@ export function runHelper(command, args) {
   return result.status ?? 1;
 }
 
-export function runInstall({ host, target, dryRun, wireGit, uninstall, check }) {
+export function runInstall({ host, target, dryRun, uninstall, check }) {
   const args = [join(SKILL_ROOT, "scripts/install.py"), "--target", target, "--json"];
   if (check) args.push("--check");
   else if (uninstall) args.push("--uninstall");
   else args.push("--host", host);
-  if (wireGit) args.push("--host", "git");
   if (dryRun) args.push("--dry-run");
   const result = spawnSync(python(), args, { encoding: "utf8", stdio: ["ignore", "pipe", "inherit"] });
   if (result.error) throw result.error;

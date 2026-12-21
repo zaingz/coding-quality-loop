@@ -4,7 +4,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
-import { mkdir, mkdtemp, readFile, writeFile } from "node:fs/promises";
+import { mkdir, mkdtemp, readFile, readdir, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 
@@ -27,6 +27,31 @@ function hasGit() {
 function stripAnsi(s) {
   return s.replace(/\x1b\[[0-9;]*m/g, "");
 }
+
+test("bare invocation prints only the prompt without Python, Git or project setup", async t => {
+  const cwd = await mkdtemp(join(tmpdir(), "cql-prompt-"));
+  t.after(() => rm(cwd, {recursive: true, force: true}));
+  const prompt = await readFile(resolve(HERE, "../../../assets/prompts/drop-in-prompt.md"), "utf8");
+  for (const args of [[], ["prompt"]]) {
+    const r = spawnSync(process.execPath, [CLI, ...args], {
+      cwd, encoding: "utf8", env: {...process.env, PATH: ""}, timeout: 5000,
+    });
+    assert.equal(r.status, 0, r.stderr);
+    assert.equal(r.stdout, prompt);
+    assert.equal(r.stderr, "");
+    assert.deepEqual(await readdir(cwd), []);
+  }
+});
+
+test("install flags need an explicit command", async t => {
+  const cwd = await mkdtemp(join(tmpdir(), "cql-no-init-"));
+  t.after(() => rm(cwd, {recursive: true, force: true}));
+  for (const args of [["--yes"], ["--host", "codex"], ["--target", "."], ["prompt", "--yes"], ["prompt", "init"]]) {
+    const r = spawnSync(process.execPath, [CLI, ...args], {cwd, timeout: 5000});
+    assert.equal(r.status, 1);
+    assert.deepEqual(await readdir(cwd), []);
+  }
+});
 
 test("--version prints a semver-ish string", () => {
   const r = spawnSync(process.execPath, [CLI, "--version"], { encoding: "utf8" });
@@ -98,7 +123,7 @@ test(
     const target = await mkdtemp(join(tmpdir(), "cql-remove-"));
     assert.equal(spawnSync("git", ["init", "-q"], { cwd: target }).status, 0);
 
-    // init --yes wires the chosen host plus the git pre-commit backstop.
+    // A host install should never choose a second host on the user’s behalf.
     const init = spawnSync(
       process.execPath,
       [CLI, "init", "--yes", "--host", "claude-code", "--target", target],
@@ -111,7 +136,11 @@ test(
       await readFile(join(target, ".quality-loop", "install-manifest.json"), "utf8"),
     );
     assert.ok(Array.isArray(manifest.files) && manifest.files.length > 0, "manifest lists files");
-    assert.match(manifest.host, /claude-code/);
+    assert.equal(manifest.host, "claude-code");
+    await assert.rejects(readFile(join(target, ".git/hooks/pre-commit")), {code: "ENOENT"});
+    const addGit = spawnSync(process.execPath, [CLI, "add", "git", "--target", target]);
+    assert.equal(addGit.status, 0, addGit.stderr.toString());
+    assert.match(await readFile(join(target, ".git/hooks/pre-commit"), "utf8"), /diff-audit/);
     assert.ok(manifest.files.includes("assets/quality-loop.config.schema.json"));
     assert.ok(manifest.files.includes("assets/routing/balanced.json"));
     assert.ok(!manifest.files.some(name => name.startsWith(".claude/skills/coding-quality-loop/assets/routing/")));
@@ -315,6 +344,7 @@ test("remove preserves an existing template and staged audit hook", async () => 
   await writeFile(hook, staged, { mode: 0o755 });
   for (let i = 0; i < 2; i++) {
     assert.equal(run("init", "--host", "codex", "--yes").status, 0);
+    assert.equal(run("add", "git").status, 0);
     assert.equal(run("check").status, 0);
   }
   assert.equal(run("remove").status, 0);
