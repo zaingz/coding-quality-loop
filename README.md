@@ -41,9 +41,9 @@ Save only the root
 SKILL.md at v8.0.0 in
 this project's skills
 folder. Keep existing
-files and hooks intact.
-Read it and use it on
-my request.
+files and hooks
+intact. Read it and
+use it on my request.
 ```
 
 Next time, start your request with `$coding-quality-loop` in Codex or
