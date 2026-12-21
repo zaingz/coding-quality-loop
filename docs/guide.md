@@ -219,11 +219,13 @@ The comparison remains advisory and cannot override a failed project check.
 For a single focused command, use the [standalone skill](../skills/test-integrity-gate/).
 
 ```bash
-npx skills add zaingz/coding-quality-loop --skill test-integrity-gate
+npx skills@1.12.1 add zaingz/coding-quality-loop --skill test-integrity-gate
 ```
 
 The `skills` CLI needs Node.js 22.20 or newer. On Node.js 20 it stops with
 `Map.groupBy is not a function`.
+The version is pinned, as in the [quickstart](quickstart.md#keep-it-handy). Without it, `npx` can reuse an
+older cached `skills`, which reports `No matching skills found`.
 
 Claude Code users can also install it from this repo's plugin marketplace:
 `/plugin marketplace add zaingz/coding-quality-loop`, then
