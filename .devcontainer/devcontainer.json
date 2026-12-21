@@ -1,0 +1,10 @@
+{
+  "name": "Coding Quality Loop demo",
+  "image": "mcr.microsoft.com/devcontainers/python:3.12-bookworm",
+  "postAttachCommand": "python3 -B examples/rounding.py && python3 examples/comparison/demo.py",
+  "customizations": {
+    "codespaces": {
+      "openFiles": ["README.md"]
+    }
+  }
+}

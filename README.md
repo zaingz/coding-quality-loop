@@ -13,6 +13,27 @@ show what still works.
 for everyday work. Use the [full harness](#full-harness) when a team needs to
 rerun the checks and review the change.
 
+<img src="media/terminal/demo.gif" width="768" alt="Terminal recording. python3 -B examples/rounding.py shows two checks catching 1 of 3 wrong rounding rules, then two changed digits catching 3 of 3. python3 examples/comparison/demo.py shows the Undo preview check as unknown when missed, contradicted by a preview at 10,000 ms, and supported after the fix. Merging two passing changes is contradicted by a preview at 2,000 ms.">
+
+### Try it without installing
+
+Both demos above are real runs. They need Git and Python 3.10+. No model,
+account or network after the clone.
+
+```sh
+git clone --depth 1 https://github.com/zaingz/coding-quality-loop.git
+cd coding-quality-loop
+python3 -B examples/rounding.py
+python3 examples/comparison/demo.py
+```
+
+No terminal handy? Open a Codespace with your GitHub account. It runs both
+demos once the container starts.
+
+[![Open in GitHub Codespaces](https://github.com/codespaces/badge.svg)](https://codespaces.new/zaingz/coding-quality-loop?quickstart=1)
+
+[What the output means](#run-the-demo) · [How the recording was made](media/terminal/)
+
 **All six tests say Undo works. Why did the other phone light up?**
 
 <picture>
