@@ -1,23 +1,26 @@
-# Sharing Coding Quality Loop
+# Send a teammate a puzzle
 
-[Social preview](images/brand/social.png) · [Logos and colors](brand/) · [Film transcript and captions](../media/explainer/) · [Project page](https://github.com/zaingz/coding-quality-loop#readme)
+Copy one question into a code review or team chat. Let people guess before opening the answer.
 
-## One sentence
+```text
+All six tests passed. I tapped Undo and the message disappeared.
+How would you prove the other person never saw it?
 
-Coding Quality Loop is an open-source skill for Claude Code and Codex that helps you agree on a change, keep it small and check what actually happened.
+https://github.com/zaingz/coding-quality-loop#how-the-loop-works
+```
 
-## A short introduction
+```text
+Our two invoice tests catch one of three rounding mistakes.
+Can you catch all three by changing just two digits?
 
-> You tap Undo. The message disappears. A preview still lights up someone else's phone.
->
-> All six tests passed. None checked the notification.
->
-> Coding Quality Loop asks your agent to write down what should change and what must keep working. In the Undo example, a new test catches the preview. A one-line fix stops it. You can run the same example locally.
->
-> [Watch the 58-second film and try it](https://github.com/zaingz/coding-quality-loop#six-tests-pass-the-message-still-gets-through). The optional comparison currently reads Python `unittest` observations. You decide whether to merge.
+https://github.com/zaingz/coding-quality-loop#run-the-demo
+```
 
-## Before sharing
+## Try it on your next change
 
-Run [the example](outcomes.md) and compare the three revisions. Check the [latest release](https://github.com/zaingz/coding-quality-loop/releases/latest)
-and the [limits of the evidence](comparison-verification.md) before quoting results.
-Use the captioned film or include the matching caption file.
+Pick a real task. Give one person the request and ask what would fool the obvious
+test before showing the patch. Run their example. If the check changes your decision,
+keep it in the project. If it teaches something another team could use,
+[share a version with invented data](https://github.com/zaingz/coding-quality-loop/issues/new?template=missed-case.md).
+
+[The prompt](../README.md#try-it-on-one-task) · [Film and captions](../media/explainer/) · [Brand kit](brand/) · [Evidence and limits](comparison-verification.md)

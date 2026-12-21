@@ -1,15 +1,28 @@
 # Coding Quality Loop
 
-A short prompt for your coding agent. Try it on a bug where the obvious fix
-could still leave the user stuck.
+Paste this under a bug report in any coding agent.
+
+```text
+What wrong fix would pass the obvious
+test? Pick a real example that exposes
+it. At a cutoff, check just below,
+exactly on it and just above.
+
+Make the smallest safe change.
+Show what failed before, what passes
+now, what still works and what you
+couldn't verify.
+```
+
+To print the same prompt in a terminal, use Node.js 22+.
 
 ```sh
 npx coding-quality-loop@8
 ```
 
-Copy the output into your request. With Node.js 22+, this prints plain text.
-No project setup, Python, Git, or model account required. You can also
-[copy the prompt directly](https://github.com/zaingz/coding-quality-loop#try-it-on-one-task).
+No project setup, Python, Git, or model account required to print it.
+[Try the two-digit puzzle](https://github.com/zaingz/coding-quality-loop#run-the-demo)
+or [watch Undo fail](https://github.com/zaingz/coding-quality-loop#six-tests-pass-the-message-still-gets-through).
 
 **Upgrading from v7?** The bare command used to start setup. Scripts that
 install CQL must now say `init`. For the Git pre-commit hook, opt in with

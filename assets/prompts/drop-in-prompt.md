@@ -1,13 +1,9 @@
-Find one real example where two
-plausible solutions disagree.
-Use my request to decide what should
-happen. Ask if a trade-off is open.
+What wrong fix would pass the obvious
+test? Pick a real example that exposes
+it. At a cutoff, check just below,
+exactly on it and just above.
 
 Make the smallest safe change.
-Check what the user gets and what
-must keep working. For a bug, show
-the same check fail for the right
-reason before the fix and pass after.
-
-Show expected vs actual and what
-you couldn't verify.
+Show what failed before, what passes
+now, what still works and what you
+couldn't verify.

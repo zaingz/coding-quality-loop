@@ -1,147 +1,92 @@
 # Quickstart
 
-[Try a prompt](#a-no-install--drop-in-prompt) · [Install in your project](#b-install-in-your-project) · [Install from source](#c-install-from-source) · [Uninstall](#remove-the-installation)
-
-Want to see a failure first? [Run the Undo demo](../README.md#run-the-demo) or
-[fix a one-cent invoice error](../examples/#an-invoice-thats-off-by-one-cent).
-The examples live in this repository. The installer leaves them out of your project.
+[Use the prompt](#a-no-install--drop-in-prompt) · [Project checks](#b-install-in-your-project) · [Upgrade](#upgrading-from-v7) · [Remove](#remove-the-installation)
 
 ## A. No install — drop-in prompt
 
-For a single bug, use the [short prompt](../README.md#try-it-on-one-task).
-For a larger change, paste these instructions alongside your issue.
+1. Start with the bug as a person experienced it. Include the real input or call when you can.
+2. Paste [the prompt](../README.md#try-it-on-one-task) below it.
+3. Look at the evidence. Did the old code fail for the reason you expected? What kept working?
 
-```text
-Follow the Coding Quality Loop for this task.
+For example, “Two tabs retried checkout. I see one confirmation. Make sure we placed one order.”
+A useful answer counts saved orders, repeats the original request, then shows a genuinely
+new order can still be placed. A screenshot of one confirmation leaves the question open.
 
-1. Agree on the goal, constraints and risk. Give one concrete
-   example of success and one behavior that must stay the same.
-2. Trace the relevant files, callers and tests. Ask me about
-   unresolved decisions that affect users.
-3. Plan the smallest safe change, a check for each example
-   and a way to undo the change.
-4. Reuse existing code where possible. Keep the diff focused.
-5. Run the checks. For a fix, show the failure on the old
-   code and the passing result on the new code.
-6. Have a separate reviewer check the diff against the examples
-   in a fresh session. Say if that review was unavailable.
-7. Report the commands, results, gaps, risks and rollback steps.
-```
+### Keep it handy
 
-A prompt gives your agent the instructions. Install the project files below
-to run the checks and connect your host's hooks.
+Choose one home. Merge the [Codex](../examples/codex/AGENTS.md) or
+[Claude Code](../examples/claude-code/CLAUDE.md) text into your existing project
+instructions, or save [SKILL.md](../SKILL.md) in a `coding-quality-loop` folder
+in your agent’s skills directory. [Cursor](../examples/cursor/) and [Pi](../examples/pi/)
+use the same prompt. No hooks or project records are required.
+
+With Node.js 22+, `npx coding-quality-loop@8` prints the plain text. On macOS,
+`npx coding-quality-loop@8 | pbcopy` copies it. Read the text before adding it
+to a shared file. **Keep your existing instructions.**
 
 ## B. Install in your project
 
-Use Node.js 22+, Python 3.10+ and Git. Start in a clean project so you can
-review the install as a separate change. Preview the files first if you like.
+Only consider this if your team wants repeatable project checks. For a one-off
+comparison of Python unittest results, [compare two commits](outcomes.md) without installing hooks.
+
+Use Node.js 22+, Python 3.10+ and Git. From a clean project, preview one host.
 
 ```sh
-npx coding-quality-loop init --dry-run
+npx coding-quality-loop@8 init --host codex --dry-run
 ```
 
-Run the installer, select your host and decide whether to add a Git pre-commit check.
+Review the preview. If you want those files, run
 
 ```sh
-npx coding-quality-loop init
+npx coding-quality-loop@8 init --host codex
+npx coding-quality-loop@8 check
 ```
 
-Verify the project files and hooks against the installation manifest.
+- **Codex** gets a managed `AGENTS.md` section and project hooks. Review trust in `/hooks`.
+- **Claude Code** uses `--host claude-code` for the [full skill](../hosts/claude-code/installed-skill.md), role files and project hooks.
+- **Git** requires `npx coding-quality-loop@8 add git` for the staged check.
+  Choosing `--host all` also includes Git, Droid and an example GitHub workflow.
+  That workflow expects a committed task record even for a small change.
 
-```sh
-npx coding-quality-loop check
-```
+Check the diff and saved backups before committing anything. The installation check
+verifies files and wiring. It cannot establish that your host trusts the hooks or that
+a reviewer is available. The full workflow requires a fresh reviewer from a different
+model family on medium and high risk work. See [review setup](cross-cli-recipe.md)
+and [all hosts](guide.md#install--use-matrix).
 
-- **Claude Code** gets the skill, reviewer agents and project hooks.
-- **Codex** gets an `AGENTS.md` section and project hooks. Review hook trust in `/hooks`.
-- **Droid** gets role instructions. The default pairing for implementation and review
-  uses Claude Code and Codex. [Cursor](../examples/cursor/) and [Pi](../examples/pi/)
-  have instructions only.
+## Upgrading from v7
 
-Review the changes and commit the installation separately. For independent
-review, install both hosts and follow [Apply a preset](../assets/routing/README.md#apply-a-preset).
-The example creates a balanced project configuration and leaves an existing
-one alone. Check for `verified (claude vs gpt)`, select the Claude implementation
-model and save the printed Codex roles in the indicated TOML files.
+The bare command prints text. Existing hooks keep running until you remove them.
+Update scripts that relied on automatic setup to use `init --host <host>` explicitly.
+Options like `--yes` on their own now fail.
 
-Start a fresh session. Pick a bug in your project and ask the agent to follow
-Coding Quality Loop. Use the [invoice conversation](#30-second-demo) as a guide.
-See the [installer commands](../packages/npm/), [all host options](guide.md#install--use-matrix)
-and [release pinning](guide.md#release--pinning) for team use.
+To update an existing installation, save local edits to managed files first.
+Repeat the preview, install and check above for the hosts you use. Keep original
+backups. If you want only the prompt, remove the old installation before adding the text.
 
 ## C. Install from source
 
-From a reviewed checkout of Coding Quality Loop, point the Python installer
-at your project. Use its absolute path in place of `/path/to/project`.
+From a reviewed CQL checkout, preview changes to a separate project.
 
 ```sh
 python3 scripts/install.py --host codex --target /path/to/project --dry-run
-python3 scripts/install.py --host codex --target /path/to/project
 ```
 
-Choose `--host claude-code` for Claude Code or `--host all` to include every runtime
-integration. Run the [dashboard](control-plane.md) on demand with
-`npx coding-quality-loop@7.0.0 dashboard`. To install automatic session hooks,
-use `--with-control-plane` from a source checkout and enable them in the config.
+Remove `--dry-run` to apply. Always specify the host and destination.
+The Python installer defaults to all runtime hosts. [Dashboard](control-plane.md)
+session recording requires separate setup.
 
 ## Remove the installation
 
-For an npm install, run this from the same project root.
+From the installed project, save edits to managed files and keep the manifest and its backups.
+Preview removal first. Restoration can overwrite changes to installed scripts.
 
 ```sh
-npx coding-quality-loop remove
+npx coding-quality-loop@8 remove --dry-run
 ```
 
-Review the changes with `git status` and `git diff`. The installer tracks the files
-and hooks it added. A configuration file you created yourself can remain.
+If the preview is right, run `npx coding-quality-loop@8 remove`. Inspect the diff,
+your shared instructions and any retained backups. Check the next ordinary commit in
+the same checkout. A fresh clone cannot tell you if a local Git hook stayed behind.
 
-## Check a sample record
-
-From the CQL checkout, run the recorded [invoice walkthrough](../examples/walkthrough/)
-through the checks.
-
-```sh
-python3 scripts/quality_loop.py verify-gates examples/walkthrough/agent-record.json
-```
-
-Expect exit code 0 for the record. To see the actual totals change,
-[run the invoice tests](../examples/comparison/).
-
-## 30-second demo
-
-```text
-user: Fix invoice totals that round each line item instead of once at the total.
-agent: Contract: round once at the total, preserve per-line display, no new deps, high risk.
-agent: Context map: src/billing/invoice.py, tests/test_invoice.py, caller api/invoice.py.
-agent: Minimality: one localized change to the summation; no money library.
-agent: Diff: invoice.py + regression test.
-agent: Evidence: new test fails on base with the double-rounding error; passes on HEAD; targeted suite green.
-reviewer: Fresh-context review approves against the contract; no API or dependency change.
-agent: PR: summary, files changed, evidence table, risk note, rollback: revert this diff.
-```
-
-## Which class is my task?
-
-Choose the smallest safe process below. If you install the GitHub workflow,
-commit `.quality-loop/agent-record.json` at `package` or `done` through merge
-for every class, including tiny fixes.
-
-| Class | Looks like | Process |
-|---|---|---|
-| **Tiny** | Typo, copy, one-line config, obvious test update | Inspect, edit, smallest check. No mission artifacts. |
-| **Small** | Local bug, one module, low risk | Quick context map, mini spec, minimal fix, targeted test. |
-| **Medium** | Multiple files, a feature, a migration, auth/payment/data risk | Contract, plan, right-size gate, independent review, completion record. |
-| **Mission** | Multi-day, multi-module, multi-repo, uncertain architecture | Orchestrator + workers + validators + milestones + shared artifacts. |
-
-A tiny task must **not** be forced through mission ceremony. A medium task must **not**
-ship without a contract and an independent review. Risk trumps size: any risk-boundary
-change is medium+ regardless of diff size, and the detected-risk floor (`verify-gates`)
-refuses to let a task self-downgrade around auth, payments, migrations, crypto, or PII.
-
-## Next
-
-- Read [`docs/architecture.md`](architecture.md) for how the pieces fit.
-- Read [`SKILL.md`](../SKILL.md) for the full skill body.
-- Read [`docs/comparison.md`](comparison.md) if you want to compare to superpowers,
-  addyosmani/agent-skills, or ponytail before adopting.
-- Run [Proof you can run](guide.md#proof-you-can-run) on a clean checkout.
+[Examples](../examples/) · [Release pinning](guide.md#release--pinning) · [What the checks enforce](guide.md#what-it-enforces-and-what-it-does-not)

@@ -117,11 +117,30 @@ def install(repo, host):
                     "--host", host], check=True, stdout=subprocess.DEVNULL)
 
 
+def show_preview(revision, result):
+    """Show just the receiver evidence. Keep the overall decision separate."""
+    observation = next(o for c in result["claims"] for o in c["observations"]
+                       if o["effect"] in ("push", "disclosure"))
+    candidate = observation["candidate"]
+    if not candidate["valid"]:
+        evidence = candidate["reason"]
+    elif candidate["actual"]:
+        evidence = f"preview at {candidate['actual'][0]:,} ms"
+    else:
+        evidence = f"none through {candidate['window_ms']:,} ms"
+    print(f"  {revision:<9} {observation['state']:<14} {evidence}", flush=True)
+    if revision == "fixed":
+        for claim in result["claims"]:
+            if claim["state"] != "supported":
+                print(f"  {claim['state']} · {claim['criterion']}", flush=True)
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--out", type=Path, help="New directory to keep Git histories and JSON reports")
-    parser.add_argument("--later", action="store_true", help="Also demonstrate a scoped owner reversal")
+    parser.add_argument("--later", action="store_true", help="Show full reports including a later owner decision")
     args = parser.parse_args()
+    detailed = args.later or args.out
     with tempfile.TemporaryDirectory() as temp:
         root = args.out.resolve() if args.out else Path(temp) / "demo"
         root.mkdir()
@@ -133,24 +152,35 @@ def main():
             examples.append(("notices", notices, "fixed", ["too_broad", "scoped"]))
 
         def report(repo, name, base, revisions):
-            command = [sys.executable, "scripts/quality_loop.py", "compare", "--base", base]
+            script = Path("scripts/quality_loop.py")
+            command = [sys.executable, str(script if args.out else ROOT / script), "compare", "--base", base]
             if name == "notices":
                 command.extend(["--reference", "policy"])
             for revision in revisions:
-                print(f"{revision} = {git(repo, 'rev-parse', '--short=9', revision)}", flush=True)
+                if detailed:
+                    print(f"{revision} = {git(repo, 'rev-parse', '--short=9', revision)}", flush=True)
                 command.extend(["--candidate", revision])
+            if not detailed:
+                data = json.loads(subprocess.check_output([*command, "--json"], cwd=repo))
+                for revision, result in zip(revisions, data["comparisons"], strict=True):
+                    show_preview(revision, result)
+                return
             if args.out:
                 command.extend(["--output", str(root / (name + ".json"))])
             subprocess.run(command, cwd=repo, check=True)
 
         for name, create, base, revisions in examples:
             repo = create(root / name, show_gap=True) if name == "undo" else create(root / name)
-            install(repo, "codex")
+            if args.out:
+                install(repo, "codex")
             if name == "undo":
-                print("Before adding the missing receiver check", flush=True)
+                print("Undo at 9,999 ms. Did the recipient get a preview?", flush=True)
                 report(repo, "missing", "gap_base", ["missed"])
-                print("Same implementation, now observed at the receiver", flush=True)
+            elif name == "queue":
+                print("\nFaster notifications + longer Undo. Any preview for a cancelled message?", flush=True)
             report(repo, name, base, revisions)
+        if not detailed:
+            print("\nOnly the preview check is shown. Run with --later for every outcome.")
 
 
 if __name__ == "__main__":

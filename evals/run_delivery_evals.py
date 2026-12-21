@@ -94,6 +94,39 @@ class Delivery(unittest.TestCase):
         self.addCleanup(tmp.cleanup)
         self.root = Path(tmp.name)
 
+    def test_same_prompt_everywhere(self):
+        prompt = (ROOT / "assets/prompts/drop-in-prompt.md").read_text()
+        for name in ("README.md", "packages/npm/README.md", "SKILL.md",
+                     "examples/codex/AGENTS.md", "examples/claude-code/CLAUDE.md",
+                     "examples/cursor/.cursor/rules/coding-quality-loop.mdc"):
+            with self.subTest(name=name):
+                body = (ROOT / name).read_text()
+                if name.endswith("README.md"):
+                    body = body.split("```text\n", 1)[1].split("```", 1)[0]
+                elif body.startswith("---\n"):
+                    body = body.split("\n---\n\n", 1)[1]
+                self.assertEqual(body, prompt)
+        self.assertIn(f"{len(prompt.split())}-word prompt", (ROOT / "README.md").read_text())
+
+    def test_readme_examples(self):
+        rounding = invoke(self.root, sys.executable, "-B", ROOT / "examples/rounding.py")
+        # Both sets accept the intended rule. The second distinguishes all alternatives.
+        rows = [line.split()[-3:] for line in rounding.splitlines() if line.endswith(("pass", "fail"))]
+        self.assertEqual(rows, [
+            ["10.01", "3.34", "fail"], ["10.00", "3.34", "pass"],
+            ["10.00", "3.34", "pass"], ["10.00", "3.34", "pass"],
+            ["10.01", "3.33", "fail"], ["10.00", "3.32", "fail"],
+            ["10.01", "3.33", "fail"], ["10.00", "3.33", "pass"],
+        ])
+        output = invoke(self.root, sys.executable, "-B", ROOT / "examples/comparison/demo.py")
+        for pattern in (r"missed\s+unknown\s+missing observation",
+                        r"leak\s+contradicted\s+preview at 10,000 ms",
+                        r"fixed\s+supported\s+none through 13,000 ms",
+                        r"decision needed .*Can people find", r"combined\s+contradicted\s+preview at 2,000 ms",
+                        r"resolved\s+supported\s+none through 18,000 ms"):
+            self.assertRegex(output, pattern)
+        self.assertEqual(list(self.root.iterdir()), [])
+
     def test_hosts(self):
         for host, file, entry in [
                 ("claude-code", ".claude/settings.json", ".claude/skills/coding-quality-loop/SKILL.md"),

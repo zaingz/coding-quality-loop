@@ -1,34 +1,15 @@
 ---
-description: Apply to non-trivial coding work — implementing, fixing, refactoring, testing, or migrating a change. Produce the smallest correct, verified change with fresh-context review. Skip for trivial one-line edits.
+description: Use when changing behavior or fixing a bug to catch a plausible wrong fix.
 globs:
 alwaysApply: false
 ---
 
-# Coding Quality Loop
+What wrong fix would pass the obvious
+test? Pick a real example that exposes
+it. At a cutoff, check just below,
+exactly on it and just above.
 
-Produce the smallest correct change with enough evidence to trust, review, revert, or merge.
-
-Lifecycle: three phases, **PLAN → EXECUTE → REVIEW**, each closed by its own verification
-gate. Sub-steps under each phase (unchanged machine names): PLAN groups `INTAKE`, `EXPLORE`, `PLAN`, `MINIMALITY_GATE`
-EXECUTE groups `IMPLEMENT_SLICE`, `VERIFY`; REVIEW groups `REVIEW`, `PACKAGE`, `RETROSPECT`.
-
-- **PLAN** — `INTAKE`: goal, acceptance criteria, constraints, assumptions, risk tier
-  (`low|medium|high`), verification plan. `EXPLORE / PLAN`: map only relevant files,
-  callers, tests, config; name likely files and the checks you will run.
-  `MINIMALITY_GATE`: highest valid rung — no change, delete, reuse, stdlib, native,
-  existing dependency, one-liner, minimal new code. Never trade away security, validation,
-  authorization, accessibility, or data-loss protection.
-- **EXECUTE** — `IMPLEMENT_SLICE`: one small, reviewable slice in existing conventions.
-  `VERIFY`: smallest sufficient checks first; record exact commands and results. Green
-  tests are necessary, not sufficient.
-- **REVIEW** — `REVIEW`: independent fresh-context review against the original contract.
-  `PACKAGE`: goal, files changed, minimality decision, evidence, risks, rollback, follow-ups.
-
-Escalate before destructive migrations, secret exposure, payments/billing, production infra,
-ambiguous user-facing behavior, or after two failed repair loops.
-
-This is an Agent Requested rule: Cursor pulls it into context for coding work based on the
-description above, so it does not load on every trivial edit. Invoke it explicitly any time with
-`@coding-quality-loop` (https://docs.cursor.com/en/context/rules).
-
-One-line usage in chat: `@coding-quality-loop fix the retry bug and provide verification evidence`.
+Make the smallest safe change.
+Show what failed before, what passes
+now, what still works and what you
+couldn't verify.
