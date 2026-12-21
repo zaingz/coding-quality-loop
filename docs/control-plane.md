@@ -3,7 +3,7 @@
 In the project you want to inspect, start the server and open the address it prints.
 
 ```sh
-npx coding-quality-loop@7.0.0 dashboard
+npx coding-quality-loop@8.0.0 dashboard
 ```
 
 The default is [127.0.0.1:4477](http://127.0.0.1:4477/). Use `--port 4478` to
@@ -23,7 +23,7 @@ base and run the reviewed checks without credentials. The comparison executes
 project code and requires Git, Python 3.10+ and POSIX process groups.
 
 ```sh
-npx coding-quality-loop@7.0.0 compare --base origin/main --output ../review.json
+npx coding-quality-loop@8.0.0 compare --base origin/main --output ../review.json
 ```
 
 In **Outcomes**, choose **Open report** and select `review.json`. The report

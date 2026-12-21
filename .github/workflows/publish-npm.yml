@@ -84,6 +84,10 @@ jobs:
           "$cli" dashboard --help >/dev/null
           project="$(mktemp -d)"
           git init -q "$project"
+          (cd "$project" && "$cli") > "$scratch/prompt.txt"
+          cmp "$GITHUB_WORKSPACE/assets/prompts/drop-in-prompt.md" "$scratch/prompt.txt"
+          test -z "$(git -C "$project" status --porcelain)"
+          test ! -e "$project/.git/hooks/pre-commit"
           "$cli" init --yes --host all --target "$project"
           "$cli" check --target "$project"
           "$cli" remove --target "$project"

@@ -1028,11 +1028,14 @@ def case_release_version_parity(tmp: Path) -> tuple[bool, str]:
     )
     skill_m = re.search(r'^\s*version:\s*"([^"]+)"',
                         (ROOT / "SKILL.md").read_text(encoding="utf-8"), re.MULTILINE)
+    installed_m = re.search(r'^\s*version:\s*"([^"]+)"',
+                            (ROOT / "hosts/claude-code/installed-skill.md").read_text(encoding="utf-8"), re.MULTILINE)
     badge_m = re.search(r"badge/version-([0-9.]+)-",
                         (ROOT / "README.md").read_text(encoding="utf-8"))
     gh_m = re.search(r"coding-quality-loop@v([0-9.]+)",
                      (ROOT / "hosts" / "github" / "quality-loop-example.yml").read_text(encoding="utf-8"))
     vals = {"npm": pkg, "skill": skill_m.group(1) if skill_m else None,
+            "installed_skill": installed_m.group(1) if installed_m else None,
             "readme_badge": badge_m.group(1) if badge_m else None,
             "gh_example": gh_m.group(1) if gh_m else None,
             "marketplace": marketplace.get("plugins", [{}])[0].get("version"),

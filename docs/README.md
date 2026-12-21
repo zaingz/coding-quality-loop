@@ -1,26 +1,23 @@
-# Coding Quality Loop documentation
+# Coding Quality Loop
 
-[Project overview](../README.md) · [Watch the explainer](../README.md#six-tests-pass-the-message-still-gets-through) · [Transcript and captions](../media/explainer/)
+[Copy the prompt](../README.md#try-it-on-one-task) · [Watch the Undo story](../README.md#six-tests-pass-the-message-still-gets-through) · [Try a puzzle](../README.md#run-the-demo)
 
-## Start here
+## Start with a change
 
-| I want to… | Open |
+| What are you trying to do? | Open |
 | --- | --- |
-| Try the loop on one task | [Quickstart](quickstart.md) · [Prompt only](quickstart.md#a-no-install--drop-in-prompt) · [Host setup](guide.md#install--use-matrix) |
-| See the evidence for a real change | [Undo walkthrough](outcomes.md) · [Invoice example](../examples/comparison/) · [Sample handoff](../examples/walkthrough/) |
-| Understand the decisions | [Philosophy](../references/philosophy.md) · [Field guide](guide.md) · [Architecture](architecture.md) · [Compare other skills](comparison.md) |
-| Adopt one check | [Standalone test integrity skill](../skills/test-integrity-gate/) · [GitHub Action](../hosts/github/quality-loop-example.yml) |
-| Evaluate the trade-offs | [What the checks enforce](guide.md#what-it-enforces-and-what-it-does-not) · [Costs](guide.md#what-the-loop-costs) · [Results](guide.md#the-published-eval-runs) · [FAQ](guide.md#faq) |
+| Find an example that catches a wrong fix | [Phone, retries, dashboard, removal and rounding](../examples/) |
+| Keep the prompt in my editor | [Quickstart](quickstart.md) · [One-file skill](../SKILL.md) |
+| Decide whether a team needs more | [Costs, evidence and limits](comparison.md) |
+| Check the same behavior on two commits | [Outcome comparison](outcomes.md) · [Sample review](../examples/walkthrough/) |
+| Upgrade or remove a v7 install | [Migration](quickstart.md#upgrading-from-v7) · [Removal](quickstart.md#remove-the-installation) |
 
-## Work with an agent
+## Optional project tools
 
-- Read the [skill](../SKILL.md), [lifecycle](../references/lifecycle.md) and [review checklists](../references/reviewer-checklists.md).
-- Choose [who plans, implements and reviews](../references/agentic-orchestration.md). See the [routing examples](../assets/routing/) and [cross-CLI recipe](cross-cli-recipe.md).
-- Browse [host examples](../examples/), [tool contracts](../references/tool-contracts.md), [prompt cards](../assets/prompts/) and [helper commands](guide.md#optional-helper-commands).
-- Set up [project memory](memory.md) or the [local control plane](control-plane.md). Read the [memory contract](../references/memory.md) before storing lessons.
+- [Installed workflow](../hosts/claude-code/installed-skill.md) · [Field guide](guide.md) · [Architecture](architecture.md) · [Commands](guide.md#optional-helper-commands) · [GitHub Action](../hosts/github/quality-loop-example.yml)
+- [Test replay](../skills/test-integrity-gate/) · [Review checklists](../references/reviewer-checklists.md) · [Reviewer setup](cross-cli-recipe.md) · [Model settings](../assets/routing/)
+- [Project memory](memory.md) · [Local dashboard](control-plane.md) · [FAQ](guide.md#faq)
 
-## Verify and contribute
+## Contribute
 
-- [Run the checks](guide.md#proof-you-can-run) · [Evaluation suites](../evals/) · [Benchmarks](../bench/) · [Outcome verification](comparison-verification.md) · [Study status](../bench/comparison/)
-- [Contributing](../CONTRIBUTING.md) · [Security](../SECURITY.md) · [Roadmap](../ROADMAP.md) · [Changelog](../CHANGELOG.md) · [Release checklist](guide.md#release--pinning)
-- [Brand kit](brand/) · [Sharing the project](launch-kit.md) · [Diagram sources](images/src/) · [Historical audit](critical-review-2026-07-09.md) · [Improvement plan](improvement-plan-v6.0.1-2026-07-20.md)
+[Sharing](launch-kit.md) · [Contributing](../CONTRIBUTING.md) · [Checks](../evals/) · [Benchmarks](../bench/) · [Security](../SECURITY.md) · [Roadmap](../ROADMAP.md) · [Changelog](../CHANGELOG.md) · [Brand kit](brand/)

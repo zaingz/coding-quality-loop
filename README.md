@@ -109,7 +109,7 @@ Use `init` to install and `add git` to opt into the pre-commit hook. [Migration 
 What did your agent miss when every test passed? [Share a small example](https://github.com/zaingz/coding-quality-loop/issues/new?template=missed-case.md)
 or [send the puzzle to a teammate](docs/launch-kit.md). Please use invented data.
 
-[Guide](docs/) · [Evidence and limits](docs/comparison-verification.md) · [Contributing](CONTRIBUTING.md) · [Security](SECURITY.md) · [MIT](LICENSE)
+[Guide](docs/) · [Evidence and limits](docs/comparison.md) · [Contributing](CONTRIBUTING.md) · [Security](SECURITY.md) · [MIT](LICENSE)
 
 [![version](https://img.shields.io/badge/version-8.0.0-2A313B?style=flat-square&labelColor=0B0E13)](CHANGELOG.md)
 [![evals](https://github.com/zaingz/coding-quality-loop/actions/workflows/evals.yml/badge.svg)](https://github.com/zaingz/coding-quality-loop/actions/workflows/evals.yml)

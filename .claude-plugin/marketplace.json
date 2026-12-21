@@ -9,8 +9,8 @@
     {
       "name": "test-integrity-gate",
       "source": "./skills/test-integrity-gate",
-      "description": "Prove a new test fails against the old code before trusting green.",
-      "version": "7.0.0",
+      "description": "Replay a focused test on old and new code, then inspect why it failed.",
+      "version": "8.0.0",
       "author": {
         "name": "Zain Zafar",
         "url": "https://github.com/zaingz"

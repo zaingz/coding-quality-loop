@@ -10,8 +10,9 @@ to merge. The comparison is opt-in, local and advisory. See the
 ## Try a real change
 
 From a checkout of this revision with Git and Python 3.10+ on Linux or
-macOS, run the following command. The example installs CQL into temporary
-repositories. No model, account, network, npm or existing record is needed.
+macOS, run the following command for full reports. Omit `--later` for a short
+preview. The demo runs in temporary Git repositories and needs no model, account
+or network connection. Only `--out` installs the project helpers in the copies you keep.
 
 ```sh
 python3 examples/comparison/demo.py --later
@@ -49,7 +50,7 @@ and environment. Use `--output new.json` for a new evidence file alongside
 the human view. Keep evidence outside the checkout. It is disposable.
 `--summary` prints the same result as a GitHub job summary.
 
-To inspect the saved evidence, run `npx coding-quality-loop@7.0.0 dashboard`
+To inspect the saved evidence, run `npx coding-quality-loop@8.0.0 dashboard`
 in the disposable project. Open the printed address, choose **Outcomes** and
 select the JSON file. Opening the report runs no project code. Starting the
 [dashboard](control-plane.md) indexes local session metadata.
@@ -113,7 +114,7 @@ rule unverified.
    hook trust in the host. Both installations include the same
    [on-demand instructions](../assets/prompts/outcomes.md). The CLI also
    works without hooks. From a project with a trusted agreement, use
-   `npx coding-quality-loop@7.0.0 compare --base <commit>` or install the
+   `npx coding-quality-loop@8.0.0 compare --base <commit>` or install the
    pinned package first and use its `cql` binary offline.
 2. Start with the raw request or issue. Ask the host to follow that card.
    Reuse earlier decisions, callers, prior incidents, existing tests and

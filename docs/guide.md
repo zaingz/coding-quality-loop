@@ -2,9 +2,12 @@
 
 [Start here](quickstart.md) · [Compare outcomes](outcomes.md) · [All docs](README.md)
 
-Use this guide when you need to know which checks run, how much work they add,
-or how to configure a project. Run shell examples from the repository root
-unless a step names a different directory.
+The [default prompt](../README.md#try-it-on-one-task) works on its own.
+This guide covers the **optional installed workflow**. Words like “required”
+and “default pairing” below apply to that workflow. You do not need a model
+pair, project files or a task record to use the prompt. [How to choose](comparison.md)
+
+Run shell examples at the project root unless a step names a different directory.
 
 - [Planning and review](#the-orchestrator-layer) · [The loop](#the-loop-visualized) · [Risk and cost](#ceremony-scales-with-risk)
 - [Proof you can run](#proof-you-can-run) · [Evaluation results](#the-published-eval-runs) · [Enforcement and limits](#what-it-enforces-and-what-it-does-not)
@@ -22,7 +25,7 @@ The main session is the **orchestrator**: it thinks hard and makes *every* decis
 
 The default pairs Claude Code for implementation with Codex for review.
 A reviewer starts fresh on another model family. If a different family is
-unavailable, leave the [review](../SKILL.md#lifecycle) open.
+unavailable, leave the [review](../hosts/claude-code/installed-skill.md#lifecycle) open.
 
 | | Orchestrator (main session) | Workers (implementer, reviewer) |
 |---|---|---|
@@ -30,7 +33,7 @@ unavailable, leave the [review](../SKILL.md#lifecycle) open.
 | Owns | every decision + the verdict | one narrow execution task |
 | Model | frontier reasoning (plan/route) | implement on Claude Code · review on Codex (different family) |
 
-See [`SKILL.md`](../SKILL.md#orchestrator-layer) for the canonical contract and [`references/agentic-orchestration.md`](../references/agentic-orchestration.md) for the orchestrator/worker topology.
+See [the installed skill](../hosts/claude-code/installed-skill.md#orchestrator-layer) for the canonical contract and [`references/agentic-orchestration.md`](../references/agentic-orchestration.md) for the orchestrator/worker topology.
 
 ---
 
@@ -62,7 +65,7 @@ Every older sub-step inherits one of these three phases; nothing is unlabeled. T
 | REVIEW | `PACKAGE` | PR handoff + completion record, the shipping gate |
 | REVIEW | `RETROSPECT` | repeated mistakes turned into durable harness changes |
 
-The validation contract spans the `INTAKE` and `PLAN` sub-steps, both inside PLAN. Across tasks, durable lessons can persist in optional [per-project memory](#project-memory). See [`SKILL.md`](../SKILL.md#lifecycle) for the canonical version of this mapping.
+The validation contract spans the `INTAKE` and `PLAN` sub-steps, both inside PLAN. Across tasks, durable lessons can persist in optional [per-project memory](#project-memory). See [the installed skill](../hosts/claude-code/installed-skill.md#lifecycle) for the canonical version of this mapping.
 
 ### Anatomy of a shipped change
 
@@ -159,7 +162,9 @@ python3 scripts/quality_loop.py verify .quality-loop/agent-record.json --red-gre
 
 ## Ceremony scales with risk
 
-A tiny task must **not** be forced through mission ceremony. A medium task must **not** ship without a contract and an independent review. Risk trumps size: any risk-boundary change is medium+ regardless of diff size. The task-class table (tiny → small → medium → mission) lives in [`docs/quickstart.md`](quickstart.md#which-class-is-my-task); the canonical definitions are in [`SKILL.md`](../SKILL.md).
+A spelling fix usually needs a diff check. In the full workflow, risk takes priority
+over change size. Medium and high risk work needs a contract and independent review.
+See [task classes](../hosts/claude-code/installed-skill.md#task-class-pick-the-smallest-safe).
 
 ### What the loop costs
 
@@ -190,20 +195,28 @@ The existing gates keep their own result.
 | **Repeated failure -> durable change.** A recurring mistake must become a rule/test/hook/checklist/template, so a clean final record cannot bury a mistake corrected only in chat. | Host hooks are advisory unless the host or repo chooses to trust and enable them. Git hooks and CI are the portable backstop. |
 | **Helper-integrity reporting.** `verify` prints the sha256 of each helper module so a hook or CI can catch a locally modified gate script. Motivated by the [gate-gaming incident](#the-gate-gaming-story). | Helper-integrity is a *report*, not an enforcement action by itself — pair it with a CI check that compares against a known-good sha to make it blocking. |
 
-The runtime entry points are `verify` (the umbrella: record gates + diff audit + evidence re-execution + AC coverage), `verify-gates`, `verify-gates --against-diff`, `check-record`, `diff-audit`, `run-evidence`, `attest-review`, `render-prompt`, and `scan-text --stdin`, pinned by [evals](../evals/). On Claude Code, the Stop hook runs the full `verify` umbrella (evidence re-execution included) at terminal statuses — fabricated pass rows no longer clear the local gate. For medium+ changes with proposed tests, a truthful-but-vacuous proving command is also caught when it passes against old source plus the new tests. The remaining honest caveat: when no test file changed, an allowlisted no-op can still re-execute and pass; >=3 criteria sharing one proving command also remains warn-only.
+In Claude Code, the Stop hook runs `verify` at terminal statuses, including
+evidence replay. An allowed no-op can still pass if no tests changed. Three
+or more criteria sharing a single command trigger a warning only.
 
-**Reviewer heterogeneity.** `check-config` rejects a known same-family pairing. A skipped check means independence remains unverified. **Tool-using evaluator.** The reviewer must execute tests and benchmarks when available, not just read the diff; the verdict records `ran_checks: true|false`. **Communication-bridge rule.** After the reviewer produces findings, the implementer filters them against the contract: in-scope findings become fix tasks, out-of-scope findings become follow-ups. This prevents review loops.
-
----
+`check-config` rejects a known same-family pairing. A skipped check leaves
+independence unverified. The reviewer records whether they actually ran
+the checks. Resolve findings within the agreed scope and track the rest separately.
 
 ## Test integrity
 
-For medium+ changes with proposed tests, `verify` now runs each acceptance
-criterion's proving command against **old source plus the proposed tests**. The
-command must fail there and pass on the current source. A hollow test that stays
-green on both sides blocks the change.
+On applicable medium and high risk changes with proposed tests, `verify`
+expects **each** proving command to fail on the old source with new tests
+and pass on the current source. A hollow test that stays green on both sides blocks the change.
+This compares exit codes. Read the actual failure. A missing import can produce the same sequence as a repaired bug.
 
-Want only that gate? Install the standalone, zero-dependency skill:
+This check treats every proving command as a repair. A separate preservation
+test can correctly pass twice and still be flagged. A combined suite can hide
+which check failed. Use [named observations](outcomes.md) for a per-example
+comparison. A preservation check should observe the same result on both builds.
+The comparison remains advisory and cannot override a failed project check.
+
+For a single focused command, use the [standalone skill](../skills/test-integrity-gate/).
 
 ```bash
 npx skills add zaingz/coding-quality-loop --skill test-integrity-gate
@@ -220,26 +233,25 @@ Claude Code users can also install it from this repo's plugin marketplace:
 
 ## Install & use matrix
 
-Choose your host. Run installer commands in your project. See the [quickstart](quickstart.md) for setup and removal.
+Start with [one prompt](../README.md#try-it-on-one-task). For repeated use,
+merge the [Codex](../examples/codex/AGENTS.md), [Claude Code](../examples/claude-code/CLAUDE.md)
+or [Cursor](../examples/cursor/) example into existing instructions. [Pi](../examples/pi/)
+can use the same text.
 
-| Host | Install | Invoke |
-|---|---|---|
-| **Any host** (auto-detect) | `npx coding-quality-loop init` | follow the printed "Next steps" for your host |
-| **Claude Code** (skill) | `npx coding-quality-loop init --host claude-code` | `claude "Use the coding-quality-loop skill to fix the failing test and open a PR."` |
-| **Claude Code** (instructions only) | [Merge these instructions](../examples/claude-code/CLAUDE.md) into your project’s `CLAUDE.md` | Ask Claude Code to follow the loop. |
-| **Codex** | `npx coding-quality-loop init --host codex` (ships `AGENTS.md` and hooks) | `codex "Follow the Coding Quality Loop in AGENTS.md to fix the bug."` |
-| **Droid (Factory)** | `npx coding-quality-loop init --host droid` | [Use the role droids](../examples/droid/) |
-| **Cursor** (instructions only) | [Rules example](../examples/cursor/) | `@coding-quality-loop fix the retry bug with verification evidence` |
-| **Pi** (instructions only) | [Skill example](../examples/pi/) | `/skill:coding-quality-loop implement the change with a contract and independent review` |
-| **Standalone / custom** | route each step from `assets/quality-loop.config.example.json` | follow [`examples/standalone/`](../examples/standalone/run-quality-loop.md) |
+For optional project setup, preview any command below with `--dry-run` first.
+See [upgrading and removing](quickstart.md).
 
-Cursor and Pi are no longer offered by the npm installer's host picker: they load the *instructions* but none of the hook runtime, so they get honest advisory-only labels instead of surface parity.
+| Command | Changes in the current project |
+| --- | --- |
+| `npx coding-quality-loop@8 init --host claude-code` | Installed workflow, role files and project hooks |
+| `npx coding-quality-loop@8 init --host codex` | Managed instructions and project hooks |
+| `npx coding-quality-loop@8 init --host droid` | [Role files](../examples/droid/) |
+| `npx coding-quality-loop@8 add git` | Staged Git check |
+| `npx coding-quality-loop@8 add github` | Example GitHub workflow requiring a committed task record |
 
-> The [npm installer](https://www.npmjs.com/package/coding-quality-loop) wraps
-> [the Python installer](../scripts/install.py). Check the [release provenance](https://registry.npmjs.org/-/npm/v1/attestations/coding-quality-loop@7.0.0)
-> for the GitHub Actions build that produced the tarball. See [Release & pinning](#release--pinning).
-
-The matrix rows above are the full per-host install + invoke commands; copy-paste host files live in [`examples/`](../examples/).
+The [npm CLI](https://www.npmjs.com/package/coding-quality-loop) delegates setup to
+[the Python installer](../scripts/install.py). See the [release provenance](https://registry.npmjs.org/-/npm/v1/attestations/coding-quality-loop@8.0.0)
+and [pinning guide](#release--pinning).
 
 <details>
 <summary><strong>Host wiring and hooks</strong></summary>
@@ -277,38 +289,13 @@ Move any legacy `.quality-loop/config.json` settings to the root config before u
 
 </details>
 
-### Three adoption levels
-
-- **No install** — paste the [Minimal Drop-In Prompt](../assets/prompts/drop-in-prompt.md) or a host rule file. Zero scripts, zero config. Best for trying it on one task.
-- **Install** — copy the skill folder so the agent pulls `references/`, `assets/`, and the state-record schema on demand via progressive disclosure. Best for repeated use.
-- **Orchestrated** — adopt `assets/quality-loop.config.example.json` and route each step to a role-based agent profile. Best for multi-agent or production setups.
-
----
-
 ## What's in the box
 
-A single Agent Skill package following the open [Agent Skills specification](https://agentskills.io/specification): `SKILL.md` at the root plus optional sibling folders. **Progressive disclosure** is the core mechanism: the agent always sees the frontmatter `name`/`description`, loads the full `SKILL.md` when relevant, and pulls references/assets/scripts only when a step needs them.
-
-```text
-coding-quality-loop/
-├── SKILL.md            # the skill: when-to-use, lifecycle, task classes, roles, gates
-├── assets/             # templates + schemas loaded on demand (contract, plan,
-│                       #   completion record, progress, context map, record schema,
-│                       #   config, per-role prompt cards)
-├── references/         # deep-dive docs pulled only when needed (lifecycle, orchestration,
-│                       #   reviewer checklists, tool contracts, philosophy,
-│                       #   the memory contract, enforcement matrix)
-├── examples/           # host-native copy-paste: claude-code, codex, droid, standalone,
-│                       #   advisory rules for cursor/pi, a real walkthrough, + committed live evals
-├── evals/              # offline eval cases + harness that prove the gates fire (repo only, not in the npm tarball)
-├── scripts/            # quality_loop*.py — six stdlib-only modules, no third-party deps
-│                       #   (quality_loop_control.py is the opt-in control-plane add-on)
-└── .quality-loop/      # per-project lessons memory + progress (git-diffable; grows as the agent learns)
-```
-
-Minimum tool surface: read, search, edit, shell, run tests, `git diff` / branch / commit / PR. Useful extensions include repo-map generator, AST search, browser automation, GitHub CLI, issue tracker, CI logs, Sentry/Datadog logs, read-only DB access, design docs, and MCP connectors. MCP only when context lives outside the repo, changes frequently, or should be repeatable via a tool. Suggested tool contracts are in `references/tool-contracts.md`.
-
-Medium/high-risk and long-running work maintains a compact state record. Tiny tasks may omit it when the handoff still includes contract, evidence, and risks. Use `assets/agent-record.schema.json` as the canonical schema. The medium paper trail is **four artifacts** (eval-pinned): `assets/contract.md`, `assets/plan.md`, `assets/completion-record.md`, and `assets/progress.md` — plus `assets/context-map.md` for EXPLORE and `assets/AGENTS.template.md` for Codex installs. Decisions are recorded inline in progress bullets; commands live in the record's `commands_run`.
+The [portable skill](../SKILL.md) contains just the prompt. Explicit Claude Code
+setup installs [the full workflow](../hosts/claude-code/installed-skill.md) with
+its references and templates. See [architecture](architecture.md) for project
+files and [custom integrations](../examples/standalone/run-quality-loop.md)
+for running the steps yourself.
 
 ### Optional helper commands
 
@@ -359,7 +346,7 @@ See [`references/memory.md`](../references/memory.md) for the memory contract.
 
 ## Control plane
 
-From your project, run `npx coding-quality-loop@7.0.0 dashboard` to inspect
+From your project, run `npx coding-quality-loop@8.0.0 dashboard` to inspect
 local activity. Open a saved comparison in **Outcomes**. In **Tasks**, check
 every review and follow a delegation to the session that ran it. Only a recorded
 session ID links usage. Unpriced model activity stays visible in tokens.
@@ -374,7 +361,8 @@ a separate installation and consent. See [storage, privacy and reporting](contro
 
 ## FAQ
 
-**Does this slow the agent down?** Only where slowness buys trust. Ceremony scales with risk: a typo runs the smallest possible loop with no mission artifacts; the full loop is reserved for work whose blast radius justifies it.
+**Does this slow the agent down?** It can, especially with the full workflow.
+Compare [measured costs](#what-the-loop-costs) and start with a single example.
 
 **Does it actually run my tests?** Yes, when you allowlist the exact recorded command. `verify` re-executes pass-labeled commands, and for medium+ changes with proposed tests it also requires the proving command to fail against old source plus those tests. It is not a sandbox or a replacement for CI; it runs repo-defined commands with your local permissions.
 
@@ -393,15 +381,14 @@ a separate installation and consent. See [storage, privacy and reporting](contro
 <details open>
 <summary><strong>Treat skills like dependencies</strong></summary>
 
-- **Inspect before you install.** Read `SKILL.md` and `scripts/quality_loop.py` — no hidden
-  network access, no build step; the helper is stdlib-only.
+- **Inspect before you install.** Read [the host templates](../hosts/), [installer](../scripts/install.py) and the commands you intend to run. Project tests execute with your local permissions.
 - **Pin for team use.** Install from a tagged release or a pinned tree SHA, not a moving branch.
   The packaged version is in `SKILL.md` frontmatter (`metadata.version`) and [`CHANGELOG.md`](../CHANGELOG.md).
 - **Standalone skill.** With GitHub CLI, use
-  `gh skill install zaingz/coding-quality-loop skills/test-integrity-gate --pin v7.0.0 --agent codex --scope project`.
+  `gh skill install zaingz/coding-quality-loop skills/test-integrity-gate --pin v8.0.0 --agent codex --scope project`.
   Review the files before use. This installs the standalone reader. Use the
   npm or Python installer for project hooks.
-- **Release checklist.** Match the npm version, root skill, marketplace,
+- **Release checklist.** Match the npm version, root and installed skills, marketplace,
   plugin, Action example and changelog. Run the [full checks](../CONTRIBUTING.md)
   and install the packed tarball in a clean project. Check the hosted runs
   on the exact commit. Publish one GitHub release at the matching

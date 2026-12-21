@@ -1,5 +1,34 @@
 # Changelog
 
+## 8.0.0
+
+**The prompt is now the default.** Copy [47 words](README.md#try-it-on-one-task)
+or print them with `npx coding-quality-loop@8`. The [portable skill](SKILL.md)
+and editor examples contain exactly that text. A clone ships no active Claude
+settings or reviewer registrations.
+
+### Upgrading from 7.x
+
+- **Breaking change.** A bare CLI invocation now prints text and exits successfully.
+  Change scripts that expect installation to `init --host <host>`. Setup flags
+  alone now fail. The prompt works on Node.js 22+ without Python or Git.
+- `init` installs the chosen project workflow. Use `add git` for the pre-commit
+  hook or select `--host all` to include it. The Python installer still defaults
+  to all hosts. The full Claude skill is now a separate installer template.
+- Existing installations stay active until explicitly removed. Repeating an
+  installation preserves its original creation time. Save local changes and
+  backups before updating. See [upgrade and removal](docs/quickstart.md#upgrading-from-v7).
+  Project configuration and record schemas are unchanged.
+
+### Examples and verification
+
+- [Change two digits](README.md#run-the-demo) to catch three wrong rounding
+  rules with two checks. The Undo demo shows receiver evidence first.
+  Use `--later` for full reports or `--out` to keep the projects.
+- The standalone replay report explicitly limits `pass` to command exit codes.
+  Inspect the reason a test failed. Named comparisons keep missing observations
+  open. [When more checks help](docs/comparison.md)
+
 ## 7.0.0
 
 The dashboard now opens saved [comparison reports](docs/outcomes.md) locally.

@@ -1,7 +1,6 @@
 # Coding Quality Loop Evals
 
-These evals validate that the skill's decision rules are coherent and that the orchestration
-config is well-formed. They run fully offline — no models, no network, no external services.
+The delivery suite checks the public prompt and examples. Other suites exercise the optional installed workflow. They run fully offline — no models, no network, no external services.
 
 ## Gate suites and the canonical count
 

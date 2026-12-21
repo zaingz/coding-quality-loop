@@ -1,40 +1,24 @@
 # Architecture
 
-> How the pieces fit together. If the [README](../README.md) is the "what and why", this is
-> the "how it is put together on disk".
-
-The Coding Quality Loop is deliberately boring under the hood: three layers, no runtime
-dependencies, and every non-negotiable enforceable by a small stdlib-only Python CLI —
-six modules under `scripts/`, one of which (`quality_loop_control.py`, the observability
-add-on) is opt-in and not installed by default.
+[Use the prompt](../README.md#try-it-on-one-task) · [Choose a check](comparison.md) · [Installed workflow](guide.md)
 
 ## Three layers
 
-### 1. Agent Skill (the package)
+### 1. The prompt
 
-The skill is a plain folder that follows the open [Agent Skills specification](https://agentskills.io/specification):
-a `SKILL.md` at the root with frontmatter describing when to use it, plus optional sibling
-folders that hosts load on demand via **progressive disclosure**.
+The [plain text](../assets/prompts/drop-in-prompt.md) is the complete default.
+The [portable skill](../SKILL.md) wraps it in discovery metadata.
+The [npm CLI](../packages/npm/src/cli.mjs) reads it from the package without
+probing a host, starting Python or touching the project. The [delivery tests](../evals/run_delivery_evals.py)
+check every copy, including the public README and editor examples.
 
-```text
-coding-quality-loop/
-├── SKILL.md            # the skill: when-to-use, lifecycle, task classes, roles, gates
-├── assets/             # templates + schemas loaded on demand
-├── references/         # deep-dive docs pulled only when needed
-├── examples/           # host-native copy-paste installs + walkthroughs
-├── evals/              # offline eval cases + harness proving the gates fire
-├── scripts/            # quality_loop*.py — six stdlib-only modules (control is the opt-in add-on)
-└── .quality-loop/      # per-project lessons memory + progress
-```
+No agent, record, project discovery or Git history is needed to print it.
+Your own agent and tests do the work. If a teammate needs to compare observed
+results across commits, [comparison](outcomes.md) also runs without hooks.
 
-Progressive disclosure keeps the always-loaded surface tiny: the agent always sees the
-frontmatter, loads the full `SKILL.md` when the task matches, and pulls specific
-references, assets, or scripts only when a step needs them.
+### 2. Executable gates
 
-### 2. Executable gates (the guardrails)
-
-Non-negotiables are enforced by `scripts/quality_loop.py`, a **stdlib-only** Python CLI.
-Advisory text drifts across sessions; a gate either fires or it does not.
+The optional `scripts/quality_loop.py` CLI uses only the Python standard library. It checks records, diffs and commands. You still decide whether each example measures the right behavior.
 
 | Command | What it enforces |
 |---|---|
@@ -93,6 +77,10 @@ lives under `assets/`.
 
 ## Host integrations
 
+Host setup is explicit. Templates live under `hosts/`, separate from any local
+settings. The Claude installer copies [the full workflow](../hosts/claude-code/installed-skill.md)
+to the target as `SKILL.md` with its references. The repository root skill stays short.
+
 The same package drops cleanly into every major agent host:
 
 | Host | Load surface | Enforced via |
@@ -104,7 +92,7 @@ The same package drops cleanly into every major agent host:
 | **Pi** (advisory rules only, no runtime) | `~/.agents/skills/` or in-repo `.agents/skills/` | Skill loader + `/model` per role; no hooks |
 | **Standalone** | `assets/quality-loop.config.example.json` | `scripts/quality_loop.py` gates |
 
-Install from the repository root with `npx coding-quality-loop init`.
+Install from the target project root with `npx coding-quality-loop@8 init`.
 The installer tracks files and hook groups in `.quality-loop/install-manifest.json`.
 Use `npx coding-quality-loop check` to verify them and `npx coding-quality-loop remove`
 to undo the installation. The [local dashboard](control-plane.md) runs on demand
@@ -173,8 +161,8 @@ everywhere; and if a host disappears tomorrow, the loop still ships changes.
 
 ## Related
 
-- [`SKILL.md`](../SKILL.md) — the full skill, including task classes, role table, and gates
+- [Full workflow](../hosts/claude-code/installed-skill.md) — task classes, roles and gates
 - [`references/lifecycle.md`](../references/lifecycle.md) — step-by-step operating model
 - [`references/agentic-orchestration.md`](../references/agentic-orchestration.md) — role → host wiring
 - [`references/philosophy.md`](../references/philosophy.md) — why the loop looks like this
-- [`docs/comparison.md`](comparison.md) — how it compares to other agent skills
+- [`docs/comparison.md`](comparison.md) — which checks to use and why
