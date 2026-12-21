@@ -275,6 +275,41 @@ Keep any customer cases you already promised to support.
 
 Run `python3 -B examples/rounding.py` from the checkout. [Read the experiment](examples/rounding.py)
 
+## Check a pull request
+
+Do a pull request's new tests fail on the code from before the change? If
+they pass there too, they do not prove the change. This GitHub Action checks.
+It copies the PR's test files and pytest settings onto the base commit, runs
+the changed test files there and at the PR head, and writes a job summary per
+changed test. It is advisory unless you set `fail-on-non-discriminating: "true"`.
+
+```yaml
+name: test integrity
+on: pull_request
+permissions:
+  contents: read
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: zaingz/coding-quality-loop/.github/actions/test-integrity@main
+        with:
+          python-version: "3.12"
+          install-command: python -m pip install . pytest
+          test-command: python -m pytest
+```
+
+Python and pytest only for now. The action runs the PR's code, so use it on a
+runner without secrets. A failure on the old code can have the wrong cause,
+such as a missing fixture, so read it. [How it works](.github/actions/test-integrity/check_pr_tests.py)
+
+On [starlette#3628](https://github.com/Kludex/starlette/pull/3628) the PR's
+test file and pytest settings give `6 failed, 57 passed, 2 xfailed` on the old
+code and `63 passed, 2 xfailed` on the PR. [Full output](docs/studies/2026-12-agent-pr-tests/repro/action_starlette_3628.output.txt)
+
 ## What the evidence tells us
 
 In a [replay of 12 selected open-source changes](bench/comparison/curator/README.md#native-replay),

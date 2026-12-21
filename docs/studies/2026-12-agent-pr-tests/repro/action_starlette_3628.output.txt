@@ -1,0 +1,45 @@
+# CQL test-integrity action logic on starlette#3628, run 2026-12-21.
+# Setup: the clone and install steps in repro_starlette_3628.sh (uv sync, then a
+# non-editable install), then from the starlette checkout:
+#   python3 .github/actions/test-integrity/check_pr_tests.py \
+#     --base 7cb2f09c1858ea1400afbd355a900ce14d720533 \
+#     --head 1a7a23ffe4aaf7c0ccac10e9ea7c67785ff95810 \
+#     --command "$PWD/.venv/bin/python -m pytest -q" --python "$PWD/.venv/bin/python"
+# The PR also removes a filterwarnings ignore from pyproject.toml. The action
+# carries that pytest setting onto the old code, so the old code now fails.
+# Run twice with the same per-test result.
+
+## Do the PR's tests fail on the old code?
+
+Overall: the PR's test files fail on the old code (`6 failed, 57 passed, 2 xfailed in 2.14s`) and pass on the PR. Good.
+
+Checked 8 changed tests from 1 file.
+
+- 2 fail on the old code. These tests show the change matters.
+- 6 pass on the old code. They do not prove the change.
+
+4 other tests in these files also fail on the old code: `tests/middleware/test_base.py::test_custom_middleware[trio]`, `tests/middleware/test_base.py::test_app_receives_http_disconnect_while_sending_if_discarded[trio]`, `tests/middleware/test_base.py::test_read_request_stream_in_dispatch_after_app_calls_stream[trio]`, `tests/middleware/test_base.py::test_read_request_stream_in_dispatch_after_app_calls_body[trio]`.
+
+| Test | Old code | PR | Meaning |
+| --- | --- | --- | --- |
+| `tests/middleware/test_base.py::test_read_request_stream_in_dispatch_wrapping_app_calls_body[asyncio]` | pass | pass | Passes on the old code. It does not prove the change. |
+| `tests/middleware/test_base.py::test_read_request_stream_in_dispatch_wrapping_app_calls_body[trio]` | fail | pass | Fails on the old code. Good: this test shows the change matters. |
+| `tests/middleware/test_base.py::test_multiple_middlewares_stacked_client_disconnected[asyncio]` | pass | pass | Passes on the old code. It does not prove the change. |
+| `tests/middleware/test_base.py::test_multiple_middlewares_stacked_client_disconnected[trio]` | pass | pass | Passes on the old code. It does not prove the change. |
+| `tests/middleware/test_base.py::test_poll_for_disconnect_repeated[asyncio-True]` | pass | pass | Passes on the old code. It does not prove the change. |
+| `tests/middleware/test_base.py::test_poll_for_disconnect_repeated[asyncio-False]` | pass | pass | Passes on the old code. It does not prove the change. |
+| `tests/middleware/test_base.py::test_poll_for_disconnect_repeated[trio-True]` | fail | pass | Fails on the old code. Good: this test shows the change matters. |
+| `tests/middleware/test_base.py::test_poll_for_disconnect_repeated[trio-False]` | pass | pass | Passes on the old code. It does not prove the change. |
+
+Old code: `6 failed, 57 passed, 2 xfailed in 2.14s` (exit 1)
+
+PR: `63 passed, 2 xfailed in 1.86s` (exit 0)
+
+PR pytest settings used on the old code: `pyproject.toml`.
+
+How this works: the PR's test files and pytest settings (conftest.py, pytest.ini, and the pytest sections of pyproject.toml, setup.cfg and tox.ini) are copied onto the base commit and run there, then run at the PR head. Base `7cb2f09c1858`, head `1a7a23ffe4aa`.
+
+Limits: Python and pytest only. A test that fails on the old code for the wrong reason (a typo, a missing fixture) still counts as failing here, so read the failure. Each tree runs with its own source first on PYTHONPATH; packages that need a build step may not import from source.
+
+::warning::6 changed test(s) pass on the pre-change code and do not prove the change.
+exit=0
