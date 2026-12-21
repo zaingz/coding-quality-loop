@@ -145,10 +145,12 @@ about chat is **supported** and the claim about notifications is **contradicted*
 Missing evidence stays **unknown**. The report reserves **decision needed**
 for questions like “Can people find Undo when they return?”
 
+<a href="docs/images/control-plane-outcomes.jpg?raw=true" title="Open the full-size dashboard screenshot">
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/images/control-plane-outcomes-dark.jpg">
   <img src="docs/images/control-plane-outcomes.jpg" width="830" alt="CQL Outcomes report. Undo at 9,999 ms stopped chat but a push arrived at 10,000 ms. Ordinary messages still arrived once. Finding Undo after returning remains an open question.">
 </picture>
+</a>
 
 [Open this report locally](docs/control-plane.md#recreate-the-undo-report) · [Compare your own commits](docs/outcomes.md#use-on-a-team)
 
