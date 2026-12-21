@@ -311,10 +311,10 @@ def case_reference_modules_present(tmp: Path) -> tuple[bool, str]:
 
 
 def case_skill_documents_memory(tmp: Path) -> tuple[bool, str]:
-    text = (ROOT / "SKILL.md").read_text().lower()
+    text = (ROOT / "hosts/claude-code/installed-skill.md").read_text().lower()
     must_have = ["persistent project memory", "memory-recall", "memory-commit", "references/memory.md"]
     missing = [m for m in must_have if m not in text]
-    return (not missing), (f"missing={missing}" if missing else "SKILL.md documents memory")
+    return (not missing), (f"missing={missing}" if missing else "installed SKILL.md documents memory")
 
 
 def case_index_caps_multiline_lessons(tmp: Path) -> tuple[bool, str]:
@@ -805,7 +805,7 @@ CASES = [
     ("memory-status reports the store location and counts", case_cli_status),
     ("validate_memory_config + check-config accept/reject the memory block", case_check_config_validates_memory_block),
     ("memory reference modules exist with required content", case_reference_modules_present),
-    ("SKILL.md documents the persistent memory step", case_skill_documents_memory),
+    ("installed SKILL.md documents the persistent memory step", case_skill_documents_memory),
     ("MEMORY.md stays <=40 lines even with multi-line lesson text", case_index_caps_multiline_lessons),
     ("secrets in a committed record are redacted before persistence", case_secrets_redacted_on_commit),
     ("recall fires on path-only and keyword-only matches (OR contract)", case_recall_path_only_and_keyword_only),

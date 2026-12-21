@@ -248,29 +248,21 @@ test("check without a manifest explains and suggests init", async () => {
   assert.match(out, /cql init/);
 });
 
-test("prepack ships model-neutral agent templates (pins stripped at rest)", async () => {
+test("prepack includes neutral templates and no live host configuration", async () => {
   const pkgRoot = resolve(HERE, "..");
-  const repoRoot = resolve(pkgRoot, "..", "..");
-  const src = await readFile(
-    join(repoRoot, ".claude", "agents", "quality-loop-context-mapper.md"),
-    "utf8",
-  );
-  // The repo's own agent files carry the operator's activated routing…
-  assert.doesNotMatch(src.split("\n---")[0], /model: inherit/);
-  const r = spawnSync(process.execPath, [join(pkgRoot, "scripts", "prepack.mjs")], {
-    encoding: "utf8",
-  });
+  const r = spawnSync(process.execPath, [join(pkgRoot, "scripts", "prepack.mjs")], {encoding: "utf8"});
   assert.equal(r.status, 0, r.stderr);
-  // …but the vendored tarball copy is neutral at rest.
-  const shipped = await readFile(
-    join(pkgRoot, "dist", "skill", ".claude", "agents", "quality-loop-context-mapper.md"),
-    "utf8",
-  );
-  const head = shipped.split("\n---")[0];
-  assert.match(head, /model: inherit/);
-  assert.doesNotMatch(head, /^effort:/m);
-  assert.doesNotMatch(head, /^reasoningEffort:/m);
-  assert.match(shipped, /Read-only context mapper/);
+  const root = join(pkgRoot, "dist/skill");
+  await assert.rejects(readdir(join(root, ".claude")), {code: "ENOENT"});
+  const agents = join(root, "hosts/claude-code/agents");
+  const templates = await readdir(agents);
+  assert.equal(templates.length, 4);
+  for (const name of templates) {
+    const body = await readFile(join(agents, name), "utf8");
+    const head = body.split("\n---")[0];
+    assert.match(head, /^model: inherit\r?$/m);
+    assert.doesNotMatch(head, /^(effort|reasoningEffort):/m);
+  }
 });
 
 test("reinstall and remove preserve new edits to shared settings and instructions", async () => {

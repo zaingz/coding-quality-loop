@@ -306,7 +306,7 @@ class Delivery(unittest.TestCase):
         source = self.root / "source"
         # Only tracked distribution roots, no current git metadata or user files.
         for name in ["packages/npm", "scripts", "hosts", "assets", "references", "examples",
-                     "skills/test-integrity-gate", ".claude-plugin", ".claude/agents"]:
+                     "skills/test-integrity-gate", ".claude-plugin"]:
             shutil.copytree(ROOT / name, source / name, ignore=shutil.ignore_patterns("dist", "node_modules", "__pycache__"))
         for name in ("SKILL.md", "LICENSE"):
             shutil.copyfile(ROOT / name, source / name)

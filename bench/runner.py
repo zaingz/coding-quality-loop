@@ -225,7 +225,8 @@ def materialize(task: dict[str, Any], arm: str, out: Path) -> int:
 
     if arm == "full":
         for item in CQL_DROPIN:
-            src = REPO_ROOT / item
+            # The prompt-only skill must never stand in for the full arm.
+            src = REPO_ROOT / ("hosts/claude-code/installed-skill.md" if item == "SKILL.md" else item)
             if not src.exists():
                 print(f"FAIL: CQL drop-in component missing from repo root: {src}")
                 return 1

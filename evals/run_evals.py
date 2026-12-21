@@ -402,7 +402,7 @@ def case_implementer_cannot_validate(tmp: Path) -> tuple[bool, str]:
 
 def case_repeated_mistake_retrospective(tmp: Path) -> tuple[bool, str]:
     docs = [
-        ROOT / "SKILL.md",
+        ROOT / "hosts/claude-code/installed-skill.md",
         ROOT / "references" / "philosophy.md",
         ROOT / "references" / "lifecycle.md",
         ROOT / "references" / "agentic-orchestration.md",
@@ -1456,8 +1456,8 @@ def case_reviewer_contract_surfaces_agree(tmp: Path) -> tuple[bool, str]:
     md_surfaces = [
         ROOT / "assets" / "prompts" / "reviewer.md",
         ROOT / "assets" / "prompts" / "security-reviewer.md",
-        ROOT / ".claude" / "agents" / "quality-loop-reviewer.md",
-        ROOT / ".claude" / "agents" / "quality-loop-security-reviewer.md",
+        ROOT / "hosts/claude-code/agents" / "quality-loop-reviewer.md",
+        ROOT / "hosts/claude-code/agents" / "quality-loop-security-reviewer.md",
         ROOT / "examples" / "droid" / ".factory" / "droids" / "quality-loop-reviewer.md",
         ROOT / "examples" / "droid" / ".factory" / "droids" / "quality-loop-security-reviewer.md",
         # The surface that actually drifted in v6.0.x (shipped a stale 3-value

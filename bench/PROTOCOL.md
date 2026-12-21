@@ -52,7 +52,7 @@ directional only and cannot trigger any §6 rule.
 Isolation, per arm (proven mechanics from the 2026-07-07 webapp live eval):
 
 - One fresh git workspace per arm containing only `SPEC.md` (plus the CQL
-  drop-in for CQL arms: `SKILL.md`, `references/`, `assets/`, and the complete
+  drop-in for CQL arms: the full installed `SKILL.md` (from `hosts/claude-code/installed-skill.md` since v8), `references/`, `assets/`, and the complete
   `scripts/` directory).
 - **Codex**: clean `CODEX_HOME` containing only `auth.json` (no user AGENTS.md,
   no user skills). `codex exec -s workspace-write` from the workspace. Delete

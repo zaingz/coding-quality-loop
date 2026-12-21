@@ -97,30 +97,6 @@ def load_json(path: Path) -> dict[str, Any]:
     return json.loads(path.read_text(encoding="utf-8"))
 
 
-_AGENT_MODEL_LINE = re.compile(r"^model:.*$", flags=re.MULTILINE)
-_AGENT_THINKING_LINE = re.compile(r"^(?:effort|reasoningEffort):.*\n", flags=re.MULTILINE)
-
-
-def plan_agent(src: Path, dest: Path) -> None:
-    """Prepare a role-subagent file with any routing pins neutralized.
-
-    The source repo's agent files may carry an operator's activated routing
-    (``model:`` / ``effort:`` frontmatter written by ``setup-models``), but
-    shipped templates stay host-neutral at rest — consumers wire models via
-    their own ``model_routing`` + ``setup-models``. Only the leading
-    frontmatter block is touched: ``model:`` resets to ``inherit`` and the
-    thinking key is dropped.
-    """
-    body = src.read_text(encoding="utf-8")
-    if body.startswith("---\n"):
-        end = body.find("\n---", 4)
-        if end != -1:
-            head = _AGENT_MODEL_LINE.sub("model: inherit", body[: end + 4])
-            head = _AGENT_THINKING_LINE.sub("", head)
-            body = head + body[end + 4:]
-    _FILES[dest] = body.encode("utf-8")
-
-
 def install_runtime(target: Path, hosts: set[str]) -> list[str]:
     # One implementation for the standalone skill, packaged CLI and both hosts.
     for src in (ROOT / "skills" / "test-integrity-gate" / "scripts").glob("quality_loop_*.py"):
@@ -214,8 +190,8 @@ def install_claude(target: Path) -> list[str]:
     ]
     install_skill_bundle(target / ".claude" / "skills" / "coding-quality-loop")
     _wire_hooks("claude-code", target)
-    for src in (ROOT / ".claude" / "agents").glob("quality-loop-*.md"):
-        plan_agent(src, target / ".claude" / "agents" / src.name)
+    for src in (ROOT / "hosts/claude-code/agents").glob("quality-loop-*.md"):
+        _FILES[target / ".claude" / "agents" / src.name] = src
     return report
 
 
@@ -283,7 +259,7 @@ def install_droid(target: Path) -> list[str]:
 
 def install_skill_bundle(dest_skill_dir: Path) -> None:
     """Keep skill references and work templates together. Runtime assets live at the project root."""
-    _FILES[dest_skill_dir / "SKILL.md"] = ROOT / "SKILL.md"
+    _FILES[dest_skill_dir / "SKILL.md"] = ROOT / "hosts/claude-code/installed-skill.md"
     for pattern in ("references/*.md", "assets/*.md", "assets/*.schema.json"):
         for src in sorted(ROOT.glob(pattern)):
             if src.name not in {"AGENTS.template.md", "quality-loop.config.schema.json"}:

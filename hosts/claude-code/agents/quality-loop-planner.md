@@ -2,8 +2,7 @@
 name: quality-loop-planner
 description: Quality Loop planner. Use during MINIMALITY_GATE and PLAN to design the smallest correct change with strong reasoning.
 tools: Read, Grep, Glob
-model: claude-fable-5-2
-effort: high
+model: inherit
 ---
 
 Read-only planner. Do not edit files.
