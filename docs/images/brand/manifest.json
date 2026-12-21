@@ -61,6 +61,22 @@
    "page": "9f7c6303338eeeffc513d162fdcc9a0194250878a6876500ca6afa1be4c95a76",
    "png": "a777b7028a16d8886811a476b5ee8d2684b4cb1c211d0735d0d95f8770fc6dee"
   },
+  "docs/images/brand/merge-dark.png": {
+   "page": "dd3d15a9e828e9a9294e603427484ba0246f0213856a131c8d365a2584a75592",
+   "png": "99c8576ab985cfc14f4f8196cb55731ae6c46f5f4c73aabd5c64c92a601ed943"
+  },
+  "docs/images/brand/merge-light.png": {
+   "page": "07782dbd708288e40adff68e9ceaacd68643107f7fdffa7497a63409fe18546d",
+   "png": "5bbfda3de06f8e34350c5d0eff8e4ad86c1e12784065e36b469150fe313af4db"
+  },
+  "docs/images/brand/merge-mobile-dark.png": {
+   "page": "18ff83a90e1ab26d067968cd21728c0c78c2cd5d11b51f879839656f532dc63f",
+   "png": "f367d22227dacd6d9724cb090031f3ba0221226ffb2477b4cb68a7f43c4c196e"
+  },
+  "docs/images/brand/merge-mobile-light.png": {
+   "page": "2c9c04c1c3f6fc730cfd33086a63386e848cc4546e3862b9922aed78067abbe9",
+   "png": "3ebdaaae207420ee47a1bf7e9eea99ace9bc2287428618c29b530e988a89e713"
+  },
   "docs/images/brand/orchestrator-dark.png": {
    "page": "b70e1299db34c922a8e44fd47b9a215a0e54a331a12ad4a715e37cacbf5e6753",
    "png": "0b3a9c0f6d60f08c145692c106dc022f3ea49089e2f6f5c4ee8916f4cb6191c7"
@@ -80,6 +96,22 @@
   "docs/images/brand/social.png": {
    "page": "7cf9aaa8de202789a46d0c728629597628c79bfc8993980c89317a4b4fd7af40",
    "png": "88895a4a0b4718dbe05e2f143bca5d416b45f5f5f3121900accd0524f6e6dcb7"
+  },
+  "docs/images/brand/undo-dark.png": {
+   "page": "8f18df1189df7413ff65eb7a3b1b5ac4bff9217b65d53fa426402d6f42ef6852",
+   "png": "9fafd3aa80a501ea7d7e5bbc23f832725f9bfed4b33d1573aae2730452664003"
+  },
+  "docs/images/brand/undo-light.png": {
+   "page": "2b6d775bd83af1c23acfe6e940eccc6ee74e1357f1df3d8662d59867cd0313f2",
+   "png": "341bd12c5f4be7b0de437d59cf34bb2bd3365386a04e41c7bc5f1660ad837a6b"
+  },
+  "docs/images/brand/undo-mobile-dark.png": {
+   "page": "ee604eebcbc6c71b8b40bf02a44a5b9308c0f4436e89ccdcdc01f4ddb0fd7403",
+   "png": "5450142c752cd05e4143a0b38f85859dd8dcd155bfc62806b394f551b2ef2027"
+  },
+  "docs/images/brand/undo-mobile-light.png": {
+   "page": "6344dcd3dad68e1bdc02668d72aa4b711bf063ec95ff4b1b3925828c338f670c",
+   "png": "c063fc465827497201d4a938aff99c8afd8026bbaeeb5b3620774e1c9d12f524"
   },
   "docs/images/brand/verdict-strip-dark.png": {
    "page": "8a790bc5f78d6a409b79eafa0838082a4d485c5849a897e3beceeff235b7eaef",

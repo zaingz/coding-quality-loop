@@ -76,12 +76,24 @@ def screenshot(page: Path, w: int, h: int, png: Path) -> None:
 STATES = [w for _, w, _, _ in B.VERDICTS]
 
 
-def real_report() -> str:
-    """Run the product's own demo and return the report exactly as it prints it."""
-    with tempfile.TemporaryDirectory() as tmp:
-        done = subprocess.run([sys.executable, str(B.ROOT / "examples/comparison/demo.py"), "--later"],
-                              cwd=tmp, check=True, capture_output=True, text=True)
-    return done.stdout
+def real_report(work: Path) -> str:
+    """Keep the printed verdicts and the underlying observations from the same run."""
+    return subprocess.run([sys.executable, str(B.ROOT / "examples/comparison/demo.py"),
+                           "--later", "--out", str(work / "demo")], cwd=work,
+                          check=True, capture_output=True, text=True).stdout
+
+
+def chart_data(report: str, work: Path) -> dict:
+    # The console omits matching values. Read those from the saved reports,
+    # keyed by revision and effect, so a reordered comparison can't swap rows.
+    names = {sha: name for name, sha in re.findall(r"^(\w+) = ([0-9a-f]{9})$", report, re.M)}
+    data = {}
+    for example in ("missing", "undo", "queue"):
+        result = json.loads((work / "demo" / f"{example}.json").read_text())
+        for comparison in result["comparisons"]:
+            name = names[comparison["candidate"][:9]]
+            data[name] = {o["effect"]: (claim, o) for claim in comparison["claims"] for o in claim["observations"]}
+    return data
 
 
 def parse(report: str) -> dict:
@@ -264,6 +276,80 @@ main{{display:grid;grid-template-columns:{g["width"]}px 1fr;column-gap:72px;padd
 def cell_attrs(rev: str, state: str, crit: str = "") -> str:
     """Which verdict a drawn mark claims, so the check can compare it with the report."""
     return f'data-rev="{esc(rev)}" data-crit="{html.escape(crit)}" data-state="{esc(state)}"'
+
+
+# ---- README charts --------------------------------------------------------------------------------
+def chart(theme: str, name: str, data: dict, compact: bool) -> str:
+    t = B.theme(theme)
+    rows = []
+    if name == "undo":
+        headers = ("Sequences passed", "No push after Undo?") if compact else (
+            "Undo simulation", "Sequences passed", "No push after Undo?")
+        labels = {"missed": "Check chat", "leak": "Also check push", "fixed": "Fix delivery"}
+    else:
+        undo_ms = 5000
+        headers = ("Push at recipient", "No leak on Undo?") if compact else (
+            "Change", "Push at recipient", f"Undo at {undo_ms // 1000} s", "No leak on Undo?")
+        labels = {"fast": "Faster push", "long": "Longer Undo", "combined": "Merged", "resolved": "Fixed"}
+    for rev, label in labels.items():
+        if name == "undo":
+            claim, _ = data[rev]["push"]
+            _, obs = data[rev]["sequences_passed"]
+            passed, total = obs["candidate"]["actual"], obs["want"]
+            plot = (f'<div class="bar"><i style="width:{100 * passed / total:.3f}%"></i></div>'
+                    f'<strong>{passed} / {total}</strong>')
+        else:
+            claim, obs = data[rev]["disclosure"]
+            reading = obs["candidate"]
+            facts = reading["facts"]
+            end = reading["window_ms"]
+            times = facts["Push times for the 5 s attempt (ms)"]
+            marker = "".join(f'<i style="left:{100 * ms / end:.3f}%">{ms / 1000:g} s</i>' for ms in times)
+            accepted = "Accepted" if facts["Undo at 5 s accepted"] else "Refused"
+            if compact:
+                accepted = f"Undo {accepted.lower()} at {undo_ms // 1000} s"
+            plot = (f'<div class="axis"><b style="left:{100 * undo_ms / end:.3f}%"></b>'
+                    f'{marker or "<span>No push</span>"}</div><div>{accepted}</div>')
+        state = claim["state"]
+        rows.append(f'<div class="row"><strong>{label}</strong>{plot}'
+                    f'<div class="result" {cell_attrs(rev, state, claim["criterion"])}>'
+                    f'{B.glyph(B.KEY[state], 50, t)}{mono(state)}</div></div>')
+    head = "".join(f"<div>{h}</div>" for h in headers)
+    body = f'<main class="{name}"><header>{head}</header>{"".join(rows)}</main>'
+    css = """
+main{padding:22px 26px;font-size:42px;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
+header,.row{display:grid;align-items:center;gap:34px;border-top:2px solid var(--rule);padding:24px 0}
+header{font-size:36px;color:var(--ink2);border-top:4px solid var(--ink)}
+.row:last-child{border-bottom:2px solid var(--rule)}
+strong{font-weight:650}
+.result{display:flex;align-items:center;gap:14px}
+.mono{font-size:37px;font-weight:560}
+.undo>*{grid-template-columns:400px 1fr 238px 385px}
+.undo header div:nth-child(2){grid-column:span 2}
+.undo strong:nth-child(3){text-align:right;padding-right:28px}
+.bar{height:34px;background:var(--sheet2)}
+.bar i{display:block;height:100%;background:var(--ink)}
+.merge>*{grid-template-columns:315px 1fr 260px 385px}
+.axis{position:relative;height:4px;background:var(--rule);margin-right:26px}
+.axis b{position:absolute;top:-20px;height:44px;border-left:4px solid var(--ink2)}
+.axis span,.axis i{position:absolute;top:2px;transform:translateY(-50%);background:var(--ground);
+  padding:0 12px;font-style:normal;font-size:36px}
+.axis span{right:8%;color:var(--ink2)}
+.axis i{transform:translate(-50%,-50%);font-weight:700;border:3px solid var(--ink)}
+"""
+    if compact:
+        css += """
+main{zoom:2;font-size:36px;padding:20px 16px}
+main.undo>*,main.merge>*{grid-template-columns:1fr 362px;gap:18px 28px}
+header{font-size:34px}
+.undo header div:nth-child(2){grid-column:auto}
+.row .result{grid-row:1;grid-column:2}
+.mono{font-size:34px}
+.row>:nth-child(3){font-size:34px;color:var(--ink2)}
+.axis{margin:0}
+.axis i,.axis span{font-size:30px;padding:0 8px}
+"""
+    return page(headers[0], W_README, None, t, body, css, radius=28)
 
 
 # ---- Verdict strip: one promise across three revisions (docs/outcomes.md) ------------------------------
@@ -743,10 +829,12 @@ def svg_files() -> dict[Path, str]:
     }
 
 
-def html_pages(rep: dict) -> dict[str, tuple[str, int, int | None]]:
+def html_pages(rep: dict, data: dict) -> dict[str, tuple[str, int, int | None]]:
     """README art and the social card: measured in Chrome, then checked."""
     s = story(rep)
     return {
+        **{f"{name}{size}-{theme}": (chart(theme, name, data, compact=bool(size)), W_README, None)
+           for name in ("undo", "merge") for size in ("", "-mobile") for theme in ("light", "dark")},
         "readme-hero-light": (hero("light"), W_README, None),
         "readme-hero-dark": (hero("dark"), W_README, None),
         "diagram-light": (matrix("light", rep), W_README, None),
@@ -821,7 +909,7 @@ def build(report: str, work: Path, shoot: bool) -> tuple[dict, dict, dict]:
     if shoot:
         for path, text in svg_files().items():
             path.write_text(text)
-    results, pages, logos = {}, html_pages(rep), logo_pages()
+    results, pages, logos = {}, html_pages(rep, chart_data(report, work)), logo_pages()
     for name, (doc, w, h) in pages.items():
         f = work / f"{name}.html"
         f.write_text(doc)
@@ -851,8 +939,8 @@ def main(argv=None) -> int:
     if args.wordmark:
         B.write_wordmark()
     import check  # noqa: E402  (kept beside this file)
-    report = real_report()
     with tempfile.TemporaryDirectory() as tmp:
+        report = real_report(Path(tmp))
         results, pages, logos = build(report, Path(tmp), shoot=not args.check)
         failures = check.run(report, results, pages, logos, Path(tmp))
     for line in failures:

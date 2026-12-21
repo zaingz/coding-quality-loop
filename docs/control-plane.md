@@ -16,6 +16,26 @@ a verdict or approves a release.
 The screenshots use synthetic activity. The comparison comes from the
 [Undo demo](outcomes.md#try-a-real-change).
 
+## Recreate the Undo report
+
+From a CQL checkout on macOS or Linux with Git, Python 3.10+ and Node.js 22+,
+run this in a terminal. The demo creates disposable projects and installs
+the helpers in those copies. The dashboard indexes the example project.
+
+```sh
+work=$(mktemp -d)
+python3 examples/comparison/demo.py --out "$work/demo"
+cd "$work/demo/undo"
+echo "$work/demo/undo.json"
+npx coding-quality-loop@8 dashboard
+```
+
+Open the address printed by the last command. Choose **Outcomes → Open report**
+and select the `undo.json` path printed above it. On macOS press **⌘⇧G**
+in the file picker to paste the path. The first comparison shows the preview
+at 10,000 ms. Expand the same row in the second comparison to see no push
+through 13,000 ms. Stop the server with Ctrl+C.
+
 ## Open an outcome report
 
 In a disposable project with a [pinned agreement](outcomes.md), choose a trusted
@@ -31,7 +51,10 @@ stays in the tab. Reading it runs no commands and uploads nothing. Clear the
 report or reload to discard it. A file can be edited. Check the revision IDs
 and replay from trusted source before relying on it.
 
-![A push at 10,000 ms contradicts the promise even though chat cancellation worked](images/control-plane-outcomes.jpg)
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="images/control-plane-outcomes-dark.jpg">
+  <img src="images/control-plane-outcomes.jpg" width="830" alt="A push at 10,000 ms contradicts the promise even though chat cancellation worked.">
+</picture>
 
 ## Trace a task
 

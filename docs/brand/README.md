@@ -66,6 +66,8 @@ from the name.
 | `lockup-light.svg`, `lockup-dark.svg` (+ `.png`) | mark and name together |
 | `header-light.png`, `header-dark.png` | Compact README header with an opaque background for phones |
 | `../images/brand/readme-hero-{light,dark}.png` | README header, 1660 px wide (2x of GitHub's 830 px column) |
+| `../images/brand/undo-{light,dark}.png` | Sequences passed and the separate promise about recipient notifications |
+| `../images/brand/merge-{light,dark}.png` | Push times and the result of Undo on each branch, their merge and the correction |
 | `../images/brand/diagram-{light,dark}.png` | Outcome guide diagram: every Undo promise across missed, leak and fixed |
 | `../images/brand/verdict-strip-{light,dark}.png` | one promise's time window across the three revisions, for `docs/outcomes.md` and the film's leak beat |
 | `../images/brand/orchestrator-{light,dark}.png` | Field guide orchestrator layer: the main session hands a brief to the implementer and to the reviewer, a different model family |
@@ -139,12 +141,17 @@ no ticks. Promises may stay blue in the film, since nothing there is clickable.
 
 ## The README header
 
-Use the [live README](../../README.md) as the source for the header. The
-`<picture>` selects the wordmark alone on narrow screens so the legend stays
-readable as text in the example. On larger screens it uses the full hero.
-Both have light and dark variants with their own backgrounds. GitHub can use a different theme from the device. The three badges link to the version,
-license and live checks. Keep the `version-X.Y.Z` badge in sync with the
+The [README](../../README.md) uses the compact lockup at all widths.
+Each `<picture>` selects a light or dark version. GitHub can use a different
+theme from the device. Keep the `version-X.Y.Z` badge in sync with the
 release. The release parity check reads it.
+
+The README charts use saved observations from the same demo run as the
+verdict marks. At 600 px and below, the `-mobile` variants stack each row
+to keep the labels readable. The bar length shows how many sequences satisfied the checks
+in that revision. The verdict beside it concerns only the cancelled push.
+The merge timeline plots push events over the observed window. Its vertical
+line marks the five-second Undo attempt.
 
 The [outcome guide](../outcomes.md) pairs the single promise strip with an
 expandable matrix of all seven promises. The guide also tells the story in
@@ -189,9 +196,9 @@ Don't:
 
 ## Regenerate
 
-`python3 docs/brand/src/build.py` runs `python3 examples/comparison/demo.py --later` in a
-temporary folder and takes the Undo report exactly as it prints it. It builds the pages and the
-SVGs, renders them with headless Chrome, writes every file above plus `manifest.json`, and runs
+`python3 docs/brand/src/build.py` runs `python3 examples/comparison/demo.py --later --out`
+with a temporary destination. It reads the printed report and the saved JSON,
+builds the pages and SVGs, renders them with headless Chrome, writes every file above plus `manifest.json`, and runs
 the checks. Two rebuilds give byte-identical files, also from another checkout path. If the
 report loses the `missed`, `leak` or `fixed` revisions, a promise's verdict, the unknown promise
 in `missed` or an expected detail line, the build stops and says what to update.
