@@ -107,6 +107,8 @@ class Delivery(unittest.TestCase):
                     body = body.split("\n---\n\n", 1)[1]
                 self.assertEqual(body, prompt)
         self.assertIn(f"{len(prompt.split())}-word prompt", (ROOT / "README.md").read_text())
+        # GitHub leaves 159 px for the text beside its copy button at a 320 px viewport.
+        self.assertLessEqual(max(map(len, prompt.splitlines())), 19)
 
     def test_clone_has_no_active_host_setup(self):
         # Keep local opt-ins out of the source users clone, even on a maintainer's machine.

@@ -6,14 +6,14 @@ Copy one question into a code review or team chat. Let people guess before openi
 All six tests passed. I tapped Undo and the message disappeared.
 How would you prove the other person never saw it?
 
-https://github.com/zaingz/coding-quality-loop#how-the-loop-works
+https://github.com/zaingz/coding-quality-loop#user-content-how-the-loop-works
 ```
 
 ```text
 Our two invoice tests catch one of three rounding mistakes.
 Can you catch all three by changing just two digits?
 
-https://github.com/zaingz/coding-quality-loop#run-the-demo
+https://github.com/zaingz/coding-quality-loop#user-content-run-the-demo
 ```
 
 ## Try it on your next change

@@ -3,14 +3,23 @@
 Paste this under a bug report in any coding agent.
 
 ```text
-What wrong fix would pass the obvious
-test? Pick a real example that exposes
-it. At a cutoff, check just below,
-exactly on it and just above.
+What wrong fix
+would pass the
+obvious test?
+Pick a real example
+that exposes it.
 
-Make the smallest safe change.
-Show what failed before, what passes
-now, what still works and what you
+At a cutoff, check
+just below,
+exactly on it
+and just above.
+
+Make the smallest
+safe change.
+Show what failed
+before, what passes
+now, what still
+works and what you
 couldn't verify.
 ```
 
@@ -21,8 +30,8 @@ npx coding-quality-loop@8
 ```
 
 No project setup, Python, Git, or model account required to print it.
-[Try the two-digit puzzle](https://github.com/zaingz/coding-quality-loop#run-the-demo)
-or [watch Undo fail](https://github.com/zaingz/coding-quality-loop#six-tests-pass-the-message-still-gets-through).
+[Try the two-digit puzzle](https://github.com/zaingz/coding-quality-loop#user-content-run-the-demo)
+or [watch Undo fail](https://github.com/zaingz/coding-quality-loop#user-content-six-tests-pass-the-message-still-gets-through).
 
 **Upgrading from v7?** The bare command used to start setup. Scripts that
 install CQL must now say `init`. For the Git pre-commit hook, opt in with

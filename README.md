@@ -12,18 +12,27 @@ Coding Quality Loop is a 47-word prompt for catching fixes that look right and s
 Paste this under a bug report in any coding agent. No setup needed.
 
 ```text
-What wrong fix would pass the obvious
-test? Pick a real example that exposes
-it. At a cutoff, check just below,
-exactly on it and just above.
+What wrong fix
+would pass the
+obvious test?
+Pick a real example
+that exposes it.
 
-Make the smallest safe change.
-Show what failed before, what passes
-now, what still works and what you
+At a cutoff, check
+just below,
+exactly on it
+and just above.
+
+Make the smallest
+safe change.
+Show what failed
+before, what passes
+now, what still
+works and what you
 couldn't verify.
 ```
 
-[Copy as plain text](https://raw.githubusercontent.com/zaingz/coding-quality-loop/main/assets/prompts/drop-in-prompt.md) · [Use it every day](#quickstart) · [Watch 58 seconds](#six-tests-pass-the-message-still-gets-through) · [More examples](examples/)
+[Plain text](https://raw.githubusercontent.com/zaingz/coding-quality-loop/main/assets/prompts/drop-in-prompt.md) · [Use it every day](#quickstart) · [Watch 58 seconds](#six-tests-pass-the-message-still-gets-through) · [More examples](examples/)
 
 ## How the loop works
 
