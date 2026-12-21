@@ -28,7 +28,7 @@ jobs:
           BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
         run: python3 scripts/quality_loop.py diff-audit --base "$BASE"
       - name: Byte-compile helper and eval harness
-        run: python3 -m py_compile scripts/*.py evals/*.py hosts/*/*.py skills/test-integrity-gate/scripts/*.py
+        run: python3 -m py_compile scripts/*.py evals/*.py hosts/*/*.py skills/test-integrity-gate/scripts/*.py .github/actions/test-integrity/*.py
       - name: Validate example orchestration config
         run: python3 scripts/quality_loop.py check-config assets/quality-loop.config.example.json
       - name: Validate dogfood orchestration config (routing + heterogeneity)

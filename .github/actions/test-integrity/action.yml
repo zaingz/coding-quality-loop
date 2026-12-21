@@ -1,0 +1,81 @@
+name: CQL test integrity
+description: Check whether a pull request's changed Python tests fail on the pre-change code. Python and pytest only.
+inputs:
+  test-command:
+    description: pytest command. The action appends the changed test files and --junitxml. Runs in each tree with that tree's source first on PYTHONPATH.
+    default: python -m pytest
+  base:
+    description: Pre-change commit or branch. Defaults to the pull request base.
+    default: ""
+  head:
+    description: Commit with the proposed change. Defaults to the checked-out commit.
+    default: HEAD
+  python-version:
+    description: Python version for actions/setup-python. Set to an empty string to use the runner's Python.
+    default: "3.12"
+  install-command:
+    description: Installs the project and pytest from the checkout. Prefer a non-editable install so the old-code run cannot import new code.
+    default: python -m pip install . pytest
+  fail-on-non-discriminating:
+    description: Fail the step when a changed test passes on the pre-change code. Advisory by default.
+    default: "false"
+  working-directory:
+    description: Directory inside the Git checkout to run from.
+    default: .
+  timeout:
+    description: Seconds allowed for each test run.
+    default: "900"
+outputs:
+  discriminating:
+    description: Changed tests that fail on the pre-change code.
+    value: ${{ steps.check.outputs.discriminating }}
+  non-discriminating:
+    description: Changed tests that pass on the pre-change code.
+    value: ${{ steps.check.outputs.non-discriminating }}
+  checked:
+    description: Changed tests reported.
+    value: ${{ steps.check.outputs.checked }}
+  overall:
+    description: Whole-run result for the changed test files. One of "fails on base", "passes on base" or "no verdict".
+    value: ${{ steps.check.outputs.overall }}
+  report:
+    description: Path to the JSON report.
+    value: ${{ steps.check.outputs.report }}
+runs:
+  using: composite
+  steps:
+    - if: ${{ inputs.python-version != '' }}
+      uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+      with:
+        python-version: ${{ inputs.python-version }}
+    - name: Install the project
+      if: ${{ inputs.install-command != '' }}
+      shell: bash
+      working-directory: ${{ inputs.working-directory }}
+      env:
+        QL_INSTALL: ${{ inputs.install-command }}
+      run: bash -euo pipefail -c "$QL_INSTALL"
+    - name: Run changed tests on the old code and on the PR
+      id: check
+      shell: bash
+      working-directory: ${{ inputs.working-directory }}
+      env:
+        QL_BASE: ${{ inputs.base || github.event.pull_request.base.sha }}
+        QL_HEAD: ${{ inputs.head }}
+        QL_COMMAND: ${{ inputs.test-command }}
+        QL_STRICT: ${{ inputs.fail-on-non-discriminating }}
+        QL_TIMEOUT: ${{ inputs.timeout }}
+      run: |
+        set -euo pipefail
+        if [[ -z "$QL_BASE" ]]; then
+          echo "::error::No base commit. Set the base input outside pull_request events."
+          exit 2
+        fi
+        report=$(mktemp "$RUNNER_TEMP/cql-test-integrity-XXXXXX.json")
+        echo "report=$report" >> "$GITHUB_OUTPUT"
+        args=(--base "$QL_BASE" --head "$QL_HEAD" --command "$QL_COMMAND"
+              --timeout "$QL_TIMEOUT" --json "$report" --summary "$GITHUB_STEP_SUMMARY")
+        if [[ "$QL_STRICT" == "true" ]]; then args+=(--fail-on-non-discriminating); fi
+        py=$(command -v python || command -v python3)
+        args+=(--python "$py")
+        "$py" "$GITHUB_ACTION_PATH/check_pr_tests.py" "${args[@]}"

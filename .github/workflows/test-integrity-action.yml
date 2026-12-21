@@ -1,0 +1,92 @@
+name: test integrity action
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  fixture:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          path: cql
+          persist-credentials: false
+      - name: Build the fixture repo (start, fix, refactor, quiet)
+        run: |
+          cql/.github/actions/test-integrity/make_fixture.sh "$RUNNER_TEMP/fixture"
+          # A shallow clone at "refactor", like the default actions/checkout.
+          git clone -q --depth 1 --branch refactor "file://$RUNNER_TEMP/fixture" "$RUNNER_TEMP/shallow"
+          echo "FIX_SHA=$(git -C "$RUNNER_TEMP/fixture" rev-parse fix)" >> "$GITHUB_ENV"
+
+      - name: New test fails on base
+        id: good
+        uses: ./cql/.github/actions/test-integrity
+        with:
+          working-directory: ${{ runner.temp }}/fixture
+          base: start
+          head: fix
+          install-command: python -m pip install pytest
+      - name: New test passes on base
+        id: weak
+        uses: ./cql/.github/actions/test-integrity
+        with:
+          working-directory: ${{ runner.temp }}/fixture
+          base: fix
+          head: refactor
+          install-command: ""
+      - name: Strict mode fails on a test that passes on base
+        id: strict
+        continue-on-error: true
+        uses: ./cql/.github/actions/test-integrity
+        with:
+          working-directory: ${{ runner.temp }}/fixture
+          base: fix
+          head: refactor
+          install-command: ""
+          fail-on-non-discriminating: "true"
+      - name: Changed pytest settings are carried onto base
+        id: config
+        uses: ./cql/.github/actions/test-integrity
+        with:
+          working-directory: ${{ runner.temp }}/fixture
+          base: refactor
+          head: quiet
+          install-command: ""
+      - name: Shallow checkout fetches the base
+        id: shallow
+        uses: ./cql/.github/actions/test-integrity
+        with:
+          working-directory: ${{ runner.temp }}/shallow
+          base: ${{ env.FIX_SHA }}
+          install-command: ""
+
+      - name: Assert the expected outcomes
+        env:
+          GOOD: ${{ steps.good.outputs.discriminating }}/${{ steps.good.outputs.non-discriminating }}
+          WEAK: ${{ steps.weak.outputs.discriminating }}/${{ steps.weak.outputs.non-discriminating }}
+          STRICT: ${{ steps.strict.outcome }}
+          SHALLOW: ${{ steps.shallow.outputs.discriminating }}/${{ steps.shallow.outputs.non-discriminating }}
+          CONFIG: ${{ steps.config.outputs.discriminating }}/${{ steps.config.outputs.non-discriminating }}/${{ steps.config.outputs.overall }}
+          OVERALL: ${{ steps.good.outputs.overall }}/${{ steps.weak.outputs.overall }}
+          REPORT: ${{ steps.good.outputs.report }}
+        run: |
+          set -euo pipefail
+          echo "good=$GOOD weak=$WEAK strict=$STRICT shallow=$SHALLOW config=$CONFIG overall=$OVERALL"
+          test "$GOOD" = "1/0"
+          test "$WEAK" = "0/1"
+          test "$STRICT" = "failure"
+          test "$SHALLOW" = "0/1"
+          test "$CONFIG" = "1/0/fails on base"
+          test "$OVERALL" = "fails on base/passes on base"
+          python3 - "$REPORT" <<'PY'
+          import json, sys
+          tests = json.load(open(sys.argv[1]))["tests"]
+          assert [(t["test"], t["verdict"]) for t in tests] == [
+              ("tests/test_calc.py::test_add_positive", "fails on base")
+          ], tests
+          PY
