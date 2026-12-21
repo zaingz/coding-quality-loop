@@ -19,11 +19,13 @@ engine is involved.
 Any Agent Skills compatible host:
 
 ```bash
-npx skills add zaingz/coding-quality-loop --skill test-integrity-gate
+npx skills@1.12.1 add zaingz/coding-quality-loop --skill test-integrity-gate
 ```
 
 The `skills` CLI needs Node.js 22.20 or newer. On Node.js 20 it stops with
 `Map.groupBy is not a function`.
+The version is pinned, as in the [quickstart](../../docs/quickstart.md#keep-it-handy). Without it, `npx` can reuse an
+older cached `skills`, which reports `No matching skills found`.
 
 Claude Code plugin marketplace:
 
