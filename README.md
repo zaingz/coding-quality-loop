@@ -110,8 +110,8 @@ npx coding-quality-loop@8
 | A costly mistake could slip through | [Have a fresh reviewer predict a failure](references/reviewer-checklists.md) |
 | People keep skipping an agreed check | [Preview project hooks](docs/quickstart.md#b-install-in-your-project) and [review the costs](docs/guide.md#what-the-loop-costs) |
 
-**Upgrading from v7?** The bare command now prints text and leaves your project alone.
-Use `init` to install and `add git` to opt into the pre-commit hook. [Migration and removal](docs/quickstart.md)
+**Have v7 installed?** Keep `@8` in the command. Without it, `npx` can run the
+local v7 installer and add a Git hook. [Upgrade or remove v7](docs/quickstart.md#upgrading-from-v7)
 
 ## Contribute
 

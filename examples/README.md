@@ -20,6 +20,9 @@ A view can hide duplicate rows. Lose the response **after** the first save. Retr
 the same draft from both tabs, then reopen. Expect the original order number and
 one stored order. A new draft with the same items should produce a new order.
 
+[Download the checkout puzzle](https://github.com/zaingz/coding-quality-loop/releases/download/v8.0.0/CQL.html)
+and open it offline. Switch from **Right away** to **After a restart**. Which fix would you ship?
+
 </details>
 
 <details>

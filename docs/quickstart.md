@@ -56,7 +56,10 @@ and [all hosts](guide.md#install--use-matrix).
 
 ## Upgrading from v7
 
-The bare command prints text. Existing hooks keep running until you remove them.
+Use `npx coding-quality-loop@8` to print the prompt. If your project depends on v7,
+omitting `@8` can run the old installer and add a Git hook. Printing the prompt
+leaves existing installations and hooks in place.
+
 Update scripts that relied on automatic setup to use `init --host <host>` explicitly.
 Options like `--yes` on their own now fail.
 
