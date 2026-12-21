@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Prove a focused test fails on base source and passes on current source."""
+"""Compare command exit codes. The old failure still needs inspection."""
 
 from __future__ import annotations
 
@@ -109,7 +109,10 @@ def report(
     test_paths: list[str] | None = None,
 ) -> int:
     print(json.dumps({
+        "scope": "command_exit_codes_only",
         "status": status,
+        "review_required": ("Confirm the old assertion saw the bug. A setup error can also pass this check."
+                            if status == "pass" else None),
         "reason": reason,
         "old_code_with_proposed_tests": old,
         "current_code": current,

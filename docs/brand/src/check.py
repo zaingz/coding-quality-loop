@@ -8,7 +8,7 @@ What they hold true:
 - Monospace is verbatim: every mono string, and every element marked data-v, appears word for
   word in the real report, README.md or docs/outcomes.md.
 - The explainer art (orchestrator, loop, gates) says only what the repo says: every text node is
-  word for word from docs/guide.md, SKILL.md, references/agentic-orchestration.md or the helper
+  word for word from docs/guide.md, hosts/claude-code/installed-skill.md, references/agentic-orchestration.md or the helper
   scripts (a first letter may change case), and its mono strings are verbatim from those files.
 - On the gates art each gate's mark matches its word (PASS is ■, FAIL is ⊠, in the pixels too),
   and the overall result is FAIL exactly when a gate fails.
@@ -37,7 +37,7 @@ import build
 
 SOURCES = [B.ROOT / "README.md", B.ROOT / "docs" / "outcomes.md"]
 EXPLAINER = ("orchestrator", "loop", "gates")
-EXPLAINER_SOURCES = [B.ROOT / f for f in ("docs/guide.md", "SKILL.md", "references/agentic-orchestration.md",
+EXPLAINER_SOURCES = [B.ROOT / f for f in ("docs/guide.md", "hosts/claude-code/installed-skill.md", "references/agentic-orchestration.md",
                                           "scripts/quality_loop.py", "scripts/quality_loop_reality.py")]
 GLOW = re.compile(r"(?i)<filter\b|feGaussianBlur|feDropShadow|drop-shadow\(")
 GATE_MARK = {"PASS": "sup", "FAIL": "con"}
@@ -331,7 +331,7 @@ def run(report: str, results: dict, pages: dict, logos: dict, work: Path) -> lis
         if explainer:
             for s in {norm(w) for w in m["words"]}:
                 if re.search(r"\w", s) and not said(s, repo_plain):
-                    fails.append(f"{name}: not word for word from docs/guide.md, SKILL.md, the orchestration "
+                    fails.append(f"{name}: not word for word from docs/guide.md, hosts/claude-code/installed-skill.md, the orchestration "
                                  f"reference or the helper scripts: {s!r}")
         if m["minFont"] is None or m["minFont"] < FLOOR:
             fails.append(f"{name}: smallest text is {m['minFont']} px, floor is {FLOOR} px at 2x")

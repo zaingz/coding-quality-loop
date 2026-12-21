@@ -8,14 +8,14 @@ __pycache__/
 # under .quality-loop/memory/ is intentionally kept; these ad-hoc run dirs are not.
 .quality-loop/readme-rebuild-*/
 
-# A clone is inert. Only the templates under hosts/ belong in Git.
-.claude/settings.json
-.claude/agents/
-.claude/settings.json.bak
-.claude/skills/
+# Local installations stay out of Git. Keep host examples under examples/.
+/.claude/settings.json
+/.claude/agents/
+/.claude/settings.json.bak
+/.claude/skills/
 .codex/
-.cursor/
-.factory/droids/
+/.cursor/
+/.factory/droids/
 .pi/
 .pre-commit-config.yaml
 .pre-commit-config.yaml.bak

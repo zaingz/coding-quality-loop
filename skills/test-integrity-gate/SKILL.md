@@ -1,40 +1,26 @@
 ---
 name: test-integrity-gate
-description: "Use when AI-written code or tests claim green and you need deterministic proof that the new test catches the old bug."
+description: "Replay a focused regression test on old and current code, then inspect why it failed."
 license: MIT
-compatibility: "Requires git and Python 3.10+. No Python packages or model-specific runtime."
+compatibility: "Requires Git and Python 3.10+."
 ---
 
 # Test Integrity Gate
 
-Your agent's green tests may be lying. This gate checks the important question:
-**does the proposed test fail against the old code?**
+Use a trusted checkout and a focused test command. This runs project code.
+From the project root, replace `<skill-root>` with the installed skill directory
+and `<base>` with the task-start commit or merge base.
 
-## Run
-
-From the repository root:
-
-```bash
-python3 "<skill-root>/scripts/test_integrity.py" --base <base-ref> --command "<focused test command>"
+```sh
+python3 "<skill-root>/scripts/test_integrity.py" --base <base> --command "<focused test command>"
 ```
 
-Replace `<skill-root>` with this skill's installed directory. Use the merge
-target or task-start commit as `<base-ref>`, not the current `HEAD`.
-
-## Decision
-
-For preservation, the same observation should hold on both builds. Use
-`python3 "<skill-root>/scripts/quality_loop_compare.py" --base <sha> --json`
-for the optional advisory comparison with a pinned example. Read the
-bundled README first. Keep the default repair check below separate.
-
-- **PASS** only when the command fails against the base source with the proposed
-  test files overlaid, then passes in the current working tree.
-- **FAIL** when it passes against old source, fails now, times out, or the
-  worktree cannot be built. "Not proven" never counts as success.
-- Separately inspect the diff for edited expected values, weakened matchers,
-  removed assertions, skips, or lower coverage thresholds. Those are review
-  clues; replay is the blocking proof.
-
-For completion contracts, independent review, diff scope, and CI receipts, use
-the full [Coding Quality Loop](https://github.com/zaingz/coding-quality-loop).
+1. `status: pass` means the command failed with the proposed tests on old code
+   and passed on current code. Every other result leaves the repair unverified.
+2. Inspect the old failure. Quote the relevant assertion and wrong value.
+   A missing import, timeout or unrelated failure cannot establish the bug.
+   If the evidence is missing, report the gap. Check for edited expectations,
+   skipped assertions or reduced coverage.
+3. Verify preserved behavior separately. It should pass on **both** versions.
+   For named Python unittest observations, the [comparison](README.md#optional-observed-comparison)
+   separates repairs from preservation and reports missing observations as unknown.

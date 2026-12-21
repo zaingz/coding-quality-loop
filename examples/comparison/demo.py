@@ -174,9 +174,12 @@ def main():
             if args.out:
                 install(repo, "codex")
             if name == "undo":
-                print("Undo at 9,999 ms. Did the recipient get a preview?", flush=True)
+                print("Before adding the missing receiver check" if detailed else
+                      "Undo at 9,999 ms. Did the recipient get a preview?", flush=True)
                 report(repo, "missing", "gap_base", ["missed"])
-            elif name == "queue":
+                if detailed:
+                    print("Same implementation, now observed at the receiver", flush=True)
+            elif name == "queue" and not detailed:
                 print("\nFaster notifications + longer Undo. Any preview for a cancelled message?", flush=True)
             report(repo, name, base, revisions)
         if not detailed:

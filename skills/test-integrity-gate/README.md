@@ -1,6 +1,7 @@
 # Test Integrity Gate
 
-**Prove the new test fails against the old code before trusting green.**
+**Did the same command fail before and pass after?** Inspect the old failure
+before trusting it. An import error and a wrong invoice total both exit nonzero.
 
 ![Test Integrity Gate terminal demo](assets/demo.svg)
 
@@ -39,8 +40,10 @@ python3 scripts/test_integrity.py \
   --command "pytest tests/test_checkout.py::test_retries_once"
 ```
 
-Exit `0` means the old command failed and the current one passed. Inspect
-the reason. A setup failure can produce the same sequence.
+Exit `0` and `status: pass` cover command exit codes only. Read the old
+output in `old_code_with_proposed_tests`. Look for the expected assertion
+and actual value. If you see a missing dependency or the output was truncated
+before the relevant lines, the repair is still unverified.
 
 ## Optional observed comparison
 
@@ -82,4 +85,4 @@ Read the advisory states in JSON, never infer support from the exit code.
 
 The full [Coding Quality Loop](https://github.com/zaingz/coding-quality-loop)
 adds contracts, scope checks, evidence re-execution, independent review, and CI
-gates around this proof.
+gates for teams that opt in.

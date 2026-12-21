@@ -108,6 +108,12 @@ class Delivery(unittest.TestCase):
                 self.assertEqual(body, prompt)
         self.assertIn(f"{len(prompt.split())}-word prompt", (ROOT / "README.md").read_text())
 
+    def test_clone_has_no_active_host_setup(self):
+        # Keep local opt-ins out of the source users clone, even on a maintainer's machine.
+        tracked = invoke(ROOT, "git", "ls-files", "--", ".claude/settings.json",
+                         ".claude/agents", ".claude/skills", ".codex/hooks.json")
+        self.assertEqual(tracked, "")
+
     def test_readme_examples(self):
         rounding = invoke(self.root, sys.executable, "-B", ROOT / "examples/rounding.py")
         # Both sets accept the intended rule. The second distinguishes all alternatives.
@@ -236,6 +242,24 @@ class Delivery(unittest.TestCase):
         output = invoke(repo, sys.executable, str(directory / "scripts/test_integrity.py"),
                         "--base", "shared", "--command", "python3 test_delay.py")
         self.assertEqual(json.loads(output)["status"], "pass")
+
+    def test_exit_codes_do_not_establish_the_cause(self):
+        from run_compare_evals import fixture, commit
+        repo = fixture(self.root / "setup", "invoice")
+        test = repo / "test_invoice.py"
+        test.write_text("import billing_helper\n" + test.read_text())
+        commit(repo, "start")
+        (repo / "billing_helper.py").write_text("# Only available after the update\n")
+        test.write_text(test.read_text() + "\n# Same price check, different setup\n")
+        commit(repo, "after")
+        self.assertEqual(git(repo, "diff", "start", "--", "invoice.py"), "")
+        report = json.loads(invoke(repo, sys.executable, STANDALONE / "scripts/test_integrity.py",
+                                   "--base", "start", "--command", "python3 -m unittest test_invoice.Invoice.test_single"))
+        self.assertIn("ModuleNotFoundError", report["old_code_with_proposed_tests"]["stderr_tail"])
+        self.assertEqual(report["current_code"]["state"], "pass")
+        self.assertEqual(states(compare(repo, "after"))[1], "unknown")
+        self.assertEqual(report["scope"], "command_exit_codes_only")
+        self.assertIn("setup", report["review_required"])
 
     def test_existing_criteria_in_action_and_replay_without_install(self):
         from run_compare_evals import fixture, commit, invoice, RECORD
