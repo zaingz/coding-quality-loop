@@ -48,7 +48,7 @@ For a spelling fix, read the diff and stop.
 
 ## An invoice that’s off by one cent
 
-Try the [puzzle](../README.md#run-the-demo) with Python 3.10+ from the CQL checkout.
+Try the [puzzle](../README.md#the-two-digit-puzzle) with Python 3.10+ from the CQL checkout.
 
 ```sh
 python3 -B examples/rounding.py

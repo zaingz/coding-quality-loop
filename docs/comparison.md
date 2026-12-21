@@ -13,6 +13,29 @@ still get through and show how the extra step catches it.
 | People disagree about what two revisions actually did | Compare [named Python unittest observations](outcomes.md). | Both sides are visible for the behavior you care about. Missing evidence stays open. |
 | The same agreed check keeps getting skipped or a review goes stale | Try [project checks](quickstart.md#b-install-in-your-project) in a disposable checkout. | The correct change passes, the known mistake fails for the right reason and removal works. |
 
+## One skill install
+
+In a fresh Git project we gave a Codex agent this request followed by the
+[README setup prompt](../README.md#quickstart).
+
+> The score badge should change to Advanced when the score reaches ten, but I still see Beginner. Fix it.
+
+The Python function returned `Beginner` for `score <= 10` and `Advanced`
+otherwise. The existing test checked scores 1 and 20. Both passed.
+The agent installed the [v8.0.0 skill](https://github.com/zaingz/coding-quality-loop/blob/v8.0.0/SKILL.md)
+in `.agents/skills/coding-quality-loop/`, added a boundary test and changed
+`<= 10` to `< 10`. We compared the installed file byte for byte with the
+release and reran the test against all three rules below.
+
+| Beginner when | 9 | 10 | 11 | New test |
+| --- | --- | --- | --- | --- |
+| `score <= 10` (original) | Beginner | **Beginner** | Advanced | Fails at 10 |
+| `score < 9` (changes too early) | **Advanced** | Advanced | Advanced | Fails at 9 |
+| `score < 10` (fix) | Beginner | Advanced | Advanced | Passes |
+
+This was one setup trial on an invented example. It checked the label function
+only. There was no visual interface or run without the skill for comparison.
+
 ## Evidence you can reproduce
 
 **Choosing inputs.** Run `python3 -B examples/rounding.py`. The first pair of

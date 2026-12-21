@@ -1,6 +1,6 @@
 # Quickstart
 
-[Use the prompt](#a-no-install--drop-in-prompt) · [Project checks](#b-install-in-your-project) · [Upgrade](#upgrading-from-v7) · [Remove](#remove-the-installation)
+[Try the prompt](#a-no-install--drop-in-prompt) · [Install the skill](#keep-it-handy) · [Full harness](#b-install-in-your-project) · [Upgrade](#upgrading-from-v7) · [Remove](#remove-the-installation)
 
 ## A. No install — drop-in prompt
 
@@ -12,21 +12,37 @@ For example, “Two tabs retried checkout. I see one confirmation. Make sure we 
 A useful answer counts saved orders, repeats the original request, then shows a genuinely
 new order can still be placed. A screenshot of one confirmation leaves the question open.
 
+With Node.js 22+, `npx coding-quality-loop@8` prints the plain text. On macOS,
+`npx coding-quality-loop@8 | pbcopy` copies it. [Keep the version if you have v7](#upgrading-from-v7).
+
 ### Keep it handy
 
-Choose one home. Merge the [Codex](../examples/codex/AGENTS.md) or
-[Claude Code](../examples/claude-code/CLAUDE.md) text into your existing project
-instructions, or save [SKILL.md](../SKILL.md) in a `coding-quality-loop` folder
-in your agent’s skills directory. [Cursor](../examples/cursor/) and [Pi](../examples/pi/)
-use the same prompt. No hooks or project records are required.
+For everyday use, [ask your agent to install the skill](../README.md#quickstart)
+or save [SKILL.md](../SKILL.md) at the project path below. The skill lets you
+call the same instructions by name. It needs no hooks or task records.
 
-With Node.js 22+, `npx coding-quality-loop@8` prints the plain text. On macOS,
-`npx coding-quality-loop@8 | pbcopy` copies it. Read the text before adding it
-to a shared file. **Keep your existing instructions.**
+| Agent | Save the file here | Start a request with |
+| --- | --- | --- |
+| [Codex](https://developers.openai.com/codex/skills/) | `.agents/skills/coding-quality-loop/SKILL.md` | `$coding-quality-loop` |
+| [Claude Code](https://code.claude.com/docs/en/skills) | `.claude/skills/coding-quality-loop/SKILL.md` | `/coding-quality-loop` |
+
+To install from the terminal, run this at the project root with Node.js 22+.
+Replace `codex` with `claude-code` for Claude Code. If you have a local copy,
+review your edits before replacing it.
+
+```sh
+npx skills@1.12.1 add https://raw.githubusercontent.com/zaingz/coding-quality-loop/v8.0.0/SKILL.md -a codex --copy
+```
+
+The file URL limits the download to the skill. The skills CLI also records
+the source in `skills-lock.json`. Check the diff and start a new session to
+try it. [Cursor](../examples/cursor/) and [Pi](../examples/pi/) can use the
+same prompt. If you prefer project instructions, merge the [Codex](../examples/codex/AGENTS.md)
+or [Claude Code](../examples/claude-code/CLAUDE.md) example into your existing file.
 
 ## B. Install in your project
 
-Only consider this if your team wants repeatable project checks. For a one-off
+Use the full harness for repeatable project checks and independent review. For a one-off
 comparison of Python unittest results, [compare two commits](outcomes.md) without installing hooks.
 
 Use Node.js 22+, Python 3.10+ and Git. From a clean project, preview one host.
@@ -43,7 +59,7 @@ npx coding-quality-loop@8 check
 ```
 
 - **Codex** gets a managed `AGENTS.md` section and project hooks. Review trust in `/hooks`.
-- **Claude Code** uses `--host claude-code` for the [full skill](../hosts/claude-code/installed-skill.md), role files and project hooks.
+- **Claude Code** uses `--host claude-code` for the [full skill](../hosts/claude-code/installed-skill.md), role files and project hooks. This replaces the portable project skill at the same path. Keep its backup for removal.
 - **Git** requires `npx coding-quality-loop@8 add git` for the staged check.
   Choosing `--host all` also includes Git, Droid and an example GitHub workflow.
   That workflow expects a committed task record even for a small change.

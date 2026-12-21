@@ -13,7 +13,7 @@ https://github.com/zaingz/coding-quality-loop#user-content-how-the-loop-works
 Our two invoice tests catch one of three rounding mistakes.
 Can you catch all three by changing just two digits?
 
-https://github.com/zaingz/coding-quality-loop#user-content-run-the-demo
+https://github.com/zaingz/coding-quality-loop#user-content-the-two-digit-puzzle
 ```
 
 ## Try it on your next change

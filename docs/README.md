@@ -1,6 +1,6 @@
 # Coding Quality Loop
 
-[Copy the prompt](../README.md#try-it-on-one-task) · [Watch the Undo story](../README.md#six-tests-pass-the-message-still-gets-through) · [Try a puzzle](../README.md#run-the-demo)
+[Install the skill](quickstart.md#keep-it-handy) · [Copy the prompt](../README.md#try-it-on-one-task) · [Watch the Undo story](../README.md#six-tests-pass-the-message-still-gets-through) · [Try a puzzle](../README.md#the-two-digit-puzzle)
 
 ## Start with a change
 

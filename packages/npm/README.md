@@ -1,6 +1,9 @@
 # Coding Quality Loop
 
-Paste this under a bug report in any coding agent.
+[Install the skill](https://github.com/zaingz/coding-quality-loop#user-content-quickstart) for
+everyday use or [see the full harness](https://github.com/zaingz/coding-quality-loop#user-content-full-harness)
+for repeatable checks and independent review. To try the idea once, paste this
+under a bug report in any coding agent.
 
 ```text
 What wrong fix
@@ -30,7 +33,7 @@ npx coding-quality-loop@8
 ```
 
 No project setup, Python, Git, or model account required to print it.
-[Try the two-digit puzzle](https://github.com/zaingz/coding-quality-loop#user-content-run-the-demo)
+[Try the two-digit puzzle](https://github.com/zaingz/coding-quality-loop#user-content-the-two-digit-puzzle)
 or [watch Undo fail](https://github.com/zaingz/coding-quality-loop#user-content-six-tests-pass-the-message-still-gets-through).
 
 **Upgrading from v7?** The bare command used to start setup. Scripts that
