@@ -1,6 +1,7 @@
-63 passed, 2 xfailed in 1.87s
 63 passed, 2 xfailed in 1.88s
+63 passed, 2 xfailed in 1.89s
+6 failed, 57 passed, 2 xfailed in 2.08s
 
-real	0m8.670s
-user	0m3.453s
-sys	0m0.823s
+real	0m12.122s
+user	0m5.064s
+sys	0m1.100s
