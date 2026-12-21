@@ -19,3 +19,5 @@ The order to run them in:
 `run_pr.py` needs `git`, `uv` and `python3`, and uses Python 3.12 venvs. Per-repo install fixes are in `repo_cfg.json`. `backfill.py` was a one-off helper. During the first pass it saved the test diffs before the clones were deleted to free disk space.
 
 The `command` strings in `results.csv` contain the sandbox paths from the original run (`/tmp/venvs/...`, `/tmp/repos/...` and `/home/user/workspace/study/logs/...`). They show exactly what ran, and the paths are not needed to rerun anything.
+
+Note: after the 21 December run, the hard-coded paths in these scripts were replaced with environment variables. The scripts compile, but the full pipeline has not been run again since that change. `repro/repro_starlette_3628.sh` was rerun on 21 December and gave the result reported in `finding.md`.
