@@ -986,7 +986,14 @@ def case_installer_idempotent_claude_codex(tmp: Path) -> tuple[bool, str]:
     target = tmp / "target"
     target.mkdir()
     code1, out1, err1 = run_cli(str(INSTALL), "--target", str(target), "--host", "claude-code", cwd=ROOT)
+    # Simulate an older installation so a same-second rerun cannot hide a rewrite.
+    manifest = target / ".quality-loop/install-manifest.json"
+    original = json.loads(manifest.read_text())
+    original["created"] = "2026-01-01T00:00:00+00:00"
+    manifest.write_text(json.dumps(original, indent=2) + "\n")
     code2, out2, err2 = run_cli(str(INSTALL), "--target", str(target), "--host", "claude-code", cwd=ROOT)
+    if json.loads(manifest.read_text()) != original:
+        return False, "Reinstalling the same host changed its manifest"
     code3, out3, err3 = run_cli(str(INSTALL), "--target", str(target), "--host", "codex", cwd=ROOT)
     ok = (
         code1 == code2 == code3 == 0

@@ -364,7 +364,7 @@ def write_manifest(target: Path, hosts_installed: list[str], previous: dict, pre
         "files": sorted(files),
         "preexisting": sorted(preexisting),
         "hook_groups": groups,
-        "created": datetime.now(timezone.utc).isoformat(timespec="seconds"),
+        "created": previous.get("created") or datetime.now(timezone.utc).isoformat(timespec="seconds"),
     }
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(json.dumps(manifest, indent=2) + "\n", encoding="utf-8")
