@@ -9,6 +9,7 @@
 | Find an example that catches a wrong fix | [Phone, retries, dashboard, removal and rounding](../examples/) |
 | Keep the prompt in my editor | [Quickstart](quickstart.md) · [One-file skill](../SKILL.md) |
 | Decide whether a team needs more | [Costs, evidence and limits](comparison.md) |
+| See how often merged agent PRs add tests that pass on the old code | [Agent PR test study](studies/2026-12-agent-pr-tests/finding.md) |
 | Check the same behavior on two commits | [Outcome comparison](outcomes.md) · [Sample review](../examples/walkthrough/) |
 | Upgrade or remove a v7 install | [Migration](quickstart.md#upgrading-from-v7) · [Removal](quickstart.md#remove-the-installation) |
 

@@ -1,0 +1,518 @@
+pr_url,test,old,head
+https://github.com/BittyTax/BittyTax/pull/508,tests.test_audit::test_empty_ledger[False-False],pass,pass
+https://github.com/BittyTax/BittyTax/pull/508,tests.test_audit::test_empty_ledger[False-True],fail,pass
+https://github.com/BittyTax/BittyTax/pull/508,tests.test_audit::test_empty_ledger[True-False],pass,pass
+https://github.com/BittyTax/BittyTax/pull/508,tests.test_audit::test_empty_ledger[True-True],fail,pass
+https://github.com/BittyTax/BittyTax/pull/508,tests.test_audit::test_prune_empty_balances[0-0],fail,pass
+https://github.com/BittyTax/BittyTax/pull/508,tests.test_audit::test_prune_empty_balances[1-0],fail,pass
+https://github.com/BittyTax/BittyTax/pull/508,tests.test_audit::test_prune_empty_balances[0-1],fail,pass
+https://github.com/BittyTax/BittyTax/pull/508,tests.test_audit::test_prune_empty_balances[-1-0],fail,pass
+https://github.com/BittyTax/BittyTax/pull/508,tests.test_audit::test_prune_empty_balances[0--1],fail,pass
+https://github.com/BittyTax/BittyTax/pull/508,tests.test_audit::test_prune_empty_balances[1--1],fail,pass
+https://github.com/BittyTax/BittyTax/pull/508,tests.test_audit::test_prune_empty_balances[0.000000000000000001-0],fail,pass
+https://github.com/BittyTax/BittyTax/pull/508,tests.test_audit::test_prune_empty_balances[0-0.000000000000000001],fail,pass
+https://github.com/PrimeIntellect-ai/verifiers/pull/1197,tests.test_math_rubric.TestVerifyResponseExceptionHandling::test_cancellederror_propagates,fail,pass
+https://github.com/PrimeIntellect-ai/verifiers/pull/1197,tests.test_math_rubric.TestVerifyResponseExceptionHandling::test_keyboardinterrupt_propagates,fail,pass
+https://github.com/PrimeIntellect-ai/verifiers/pull/1197,tests.test_math_rubric.TestVerifyResponseExceptionHandling::test_math_verify_timeout_returns_zero,pass,pass
+https://github.com/PrimeIntellect-ai/verifiers/pull/1197,tests.test_math_rubric.TestVerifyResponseExceptionHandling::test_regular_exception_returns_zero,pass,pass
+https://github.com/UKGovernmentBEIS/inspect_ai/pull/7416,tests.sentinel.test_sentinel_sidecar::test_an_answer_unused_as_its_sample_ended_says_who_ended_it[terminated-a sentinel had ended the sample at another call],fail,pass
+https://github.com/UKGovernmentBEIS/inspect_ai/pull/7416,tests.sentinel.test_sentinel_sidecar::test_an_answer_unused_as_its_sample_ended_says_who_ended_it[completed-the sample had ended],fail,pass
+https://github.com/UKGovernmentBEIS/inspect_ai/pull/7416,tests.sentinel.test_sentinel_sidecar::test_an_answer_unused_as_its_sample_ended_says_who_ended_it[run_ended-a sentinel had ended the sample at another call],pass,pass
+https://github.com/UKGovernmentBEIS/inspect_ai/pull/7416,tests.sentinel.test_sentinel_sidecar::test_an_answer_unused_as_its_sample_ended_says_who_ended_it[sample_ended-the sample had ended],pass,pass
+https://github.com/UKGovernmentBEIS/inspect_ai/pull/7397,tests.sentinel.test_sentinel_sidecar::test_an_answer_unused_as_a_sentinel_ended_the_sample_says_so[ended_by_sentinel],fail,pass
+https://github.com/UKGovernmentBEIS/inspect_ai/pull/7397,tests.sentinel.test_sentinel_sidecar::test_an_answer_unused_as_a_sentinel_ended_the_sample_says_so[run_ended],fail,pass
+https://github.com/ansible/ansible/pull/87592,test.units.template.test_template::test_environment_get_deprecation,fail,pass
+https://github.com/ansible/ansible/pull/87592,test.units.template.test_template::test_environment_set_deprecation,fail,pass
+https://github.com/ansible/ansible/pull/87592,test.units.template.test_template::test_environment_mutation_via_deprecated_property,fail,pass
+https://github.com/ansible/ansible/pull/87592,test.units.template.test_template::test_private_environment_no_deprecation,fail,pass
+https://github.com/ansible/ansible/pull/87592,test.units.template.test_template::test_template_no_deprecation,pass,pass
+https://github.com/ansible/ansible/pull/87592,test.units.template.test_template::test_template_overrides_no_deprecation,fail,pass
+https://github.com/ansible/ansible/pull/87592,test.units.template.test_template::test_set_temporary_context_no_deprecation,fail,pass
+https://github.com/ansible/ansible/pull/87591,test.units.template.test_template::test_loader_get_deprecation,fail,pass
+https://github.com/ansible/ansible/pull/87591,test.units.template.test_template::test_loader_set_deprecation,fail,pass
+https://github.com/ansible/ansible/pull/87591,test.units.template.test_template::test_dataloader_no_deprecation,fail,pass
+https://github.com/ansible/ansible/pull/87591,test.units.template.test_template::test_lookup_no_deprecation,pass,pass
+https://github.com/ansible/ansible/pull/87591,test.units.template.test_template::test_copy_with_new_env_no_deprecation,fail,pass
+https://github.com/ansible/ansible/pull/87590,test.units.template.test_template::test_loader_get_deprecation,fail,pass
+https://github.com/ansible/ansible/pull/87590,test.units.template.test_template::test_loader_set_deprecation,fail,pass
+https://github.com/ansible/ansible/pull/87590,test.units.template.test_template::test_dataloader_no_deprecation,fail,pass
+https://github.com/ansible/ansible/pull/87590,test.units.template.test_template::test_lookup_no_deprecation,pass,pass
+https://github.com/ansible/ansible/pull/87590,test.units.template.test_template::test_copy_with_new_env_no_deprecation,fail,pass
+https://github.com/basetenlabs/truss/pull/2926,truss.tests.contexts.local_loader.test_load_local::test_add_secret_keeps_secrets_without_runtime_secrets,fail,pass
+https://github.com/basetenlabs/truss/pull/2926,truss.tests.contexts.local_loader.test_load_local::test_add_secret_runtime_secrets_list,fail,pass
+https://github.com/basetenlabs/truss/pull/2926,truss.tests.templates.core.server.test_secrets_resolver::test_resolve_runtime_secrets,fail,pass
+https://github.com/basetenlabs/truss/pull/2926,truss.tests.templates.core.server.test_secrets_resolver::test_secrets_used_when_runtime_secrets_is_null,pass,pass
+https://github.com/basetenlabs/truss/pull/2926,truss.tests.test_config::test_from_yaml_runtime_secrets[runtime_secrets0-defaults0],fail,pass
+https://github.com/basetenlabs/truss/pull/2926,truss.tests.test_config::test_from_yaml_runtime_secrets[runtime_secrets1-defaults1],fail,pass
+https://github.com/basetenlabs/truss/pull/2926,truss.tests.test_config::test_runtime_secrets_accepts_only_a_list[runtime_secrets0],fail,pass
+https://github.com/basetenlabs/truss/pull/2926,truss.tests.test_config::test_runtime_secrets_accepts_only_a_list[runtime_secrets1],fail,pass
+https://github.com/basetenlabs/truss/pull/2926,truss.tests.test_config::test_runtime_secrets_accepts_only_a_list[foo],fail,pass
+https://github.com/basetenlabs/truss/pull/2926,truss.tests.test_config::test_runtime_secrets_omitted_by_default,fail,pass
+https://github.com/basetenlabs/truss/pull/2926,truss.tests.test_config::test_secrets_and_runtime_secrets_are_exclusive[secrets0],fail,pass
+https://github.com/basetenlabs/truss/pull/2926,truss.tests.test_config::test_secrets_and_runtime_secrets_are_exclusive[secrets1],fail,pass
+https://github.com/basetenlabs/truss/pull/2926,truss.tests.test_config::test_runtime_secrets_rejected_for_bis_llm[runtime_secrets0],fail,pass
+https://github.com/basetenlabs/truss/pull/2926,truss.tests.test_config::test_runtime_secrets_rejected_for_bis_llm[runtime_secrets1],fail,pass
+https://github.com/basetenlabs/truss/pull/2810,truss.tests.cli.test_ssh.TestResolveRestApiUrl::test_remote_url_maps_to_api,fail,pass
+https://github.com/basetenlabs/truss/pull/2810,truss.tests.cli.test_ssh.TestResolveRestApiUrl::test_api_prefix_overrides_remote_url,fail,pass
+https://github.com/basetenlabs/truss/pull/2810,truss.tests.cli.test_ssh.TestResolveRestApiUrl::test_unknown_remote_url_is_prod,fail,pass
+https://github.com/basetenlabs/truss/pull/2810,truss.tests.cli.test_ssh.TestResolveRestApiUrl::test_base_url_env_overrides_remote_url,fail,pass
+https://github.com/basetenlabs/truss/pull/2810,truss.tests.cli.test_ssh.TestInstallProxyCommandScript::test_installed_script_maps_remote_url_to_api,fail,pass
+https://github.com/commit-check/commit-check/pull/696,tests.engine_fixes_test.TestDisclosePolicyInTheEngine::test_the_advice_names_the_trailer_when_the_message_has_no_blank_line[feat: add caching \U0001f916 Generated with Claude Code],fail,pass
+https://github.com/commit-check/commit-check/pull/696,tests.engine_fixes_test.TestDisclosePolicyInTheEngine::test_the_advice_names_the_trailer_when_the_message_has_no_blank_line[feat: add caching\n\U0001f916 Generated with Claude Code],fail,pass
+https://github.com/crewAIInc/crewAI/pull/11059,lib.crewai.tests.mcp.test_http_transport::test_a_request_from_the_server_gets_an_answer[sampling/createMessage-expected1],not collected (collection error),pass
+https://github.com/crewAIInc/crewAI/pull/11059,lib.crewai.tests.mcp.test_event_stream::test_data_lines_of_one_event_are_joined_with_newlines,not collected (collection error),pass
+https://github.com/crewAIInc/crewAI/pull/11059,lib.crewai.tests.mcp.test_event_stream::test_other_separators_are_part_of_the_data[\x1e],not collected (collection error),pass
+https://github.com/crewAIInc/crewAI/pull/11059,lib.crewai.tests.mcp.test_event_stream::test_other_separators_are_part_of_the_data[\u2029],not collected (collection error),pass
+https://github.com/crewAIInc/crewAI/pull/11059,lib.crewai.tests.mcp.test_event_stream::test_other_separators_are_part_of_the_data[\u2028],not collected (collection error),pass
+https://github.com/crewAIInc/crewAI/pull/11059,lib.crewai.tests.mcp.test_event_stream::test_an_event_ended_by_bare_carriage_returns_does_not_wait_for_more,not collected (collection error),pass
+https://github.com/crewAIInc/crewAI/pull/11059,lib.crewai.tests.mcp.test_event_stream::test_other_separators_are_part_of_the_data[\x1d],not collected (collection error),pass
+https://github.com/crewAIInc/crewAI/pull/11059,lib.crewai.tests.mcp.test_event_stream::test_a_redirect_that_leaves_the_server_is_handed_back_unfollowed[https://mcp.example.test/mcp-https://user:pw@mcp.example.test/mcp],not collected (collection error),pass
+https://github.com/crewAIInc/crewAI/pull/11059,lib.crewai.tests.mcp.test_event_stream::test_a_redirect_that_leaves_the_server_is_handed_back_unfollowed[https://mcp.example.test/mcp-https://evil.example.test/mcp],not collected (collection error),pass
+https://github.com/crewAIInc/crewAI/pull/11059,lib.crewai.tests.mcp.test_event_stream::test_other_separators_are_part_of_the_data[\x0b],not collected (collection error),pass
+https://github.com/crewAIInc/crewAI/pull/11059,lib.crewai.tests.mcp.test_event_stream::test_other_separators_are_part_of_the_data[\x1c],not collected (collection error),pass
+https://github.com/crewAIInc/crewAI/pull/11059,lib.crewai.tests.mcp.test_event_stream::test_other_separators_are_part_of_the_data[\x0c],not collected (collection error),pass
+https://github.com/crewAIInc/crewAI/pull/11059,lib.crewai.tests.mcp.test_event_stream::test_an_event_the_stream_ends_inside_is_dropped,not collected (collection error),pass
+https://github.com/crewAIInc/crewAI/pull/11059,lib.crewai.tests.mcp.test_event_stream::test_each_of_the_three_line_endings_ends_a_line[\r\n],not collected (collection error),pass
+https://github.com/crewAIInc/crewAI/pull/11059,lib.crewai.tests.mcp.test_event_stream::test_a_redirect_that_stays_with_the_server_is_followed[https://mcp.example.test/mcp-https://mcp.example.test/v2/mcp],not collected (collection error),pass
+https://github.com/crewAIInc/crewAI/pull/11059,lib.crewai.tests.mcp.test_event_stream::test_each_of_the_three_line_endings_ends_a_line[\n],not collected (collection error),pass
+https://github.com/crewAIInc/crewAI/pull/11059,lib.crewai.tests.mcp.test_event_stream::test_an_event_with_only_an_id_is_still_reported,not collected (collection error),pass
+https://github.com/crewAIInc/crewAI/pull/11059,lib.crewai.tests.mcp.test_event_stream::test_each_of_the_three_line_endings_ends_a_line[\r],not collected (collection error),pass
+https://github.com/crewAIInc/crewAI/pull/11059,lib.crewai.tests.mcp.test_event_stream::test_a_redirect_that_changes_the_method_is_handed_back_unfollowed,not collected (collection error),pass
+https://github.com/crewAIInc/crewAI/pull/11059,lib.crewai.tests.mcp.test_event_stream::test_a_redirect_that_leaves_the_server_is_handed_back_unfollowed[http://mcp.example.test:8080/mcp-https://mcp.example.test:8443/mcp],not collected (collection error),pass
+https://github.com/crewAIInc/crewAI/pull/11059,lib.crewai.tests.mcp.test_event_stream::test_a_redirect_that_stays_with_the_server_is_followed[https://mcp.example.test/mcp-/mcp/],not collected (collection error),pass
+https://github.com/crewAIInc/crewAI/pull/11059,lib.crewai.tests.mcp.test_event_stream::test_other_separators_are_part_of_the_data[\x85],not collected (collection error),pass
+https://github.com/crewAIInc/crewAI/pull/11059,lib.crewai.tests.mcp.test_event_stream::test_comments_and_fields_that_do_not_parse_are_ignored,not collected (collection error),pass
+https://github.com/crewAIInc/crewAI/pull/11059,lib.crewai.tests.mcp.test_event_stream::test_a_redirect_loop_ends_at_the_clients_limit,not collected (collection error),pass
+https://github.com/crewAIInc/crewAI/pull/11059,lib.crewai.tests.mcp.test_event_stream::test_a_redirect_that_stays_with_the_server_is_followed[http://mcp.example.test/mcp-https://mcp.example.test/mcp],not collected (collection error),pass
+https://github.com/crewAIInc/crewAI/pull/11059,lib.crewai.tests.mcp.test_conformance::test_a_tool_that_raises_answers_with_is_error[streamable-http],not collected (collection error),pass
+https://github.com/crewAIInc/crewAI/pull/11059,lib.crewai.tests.mcp.test_event_stream::test_a_redirect_that_leaves_the_server_is_handed_back_unfollowed[https://mcp.example.test/mcp-http://mcp.example.test/mcp],not collected (collection error),pass
+https://github.com/crewAIInc/crewAI/pull/11059,lib.crewai.tests.mcp.test_event_stream::test_a_redirect_that_leaves_the_server_is_handed_back_unfollowed[https://mcp.example.test/mcp-https://mcp.example.test:8443/mcp],not collected (collection error),pass
+https://github.com/crewAIInc/crewAI/pull/11059,lib.crewai.tests.mcp.test_event_stream::test_an_event_is_the_same_however_the_network_cuts_it,not collected (collection error),pass
+https://github.com/crewAIInc/crewAI/pull/11059,lib.crewai.tests.mcp.test_stdio_transport::test_a_command_that_does_not_exist_raises_connection_error,not collected (collection error),pass
+https://github.com/crewAIInc/crewAI/pull/11059,lib.crewai.tests.mcp.test_stdio_transport::test_disconnect_stops_a_server_that_will_not_quit_and_its_children[True],not collected (collection error),pass
+https://github.com/crewAIInc/crewAI/pull/11059,lib.crewai.tests.mcp.test_http_transport::test_a_stream_closed_without_an_answer_fails_instead_of_hanging,not collected (collection error),pass
+https://github.com/crewAIInc/crewAI/pull/11059,lib.crewai.tests.mcp.test_conformance::test_calls_a_tool_with_arguments[streamable-http],not collected (collection error),pass
+https://github.com/crewAIInc/crewAI/pull/11059,lib.crewai.tests.mcp.test_http_transport::test_a_json_rpc_error_is_reported_with_the_servers_message[Tool not found: echo-ValueError-Resource not found: Tool not found: echo],not collected (collection error),pass
+https://github.com/crewAIInc/crewAI/pull/11059,lib.crewai.tests.mcp.test_conformance::test_an_image_block_keeps_its_data[sse],not collected (collection error),pass
+https://github.com/crewAIInc/crewAI/pull/11059,lib.crewai.tests.mcp.test_mcps_end_to_end::test_a_resolved_tool_runs[streamable-http],fail,pass
+https://github.com/crewAIInc/crewAI/pull/11059,lib.crewai.tests.mcp.test_http_transport::test_an_answer_that_is_not_json_rpc_is_named_when_the_stream_closes,not collected (collection error),pass
+https://github.com/crewAIInc/crewAI/pull/11059,lib.crewai.tests.mcp.test_conformance::test_lists_tools_with_their_schemas[streamable-http],not collected (collection error),pass
+https://github.com/crewAIInc/crewAI/pull/11059,lib.crewai.tests.mcp.test_mcps_end_to_end::test_a_resolved_tool_runs[sse],fail,pass
+https://github.com/crewAIInc/crewAI/pull/11059,lib.crewai.tests.mcp.test_http_transport::test_a_refused_handshake_raises_the_typed_error[403-MCPAuthenticationError-HTTP 403 Forbidden],not collected (collection error),pass
+https://github.com/crewAIInc/crewAI/pull/11059,lib.crewai.tests.mcp.test_conformance::test_text_arrives_as_the_server_sent_it[streamable-http-json-separators-one\u2028two\u2029three\x85four\x0bfive\x0csix\x1cseven],not collected (collection error),pass
+https://github.com/crewAIInc/crewAI/pull/11059,lib.crewai.tests.mcp.test_http_transport::test_json_that_is_not_json_rpc_fails_instead_of_hanging,not collected (collection error),pass
+https://github.com/crewAIInc/crewAI/pull/11059,lib.crewai.tests.mcp.test_conformance::test_notifications_sent_during_a_call_do_not_disturb_its_answer[sse],not collected (collection error),pass
+https://github.com/crewAIInc/crewAI/pull/11059,lib.crewai.tests.mcp.test_mcps_end_to_end::test_a_resolved_tool_runs_from_inside_a_running_event_loop[streamable-http],pass,pass
+https://github.com/crewAIInc/crewAI/pull/11059,lib.crewai.tests.mcp.test_http_transport::test_a_session_the_server_ended_is_started_again_and_the_call_retried,not collected (collection error),pass
+https://github.com/crewAIInc/crewAI/pull/11059,lib.crewai.tests.mcp.test_http_transport::test_auth_signs_every_request_including_the_one_ending_the_session,not collected (collection error),pass
+https://github.com/crewAIInc/crewAI/pull/11059,lib.crewai.tests.mcp.test_mcps_end_to_end::test_a_tool_the_server_fails_returns_a_tool_failure[sse],pass,pass
+https://github.com/crewAIInc/crewAI/pull/11059,lib.crewai.tests.mcp.test_http_transport::test_session_id_and_protocol_version_ride_on_every_later_request,not collected (collection error),pass
+https://github.com/crewAIInc/crewAI/pull/11059,lib.crewai.tests.mcp.test_conformance::test_text_arrives_as_the_server_sent_it[stdio-non_ascii-caf\xe9 \u65e5\u672c\u8a9e \U0001f600],not collected (collection error),pass
+https://github.com/crewAIInc/crewAI/pull/11059,lib.crewai.tests.mcp.test_mcps_end_to_end::test_a_tool_the_server_fails_returns_a_tool_failure[streamable-http-json],pass,pass
+https://github.com/crewAIInc/crewAI/pull/11059,lib.crewai.tests.mcp.test_http_transport::test_resuming_gives_up_after_two_refusals_with_the_status[503-MCPHTTPError-HTTP 503 Service Unavailable],not collected (collection error),pass
+https://github.com/crewAIInc/crewAI/pull/11059,lib.crewai.tests.mcp.test_conformance::test_lists_tools_with_their_schemas[sse],not collected (collection error),pass
+https://github.com/crewAIInc/crewAI/pull/11059,lib.crewai.tests.mcp.test_http_transport::test_calls_that_meet_the_same_ended_session_share_one_new_session,not collected (collection error),pass
+https://github.com/crewAIInc/crewAI/pull/11059,lib.crewai.tests.mcp.test_http_transport::test_a_request_from_the_server_gets_an_answer[ping-expected0],not collected (collection error),pass
+https://github.com/crewAIInc/crewAI/pull/11059,lib.crewai.tests.mcp.test_http_transport::test_disconnect_sends_nothing_when_the_server_keeps_no_session,not collected (collection error),pass
+https://github.com/crewAIInc/crewAI/pull/11059,lib.crewai.tests.mcp.test_conformance::test_an_unknown_tool_answers_with_is_error[stdio],not collected (collection error),pass
+https://github.com/crewAIInc/crewAI/pull/11059,lib.crewai.tests.mcp.test_http_transport::test_disconnect_succeeds_when_the_server_refuses_to_end_sessions,not collected (collection error),pass
+https://github.com/crewAIInc/crewAI/pull/11059,lib.crewai.tests.mcp.test_mcps_end_to_end::test_a_resolved_tool_runs[stdio],pass,pass
+https://github.com/crewAIInc/crewAI/pull/11059,lib.crewai.tests.mcp.test_conformance::test_a_tool_that_raises_answers_with_is_error[streamable-http-json],not collected (collection error),pass
+https://github.com/crewAIInc/crewAI/pull/11059,lib.crewai.tests.mcp.test_http_transport::test_disconnect_ends_the_session_the_server_opened,not collected (collection error),pass
+https://github.com/crewAIInc/crewAI/pull/11059,lib.crewai.tests.mcp.test_conformance::test_the_same_client_connects_again_after_disconnecting[streamable-http],not collected (collection error),pass
+https://github.com/crewAIInc/crewAI/pull/11059,lib.crewai.tests.mcp.test_http_transport::test_a_closed_stream_is_resumed_from_the_last_event_seen,not collected (collection error),pass
+https://github.com/crewAIInc/crewAI/pull/11059,lib.crewai.tests.mcp.test_conformance::test_notifications_sent_during_a_call_do_not_disturb_its_answer[streamable-http],not collected (collection error),pass
+https://github.com/crewAIInc/crewAI/pull/11059,lib.crewai.tests.mcp.test_http_transport::test_resuming_gives_up_after_two_refusals_with_the_status[401-MCPAuthenticationError-HTTP 401 Unauthorized],not collected (collection error),pass
+https://github.com/crewAIInc/crewAI/pull/11059,lib.crewai.tests.mcp.test_conformance::test_handshake_settles_on_a_supported_version[streamable-http-json],not collected (collection error),pass
+https://github.com/crewAIInc/crewAI/pull/11059,lib.crewai.tests.mcp.test_http_transport::test_a_refused_handshake_raises_the_typed_error[401-MCPAuthenticationError-HTTP 401 Unauthorized],not collected (collection error),pass
+https://github.com/crewAIInc/crewAI/pull/11059,lib.crewai.tests.mcp.test_conformance::test_text_arrives_as_the_server_sent_it[streamable-http-separators-one\u2028two\u2029three\x85four\x0bfive\x0csix\x1cseven],not collected (collection error),pass
+https://github.com/crewAIInc/crewAI/pull/11059,lib.crewai.tests.mcp.test_http_transport::test_a_json_rpc_error_is_reported_with_the_servers_message[Unauthorized: token expired-ConnectionError-Authentication failed: Unauthorized: token expired],not collected (collection error),pass
+https://github.com/crewAIInc/crewAI/pull/11059,lib.crewai.tests.mcp.test_mcps_end_to_end::test_a_plain_url_reference_becomes_tools_that_run[streamable-http],fail,pass
+https://github.com/crewAIInc/crewAI/pull/11059,lib.crewai.tests.mcp.test_http_transport::test_a_json_rpc_error_is_reported_with_the_servers_message[backend exploded-ConnectionError-Operation failed after 1 attempts: backend exploded],not collected (collection error),pass
+https://github.com/crewAIInc/crewAI/pull/11059,lib.crewai.tests.mcp.test_http_transport::test_a_protocol_version_crewai_does_not_speak_fails_the_connection,not collected (collection error),pass
+https://github.com/crewAIInc/crewAI/pull/11059,lib.crewai.tests.mcp.test_stdio_transport::test_user_env_overrides_default_environment,not collected (collection error),pass
+https://github.com/crewAIInc/crewAI/pull/11059,lib.crewai.tests.mcp.test_stdio_transport::test_server_stderr_reaches_the_parents_stderr,not collected (collection error),pass
+https://github.com/crewAIInc/crewAI/pull/11059,lib.crewai.tests.mcp.test_conformance::test_a_large_result_arrives_whole[stdio],not collected (collection error),pass
+https://github.com/crewAIInc/crewAI/pull/11059,lib.crewai.tests.mcp.test_mcps_end_to_end::test_a_tool_the_server_fails_returns_a_tool_failure[streamable-http],pass,pass
+https://github.com/crewAIInc/crewAI/pull/11059,lib.crewai.tests.mcp.test_stdio_transport::test_disconnect_returns_when_the_server_stopped_reading_mid_message,not collected (collection error),pass
+https://github.com/crewAIInc/crewAI/pull/11059,lib.crewai.tests.mcp.test_http_transport::test_sending_before_connecting_is_an_error,not collected (collection error),pass
+https://github.com/crewAIInc/crewAI/pull/11059,lib.crewai.tests.mcp.test_http_transport::test_a_refused_handshake_raises_the_typed_error[500-MCPHTTPError-HTTP 500 Internal Server Error],not collected (collection error),pass
+https://github.com/crewAIInc/crewAI/pull/11059,lib.crewai.tests.mcp.test_http_transport::test_an_event_stream_answer_is_read_past_what_comes_before_it,not collected (collection error),pass
+https://github.com/crewAIInc/crewAI/pull/11059,lib.crewai.tests.mcp.test_http_transport::test_a_404_without_a_session_fails_once_with_the_status,not collected (collection error),pass
+https://github.com/crewAIInc/crewAI/pull/11059,lib.crewai.tests.mcp.test_conformance::test_notifications_sent_during_a_call_do_not_disturb_its_answer[stdio],not collected (collection error),pass
+https://github.com/crewAIInc/crewAI/pull/11059,lib.crewai.tests.mcp.test_http_transport::test_a_redirect_on_the_same_server_is_followed_with_the_request_intact,not collected (collection error),pass
+https://github.com/crewAIInc/crewAI/pull/11059,lib.crewai.tests.mcp.test_conformance::test_lists_tools_with_their_schemas[streamable-http-json],not collected (collection error),pass
+https://github.com/crewAIInc/crewAI/pull/11059,lib.crewai.tests.mcp.test_mcps_end_to_end::test_a_tool_the_server_fails_returns_a_tool_failure[stdio],pass,pass
+https://github.com/crewAIInc/crewAI/pull/11059,lib.crewai.tests.mcp.test_http_transport::test_a_redirect_to_another_server_is_refused_and_sees_no_request,not collected (collection error),pass
+https://github.com/crewAIInc/crewAI/pull/11059,lib.crewai.tests.mcp.test_conformance::test_an_image_block_keeps_its_data[streamable-http],not collected (collection error),pass
+https://github.com/crewAIInc/crewAI/pull/11059,lib.crewai.tests.mcp.test_conformance::test_calls_a_tool_with_arguments[streamable-http-json],not collected (collection error),pass
+https://github.com/crewAIInc/crewAI/pull/11059,lib.crewai.tests.mcp.test_http_transport::test_an_answer_that_is_not_json_or_events_fails_instead_of_hanging,not collected (collection error),pass
+https://github.com/crewAIInc/crewAI/pull/11059,lib.crewai.tests.mcp.test_conformance::test_text_arrives_as_the_server_sent_it[sse-separators-one\u2028two\u2029three\x85four\x0bfive\x0csix\x1cseven],not collected (collection error),pass
+https://github.com/crewAIInc/crewAI/pull/11059,lib.crewai.tests.mcp.test_mcps_end_to_end::test_a_plain_url_reference_becomes_tools_that_run[streamable-http-json],pass,pass
+https://github.com/crewAIInc/crewAI/pull/11059,lib.crewai.tests.mcp.test_http_transport::test_every_page_of_tools_is_listed,not collected (collection error),pass
+https://github.com/crewAIInc/crewAI/pull/11059,lib.crewai.tests.mcp.test_conformance::test_an_unknown_tool_answers_with_is_error[sse],not collected (collection error),pass
+https://github.com/crewAIInc/crewAI/pull/11059,lib.crewai.tests.mcp.test_http_transport::test_a_call_refused_again_by_the_new_session_fails_with_the_status,not collected (collection error),pass
+https://github.com/crewAIInc/crewAI/pull/11059,lib.crewai.tests.mcp.test_mcps_end_to_end::test_a_configured_server_becomes_tools_with_typed_arguments[streamable-http],pass,pass
+https://github.com/crewAIInc/crewAI/pull/11059,lib.crewai.tests.mcp.test_conformance::test_every_protocol_revision_the_sdk_knows_is_accounted_for,not collected (collection error),pass
+https://github.com/crewAIInc/crewAI/pull/11059,lib.crewai.tests.mcp.test_conformance::test_calls_a_tool_with_arguments[sse],not collected (collection error),pass
+https://github.com/crewAIInc/crewAI/pull/11059,lib.crewai.tests.mcp.test_http_transport::test_resuming_gives_up_after_two_refusals_with_the_status[404-MCPHTTPError-HTTP 404 Not Found],not collected (collection error),pass
+https://github.com/crewAIInc/crewAI/pull/11059,lib.crewai.tests.mcp.test_conformance::test_text_arrives_as_the_server_sent_it[streamable-http-non_ascii-caf\xe9 \u65e5\u672c\u8a9e \U0001f600],not collected (collection error),pass
+https://github.com/crewAIInc/crewAI/pull/11059,lib.crewai.tests.mcp.test_mcps_end_to_end::test_a_configured_server_becomes_tools_with_typed_arguments[streamable-http-json],pass,pass
+https://github.com/crewAIInc/crewAI/pull/11059,lib.crewai.tests.mcp.test_mcps_end_to_end::test_a_resolved_tool_runs_from_inside_a_running_event_loop[sse],pass,pass
+https://github.com/crewAIInc/crewAI/pull/11059,lib.crewai.tests.mcp.test_stdio_transport::test_an_exported_shell_function_is_not_inherited,not collected (collection error),pass
+https://github.com/crewAIInc/crewAI/pull/11059,lib.crewai.tests.mcp.test_stdio_transport::test_mcp_works_in_an_interpreter_without_the_mcp_sdk,not collected (collection error),pass
+https://github.com/crewAIInc/crewAI/pull/11059,lib.crewai.tests.mcp.test_conformance::test_text_arrives_as_the_server_sent_it[stdio-separators-one\u2028two\u2029three\x85four\x0bfive\x0csix\x1cseven],not collected (collection error),pass
+https://github.com/crewAIInc/crewAI/pull/11059,lib.crewai.tests.mcp.test_mcps_end_to_end::test_a_configured_server_becomes_tools_with_typed_arguments[sse],pass,pass
+https://github.com/crewAIInc/crewAI/pull/11059,lib.crewai.tests.mcp.test_conformance::test_calls_made_at_once_each_get_their_own_answer[streamable-http],not collected (collection error),pass
+https://github.com/crewAIInc/crewAI/pull/11059,lib.crewai.tests.mcp.test_conformance::test_calls_made_at_once_each_get_their_own_answer[sse],not collected (collection error),pass
+https://github.com/crewAIInc/crewAI/pull/11059,lib.crewai.tests.mcp.test_conformance::test_lists_and_renders_prompts[streamable-http-json],not collected (collection error),pass
+https://github.com/crewAIInc/crewAI/pull/11059,lib.crewai.tests.mcp.test_conformance::test_an_image_block_keeps_its_data[streamable-http-json],not collected (collection error),pass
+https://github.com/crewAIInc/crewAI/pull/11059,lib.crewai.tests.mcp.test_mcps_end_to_end::test_a_configured_server_becomes_tools_with_typed_arguments[stdio],pass,pass
+https://github.com/crewAIInc/crewAI/pull/11059,lib.crewai.tests.mcp.test_mcps_end_to_end::test_a_resolved_tool_runs[streamable-http-json],pass,pass
+https://github.com/crewAIInc/crewAI/pull/11059,lib.crewai.tests.mcp.test_stdio_transport::test_env_filter_hook_runs_after_merge,not collected (collection error),pass
+https://github.com/crewAIInc/crewAI/pull/11059,lib.crewai.tests.mcp.test_stdio_transport::test_lines_that_are_not_protocol_messages_are_skipped,not collected (collection error),pass
+https://github.com/crewAIInc/crewAI/pull/11059,lib.crewai.tests.mcp.test_conformance::test_lists_and_renders_prompts[stdio],not collected (collection error),pass
+https://github.com/crewAIInc/crewAI/pull/11059,lib.crewai.tests.mcp.test_stdio_transport::test_a_message_larger_than_a_pipe_buffer_goes_both_ways,not collected (collection error),pass
+https://github.com/crewAIInc/crewAI/pull/11059,lib.crewai.tests.mcp.test_stdio_transport::test_a_server_that_exits_fails_the_waiting_call_at_once,not collected (collection error),pass
+https://github.com/crewAIInc/crewAI/pull/11059,lib.crewai.tests.mcp.test_stdio_transport::test_disconnect_stops_a_server_that_will_not_quit_and_its_children[False],not collected (collection error),pass
+https://github.com/crewAIInc/crewAI/pull/11059,lib.crewai.tests.mcp.test_mcps_end_to_end::test_a_resolved_tool_runs_from_inside_a_running_event_loop[streamable-http-json],pass,pass
+https://github.com/crewAIInc/crewAI/pull/11059,lib.crewai.tests.mcp.test_conformance::test_handshake_settles_on_a_supported_version[sse],not collected (collection error),pass
+https://github.com/crewAIInc/crewAI/pull/11059,lib.crewai.tests.mcp.test_conformance::test_lists_and_renders_prompts[sse],not collected (collection error),pass
+https://github.com/crewAIInc/crewAI/pull/11059,lib.crewai.tests.mcp.test_conformance::test_handshake_settles_on_a_supported_version[streamable-http],not collected (collection error),pass
+https://github.com/crewAIInc/crewAI/pull/11059,lib.crewai.tests.mcp.test_conformance::test_text_arrives_as_the_server_sent_it[sse-non_ascii-caf\xe9 \u65e5\u672c\u8a9e \U0001f600],not collected (collection error),pass
+https://github.com/crewAIInc/crewAI/pull/11059,lib.crewai.tests.mcp.test_mcps_end_to_end::test_a_resolved_tool_runs_from_inside_a_running_event_loop[stdio],pass,pass
+https://github.com/crewAIInc/crewAI/pull/11059,lib.crewai.tests.mcp.test_conformance::test_an_unknown_tool_answers_with_is_error[streamable-http],not collected (collection error),pass
+https://github.com/crewAIInc/crewAI/pull/11059,lib.crewai.tests.mcp.test_mcp_auth::test_servers_behind_a_custom_transport_never_share_a_cached_tool_list,not collected (collection error),pass
+https://github.com/crewAIInc/crewAI/pull/11059,lib.crewai.tests.mcp.test_conformance::test_the_same_client_connects_again_after_disconnecting[sse],not collected (collection error),pass
+https://github.com/crewAIInc/crewAI/pull/11059,lib.crewai.tests.mcp.test_conformance::test_a_tool_that_raises_answers_with_is_error[sse],not collected (collection error),pass
+https://github.com/crewAIInc/crewAI/pull/11059,lib.crewai.tests.mcp.test_conformance::test_text_arrives_as_the_server_sent_it[streamable-http-json-non_ascii-caf\xe9 \u65e5\u672c\u8a9e \U0001f600],not collected (collection error),pass
+https://github.com/crewAIInc/crewAI/pull/11059,lib.crewai.tests.mcp.test_stdio_transport::test_ambient_env_does_not_leak_to_server,not collected (collection error),pass
+https://github.com/crewAIInc/crewAI/pull/11059,lib.crewai.tests.mcp.test_sse_transport::test_an_endpoint_on_another_origin_is_rejected[http://attacker.example.test/messages],not collected (collection error),pass
+https://github.com/crewAIInc/crewAI/pull/11059,lib.crewai.tests.mcp.test_sse_transport::test_a_server_that_cannot_be_reached_raises_connection_error,not collected (collection error),pass
+https://github.com/crewAIInc/crewAI/pull/11059,lib.crewai.tests.mcp.test_sse_transport::test_an_endpoint_on_another_origin_is_rejected[https://127.0.0.1/messages],not collected (collection error),pass
+https://github.com/crewAIInc/crewAI/pull/11059,lib.crewai.tests.mcp.test_conformance::test_lists_tools_with_their_schemas[stdio],not collected (collection error),pass
+https://github.com/crewAIInc/crewAI/pull/11059,lib.crewai.tests.mcp.test_client_connect_auth::test_disconnect_keeps_a_typed_error_a_transport_raises_while_closing,not collected (collection error),pass
+https://github.com/crewAIInc/crewAI/pull/11059,lib.crewai.tests.mcp.test_client_connect_auth::test_an_unreachable_server_raises_and_reports_a_network_failure,not collected (collection error),pass
+https://github.com/crewAIInc/crewAI/pull/11059,lib.crewai.tests.mcp.test_client_connect_auth::test_refused_credentials_raise_and_report_authentication[SSETransport-/sse],not collected (collection error),pass
+https://github.com/crewAIInc/crewAI/pull/11059,lib.crewai.tests.mcp.test_sse_transport::test_messages_are_posted_to_the_endpoint_the_server_names,not collected (collection error),pass
+https://github.com/crewAIInc/crewAI/pull/11059,lib.crewai.tests.mcp.test_conformance::test_a_large_result_arrives_whole[streamable-http-json],not collected (collection error),pass
+https://github.com/crewAIInc/crewAI/pull/11059,lib.crewai.tests.mcp.test_client_connect_auth::test_a_cancelled_connect_stays_cancelled_and_reports_it,not collected (collection error),pass
+https://github.com/crewAIInc/crewAI/pull/11059,lib.crewai.tests.mcp.test_sse_transport::test_a_refused_stream_fails_the_connection_with_the_status,not collected (collection error),pass
+https://github.com/crewAIInc/crewAI/pull/11059,lib.crewai.tests.mcp.test_client_connect_auth::test_refused_credentials_raise_and_report_authentication[HTTPTransport-/mcp],not collected (collection error),pass
+https://github.com/crewAIInc/crewAI/pull/11059,lib.crewai.tests.mcp.test_sse_transport::test_a_refused_message_raises_the_status,not collected (collection error),pass
+https://github.com/crewAIInc/crewAI/pull/11059,lib.crewai.tests.mcp.test_client_connect_auth::test_a_client_connects_after_an_earlier_attempt_was_refused,not collected (collection error),pass
+https://github.com/crewAIInc/crewAI/pull/11059,lib.crewai.tests.mcp.test_sse_transport::test_a_stream_the_server_closes_fails_the_waiting_request,not collected (collection error),pass
+https://github.com/crewAIInc/crewAI/pull/11059,lib.crewai.tests.mcp.test_conformance::test_a_tool_that_raises_answers_with_is_error[stdio],not collected (collection error),pass
+https://github.com/crewAIInc/crewAI/pull/11059,lib.crewai.tests.mcp.test_client_connect_auth::test_a_server_that_never_answers_times_out,not collected (collection error),pass
+https://github.com/crewAIInc/crewAI/pull/11059,lib.crewai.tests.mcp.test_conformance::test_an_unknown_tool_answers_with_is_error[streamable-http-json],not collected (collection error),pass
+https://github.com/crewAIInc/crewAI/pull/11059,lib.crewai.tests.mcp.test_sse_transport::test_an_endpoint_on_another_origin_is_rejected[//other/x],not collected (collection error),pass
+https://github.com/crewAIInc/crewAI/pull/11059,lib.crewai.tests.mcp.test_session::test_a_cancelled_call_leaves_the_session_usable,not collected (collection error),pass
+https://github.com/crewAIInc/crewAI/pull/11059,lib.crewai.tests.mcp.test_session::test_a_connection_that_ends_fails_the_call_in_flight_and_later_ones,not collected (collection error),pass
+https://github.com/crewAIInc/crewAI/pull/11059,lib.crewai.tests.mcp.test_session::test_closing_the_session_fails_the_call_in_flight_and_later_ones,not collected (collection error),pass
+https://github.com/crewAIInc/crewAI/pull/11059,lib.crewai.tests.mcp.test_session::test_a_custom_transport_that_closes_fails_the_call_in_flight,not collected (collection error),pass
+https://github.com/crewAIInc/crewAI/pull/11059,lib.crewai.tests.mcp.test_conformance::test_a_large_result_arrives_whole[sse],not collected (collection error),pass
+https://github.com/crewAIInc/crewAI/pull/11059,lib.crewai.tests.mcp.test_conformance::test_calls_a_tool_with_arguments[stdio],not collected (collection error),pass
+https://github.com/crewAIInc/crewAI/pull/11059,lib.crewai.tests.mcp.test_conformance::test_lists_and_renders_prompts[streamable-http],not collected (collection error),pass
+https://github.com/crewAIInc/crewAI/pull/11059,lib.crewai.tests.mcp.test_client_connect_auth::test_another_refusal_raises_and_reports_the_http_status,not collected (collection error),pass
+https://github.com/crewAIInc/crewAI/pull/11059,lib.crewai.tests.mcp.test_conformance::test_the_same_client_connects_again_after_disconnecting[streamable-http-json],not collected (collection error),pass
+https://github.com/crewAIInc/crewAI/pull/11059,lib.crewai.tests.mcp.test_conformance::test_a_large_result_arrives_whole[streamable-http],not collected (collection error),pass
+https://github.com/crewAIInc/crewAI/pull/11059,lib.crewai.tests.mcp.test_conformance::test_an_image_block_keeps_its_data[stdio],not collected (collection error),pass
+https://github.com/crewAIInc/crewAI/pull/11059,lib.crewai.tests.mcp.test_conformance::test_calls_made_at_once_each_get_their_own_answer[streamable-http-json],not collected (collection error),pass
+https://github.com/crewAIInc/crewAI/pull/11059,lib.crewai.tests.mcp.test_conformance::test_the_same_client_connects_again_after_disconnecting[stdio],not collected (collection error),pass
+https://github.com/crewAIInc/crewAI/pull/11059,lib.crewai.tests.mcp.test_conformance::test_calls_made_at_once_each_get_their_own_answer[stdio],not collected (collection error),pass
+https://github.com/crewAIInc/crewAI/pull/11059,lib.crewai.tests.mcp.test_conformance::test_notifications_sent_during_a_call_do_not_disturb_its_answer[streamable-http-json],not collected (collection error),pass
+https://github.com/crewAIInc/crewAI/pull/11059,lib.crewai.tests.mcp.test_conformance::test_handshake_settles_on_a_supported_version[stdio],not collected (collection error),pass
+https://github.com/hgrecco/pint/pull/2549,pint.testsuite.test_util.TestMatrix::test_matrix_to_string_deprecated,fail,pass
+https://github.com/hgrecco/pint/pull/2544,pint.testsuite.test_issues::test_issue2543_dot_multiplication[kg.m-kg*m],fail,pass
+https://github.com/hgrecco/pint/pull/2544,pint.testsuite.test_issues::test_issue2543_dot_multiplication[J/(kg.K)-J/(kg*K)],fail,pass
+https://github.com/hgrecco/pint/pull/2544,pint.testsuite.test_issues::test_issue2543_dot_multiplication[J/(kg.\xb0C)-J/(kg*delta_degC)],fail,pass
+https://github.com/hgrecco/pint/pull/2544,pint.testsuite.test_issues::test_issue2543_dot_multiplication[J/kg.K-J/kg*K],fail,pass
+https://github.com/joke2k/faker/pull/2549,tests.test_providers_formats::test_no_mixed_latin_and_cyrillic_words[am_ET],pass,pass
+https://github.com/joke2k/faker/pull/2549,tests.test_providers_formats::test_no_mixed_latin_and_cyrillic_words[ar_AA],pass,pass
+https://github.com/joke2k/faker/pull/2549,tests.test_providers_formats::test_no_mixed_latin_and_cyrillic_words[ar_AE],pass,pass
+https://github.com/joke2k/faker/pull/2549,tests.test_providers_formats::test_no_mixed_latin_and_cyrillic_words[ar_BH],pass,pass
+https://github.com/joke2k/faker/pull/2549,tests.test_providers_formats::test_no_mixed_latin_and_cyrillic_words[ar_DZ],pass,pass
+https://github.com/joke2k/faker/pull/2549,tests.test_providers_formats::test_no_mixed_latin_and_cyrillic_words[ar_EG],pass,pass
+https://github.com/joke2k/faker/pull/2549,tests.test_providers_formats::test_no_mixed_latin_and_cyrillic_words[ar_JO],pass,pass
+https://github.com/joke2k/faker/pull/2549,tests.test_providers_formats::test_no_mixed_latin_and_cyrillic_words[ar_PS],pass,pass
+https://github.com/joke2k/faker/pull/2549,tests.test_providers_formats::test_no_mixed_latin_and_cyrillic_words[ar_SA],pass,pass
+https://github.com/joke2k/faker/pull/2549,tests.test_providers_formats::test_no_mixed_latin_and_cyrillic_words[az_AZ],pass,pass
+https://github.com/joke2k/faker/pull/2549,tests.test_providers_formats::test_no_mixed_latin_and_cyrillic_words[bg_BG],fail,pass
+https://github.com/joke2k/faker/pull/2549,tests.test_providers_formats::test_no_mixed_latin_and_cyrillic_words[bn_BD],pass,pass
+https://github.com/joke2k/faker/pull/2549,tests.test_providers_formats::test_no_mixed_latin_and_cyrillic_words[bs_BA],fail,pass
+https://github.com/joke2k/faker/pull/2549,tests.test_providers_formats::test_no_mixed_latin_and_cyrillic_words[cs_CZ],pass,pass
+https://github.com/joke2k/faker/pull/2549,tests.test_providers_formats::test_no_mixed_latin_and_cyrillic_words[da_DK],pass,pass
+https://github.com/joke2k/faker/pull/2549,tests.test_providers_formats::test_no_mixed_latin_and_cyrillic_words[de],pass,pass
+https://github.com/joke2k/faker/pull/2549,tests.test_providers_formats::test_no_mixed_latin_and_cyrillic_words[de_AT],pass,pass
+https://github.com/joke2k/faker/pull/2549,tests.test_providers_formats::test_no_mixed_latin_and_cyrillic_words[de_CH],pass,pass
+https://github.com/joke2k/faker/pull/2549,tests.test_providers_formats::test_no_mixed_latin_and_cyrillic_words[de_DE],pass,pass
+https://github.com/joke2k/faker/pull/2549,tests.test_providers_formats::test_no_mixed_latin_and_cyrillic_words[de_LI],pass,pass
+https://github.com/joke2k/faker/pull/2549,tests.test_providers_formats::test_no_mixed_latin_and_cyrillic_words[de_LU],pass,pass
+https://github.com/joke2k/faker/pull/2549,tests.test_providers_formats::test_no_mixed_latin_and_cyrillic_words[dk_DK],pass,pass
+https://github.com/joke2k/faker/pull/2549,tests.test_providers_formats::test_no_mixed_latin_and_cyrillic_words[el_CY],pass,pass
+https://github.com/joke2k/faker/pull/2549,tests.test_providers_formats::test_no_mixed_latin_and_cyrillic_words[el_GR],pass,pass
+https://github.com/joke2k/faker/pull/2549,tests.test_providers_formats::test_no_mixed_latin_and_cyrillic_words[en],pass,pass
+https://github.com/joke2k/faker/pull/2549,tests.test_providers_formats::test_no_mixed_latin_and_cyrillic_words[en_AU],pass,pass
+https://github.com/joke2k/faker/pull/2549,tests.test_providers_formats::test_no_mixed_latin_and_cyrillic_words[en_BD],pass,pass
+https://github.com/joke2k/faker/pull/2549,tests.test_providers_formats::test_no_mixed_latin_and_cyrillic_words[en_CA],pass,pass
+https://github.com/joke2k/faker/pull/2549,tests.test_providers_formats::test_no_mixed_latin_and_cyrillic_words[en_GB],pass,pass
+https://github.com/joke2k/faker/pull/2549,tests.test_providers_formats::test_no_mixed_latin_and_cyrillic_words[en_IE],pass,pass
+https://github.com/joke2k/faker/pull/2549,tests.test_providers_formats::test_no_mixed_latin_and_cyrillic_words[en_IN],pass,pass
+https://github.com/joke2k/faker/pull/2549,tests.test_providers_formats::test_no_mixed_latin_and_cyrillic_words[en_KE],pass,pass
+https://github.com/joke2k/faker/pull/2549,tests.test_providers_formats::test_no_mixed_latin_and_cyrillic_words[en_MS],pass,pass
+https://github.com/joke2k/faker/pull/2549,tests.test_providers_formats::test_no_mixed_latin_and_cyrillic_words[en_NG],pass,pass
+https://github.com/joke2k/faker/pull/2549,tests.test_providers_formats::test_no_mixed_latin_and_cyrillic_words[en_NZ],pass,pass
+https://github.com/joke2k/faker/pull/2549,tests.test_providers_formats::test_no_mixed_latin_and_cyrillic_words[en_PH],pass,pass
+https://github.com/joke2k/faker/pull/2549,tests.test_providers_formats::test_no_mixed_latin_and_cyrillic_words[en_PK],pass,pass
+https://github.com/joke2k/faker/pull/2549,tests.test_providers_formats::test_no_mixed_latin_and_cyrillic_words[en_TH],pass,pass
+https://github.com/joke2k/faker/pull/2549,tests.test_providers_formats::test_no_mixed_latin_and_cyrillic_words[en_US],pass,pass
+https://github.com/joke2k/faker/pull/2549,tests.test_providers_formats::test_no_mixed_latin_and_cyrillic_words[es],pass,pass
+https://github.com/joke2k/faker/pull/2549,tests.test_providers_formats::test_no_mixed_latin_and_cyrillic_words[es_AR],pass,pass
+https://github.com/joke2k/faker/pull/2549,tests.test_providers_formats::test_no_mixed_latin_and_cyrillic_words[es_CA],pass,pass
+https://github.com/joke2k/faker/pull/2549,tests.test_providers_formats::test_no_mixed_latin_and_cyrillic_words[es_CL],pass,pass
+https://github.com/joke2k/faker/pull/2549,tests.test_providers_formats::test_no_mixed_latin_and_cyrillic_words[es_CO],pass,pass
+https://github.com/joke2k/faker/pull/2549,tests.test_providers_formats::test_no_mixed_latin_and_cyrillic_words[es_ES],pass,pass
+https://github.com/joke2k/faker/pull/2549,tests.test_providers_formats::test_no_mixed_latin_and_cyrillic_words[es_MX],pass,pass
+https://github.com/joke2k/faker/pull/2549,tests.test_providers_formats::test_no_mixed_latin_and_cyrillic_words[et_EE],pass,pass
+https://github.com/joke2k/faker/pull/2549,tests.test_providers_formats::test_no_mixed_latin_and_cyrillic_words[fa_IR],pass,pass
+https://github.com/joke2k/faker/pull/2549,tests.test_providers_formats::test_no_mixed_latin_and_cyrillic_words[fi_FI],pass,pass
+https://github.com/joke2k/faker/pull/2549,tests.test_providers_formats::test_no_mixed_latin_and_cyrillic_words[fil_PH],pass,pass
+https://github.com/joke2k/faker/pull/2549,tests.test_providers_formats::test_no_mixed_latin_and_cyrillic_words[fr_BE],pass,pass
+https://github.com/joke2k/faker/pull/2549,tests.test_providers_formats::test_no_mixed_latin_and_cyrillic_words[fr_CA],pass,pass
+https://github.com/joke2k/faker/pull/2549,tests.test_providers_formats::test_no_mixed_latin_and_cyrillic_words[fr_CH],pass,pass
+https://github.com/joke2k/faker/pull/2549,tests.test_providers_formats::test_no_mixed_latin_and_cyrillic_words[fr_DZ],pass,pass
+https://github.com/joke2k/faker/pull/2549,tests.test_providers_formats::test_no_mixed_latin_and_cyrillic_words[fr_FR],pass,pass
+https://github.com/joke2k/faker/pull/2549,tests.test_providers_formats::test_no_mixed_latin_and_cyrillic_words[fr_QC],pass,pass
+https://github.com/joke2k/faker/pull/2549,tests.test_providers_formats::test_no_mixed_latin_and_cyrillic_words[ga_IE],pass,pass
+https://github.com/joke2k/faker/pull/2549,tests.test_providers_formats::test_no_mixed_latin_and_cyrillic_words[gu_IN],pass,pass
+https://github.com/joke2k/faker/pull/2549,tests.test_providers_formats::test_no_mixed_latin_and_cyrillic_words[ha_NG],pass,pass
+https://github.com/joke2k/faker/pull/2549,tests.test_providers_formats::test_no_mixed_latin_and_cyrillic_words[he_IL],pass,pass
+https://github.com/joke2k/faker/pull/2549,tests.test_providers_formats::test_no_mixed_latin_and_cyrillic_words[hi_IN],pass,pass
+https://github.com/joke2k/faker/pull/2549,tests.test_providers_formats::test_no_mixed_latin_and_cyrillic_words[hr_HR],pass,pass
+https://github.com/joke2k/faker/pull/2549,tests.test_providers_formats::test_no_mixed_latin_and_cyrillic_words[hu_HU],pass,pass
+https://github.com/joke2k/faker/pull/2549,tests.test_providers_formats::test_no_mixed_latin_and_cyrillic_words[hy_AM],pass,pass
+https://github.com/joke2k/faker/pull/2549,tests.test_providers_formats::test_no_mixed_latin_and_cyrillic_words[id_ID],pass,pass
+https://github.com/joke2k/faker/pull/2549,tests.test_providers_formats::test_no_mixed_latin_and_cyrillic_words[ig_NG],pass,pass
+https://github.com/joke2k/faker/pull/2549,tests.test_providers_formats::test_no_mixed_latin_and_cyrillic_words[is_IS],pass,pass
+https://github.com/joke2k/faker/pull/2549,tests.test_providers_formats::test_no_mixed_latin_and_cyrillic_words[it_CH],pass,pass
+https://github.com/joke2k/faker/pull/2549,tests.test_providers_formats::test_no_mixed_latin_and_cyrillic_words[it_IT],pass,pass
+https://github.com/joke2k/faker/pull/2549,tests.test_providers_formats::test_no_mixed_latin_and_cyrillic_words[ja_JP],pass,pass
+https://github.com/joke2k/faker/pull/2549,tests.test_providers_formats::test_no_mixed_latin_and_cyrillic_words[ka_GE],pass,pass
+https://github.com/joke2k/faker/pull/2549,tests.test_providers_formats::test_no_mixed_latin_and_cyrillic_words[ko_KR],pass,pass
+https://github.com/joke2k/faker/pull/2549,tests.test_providers_formats::test_no_mixed_latin_and_cyrillic_words[la],pass,pass
+https://github.com/joke2k/faker/pull/2549,tests.test_providers_formats::test_no_mixed_latin_and_cyrillic_words[lb_LU],pass,pass
+https://github.com/joke2k/faker/pull/2549,tests.test_providers_formats::test_no_mixed_latin_and_cyrillic_words[lt_LT],pass,pass
+https://github.com/joke2k/faker/pull/2549,tests.test_providers_formats::test_no_mixed_latin_and_cyrillic_words[lv_LV],pass,pass
+https://github.com/joke2k/faker/pull/2549,tests.test_providers_formats::test_no_mixed_latin_and_cyrillic_words[mk_MK],fail,pass
+https://github.com/joke2k/faker/pull/2549,tests.test_providers_formats::test_no_mixed_latin_and_cyrillic_words[mr_IN],pass,pass
+https://github.com/joke2k/faker/pull/2549,tests.test_providers_formats::test_no_mixed_latin_and_cyrillic_words[mt_MT],pass,pass
+https://github.com/joke2k/faker/pull/2549,tests.test_providers_formats::test_no_mixed_latin_and_cyrillic_words[ne_NP],pass,pass
+https://github.com/joke2k/faker/pull/2549,tests.test_providers_formats::test_no_mixed_latin_and_cyrillic_words[ng_NG],pass,pass
+https://github.com/joke2k/faker/pull/2549,tests.test_providers_formats::test_no_mixed_latin_and_cyrillic_words[nl_BE],pass,pass
+https://github.com/joke2k/faker/pull/2549,tests.test_providers_formats::test_no_mixed_latin_and_cyrillic_words[nl_NL],pass,pass
+https://github.com/joke2k/faker/pull/2549,tests.test_providers_formats::test_no_mixed_latin_and_cyrillic_words[no_NO],pass,pass
+https://github.com/joke2k/faker/pull/2549,tests.test_providers_formats::test_no_mixed_latin_and_cyrillic_words[or_IN],pass,pass
+https://github.com/joke2k/faker/pull/2549,tests.test_providers_formats::test_no_mixed_latin_and_cyrillic_words[pl_PL],pass,pass
+https://github.com/joke2k/faker/pull/2549,tests.test_providers_formats::test_no_mixed_latin_and_cyrillic_words[pt_BR],pass,pass
+https://github.com/joke2k/faker/pull/2549,tests.test_providers_formats::test_no_mixed_latin_and_cyrillic_words[pt_PT],pass,pass
+https://github.com/joke2k/faker/pull/2549,tests.test_providers_formats::test_no_mixed_latin_and_cyrillic_words[ro_RO],pass,pass
+https://github.com/joke2k/faker/pull/2549,tests.test_providers_formats::test_no_mixed_latin_and_cyrillic_words[ru_RU],fail,pass
+https://github.com/joke2k/faker/pull/2549,tests.test_providers_formats::test_no_mixed_latin_and_cyrillic_words[si_LK],pass,pass
+https://github.com/joke2k/faker/pull/2549,tests.test_providers_formats::test_no_mixed_latin_and_cyrillic_words[sk_SK],pass,pass
+https://github.com/joke2k/faker/pull/2549,tests.test_providers_formats::test_no_mixed_latin_and_cyrillic_words[sl_SI],pass,pass
+https://github.com/joke2k/faker/pull/2549,tests.test_providers_formats::test_no_mixed_latin_and_cyrillic_words[sq_AL],pass,pass
+https://github.com/joke2k/faker/pull/2549,tests.test_providers_formats::test_no_mixed_latin_and_cyrillic_words[sr_BA],pass,pass
+https://github.com/joke2k/faker/pull/2549,tests.test_providers_formats::test_no_mixed_latin_and_cyrillic_words[sv_SE],pass,pass
+https://github.com/joke2k/faker/pull/2549,tests.test_providers_formats::test_no_mixed_latin_and_cyrillic_words[sw],pass,pass
+https://github.com/joke2k/faker/pull/2549,tests.test_providers_formats::test_no_mixed_latin_and_cyrillic_words[ta_IN],pass,pass
+https://github.com/joke2k/faker/pull/2549,tests.test_providers_formats::test_no_mixed_latin_and_cyrillic_words[th],pass,pass
+https://github.com/joke2k/faker/pull/2549,tests.test_providers_formats::test_no_mixed_latin_and_cyrillic_words[th_TH],pass,pass
+https://github.com/joke2k/faker/pull/2549,tests.test_providers_formats::test_no_mixed_latin_and_cyrillic_words[tl_PH],pass,pass
+https://github.com/joke2k/faker/pull/2549,tests.test_providers_formats::test_no_mixed_latin_and_cyrillic_words[tr_TR],pass,pass
+https://github.com/joke2k/faker/pull/2549,tests.test_providers_formats::test_no_mixed_latin_and_cyrillic_words[tw_GH],pass,pass
+https://github.com/joke2k/faker/pull/2549,tests.test_providers_formats::test_no_mixed_latin_and_cyrillic_words[uk_UA],fail,pass
+https://github.com/joke2k/faker/pull/2549,tests.test_providers_formats::test_no_mixed_latin_and_cyrillic_words[uz_UZ],pass,pass
+https://github.com/joke2k/faker/pull/2549,tests.test_providers_formats::test_no_mixed_latin_and_cyrillic_words[vi_VN],pass,pass
+https://github.com/joke2k/faker/pull/2549,tests.test_providers_formats::test_no_mixed_latin_and_cyrillic_words[yo_NG],pass,pass
+https://github.com/joke2k/faker/pull/2549,tests.test_providers_formats::test_no_mixed_latin_and_cyrillic_words[zh_CN],pass,pass
+https://github.com/joke2k/faker/pull/2549,tests.test_providers_formats::test_no_mixed_latin_and_cyrillic_words[zh_TW],pass,pass
+https://github.com/joke2k/faker/pull/2549,tests.test_providers_formats::test_no_mixed_latin_and_cyrillic_words[zu_ZA],pass,pass
+https://github.com/joke2k/faker/pull/2544,tests.providers.test_address.TestKoKr::test_postcode_prefix,fail,pass
+https://github.com/joke2k/faker/pull/2513,tests.providers.test_phone_number.TestZhCn::test_phone_number,fail,pass
+https://github.com/joke2k/faker/pull/2513,tests.providers.test_phone_number.TestZhCn::test_phonenumber_prefix,pass,pass
+https://github.com/marimo-team/marimo/pull/12189,tests._convert.markdown.test_markdown_conversion::test_sql_f_string_markdown_round_trip[unicode],pass,pass
+https://github.com/marimo-team/marimo/pull/12189,tests._convert.markdown.test_markdown_conversion::test_sql_f_string_markdown_round_trip[literal-braces],pass,pass
+https://github.com/marimo-team/marimo/pull/12189,tests._convert.markdown.test_markdown_conversion::test_sql_f_string_markdown_round_trip[windows-path],pass,pass
+https://github.com/marimo-team/marimo/pull/12189,tests._convert.markdown.test_markdown_conversion::test_sql_f_string_markdown_round_trip[raw-f-string-regex],pass,pass
+https://github.com/marimo-team/marimo/pull/12189,tests._convert.markdown.test_markdown_conversion::test_sql_markdown_authored_invalid_escapes_are_normalized,pass,pass
+https://github.com/pdm-project/pdm/pull/4044,tests.cli.test_python::test_use_auto_install_disabled_by_config,fail,pass
+https://github.com/pdm-project/pdm/pull/4043,tests.cli.test_config::test_project_config_ignores_global_only_items,fail,pass
+https://github.com/pdm-project/pdm/pull/4043,tests.cli.test_config::test_site_config_keeps_global_only_items,fail,pass
+https://github.com/py-why/dowhy/pull/1573,tests.test_propensity_balance_interpreter.TestPropensityBalanceInterpreter::test_interpreter_with_snake_case_method_name,fail,pass
+https://github.com/py-why/dowhy/pull/1573,tests.test_propensity_balance_interpreter.TestPropensityBalanceInterpreter::test_interpreter_with_multiple_method_names_returns_list,fail,pass
+https://github.com/pypa/packaging/pull/1250,tests.test_markers.TestMarker::test_evaluate_does_not_mutate_cached_environment,not collected (collection error),pass
+https://github.com/pypa/packaging/pull/1242,tests.test_version::test_trimmed_release_hash_from_unhashed_version,fail,pass
+https://github.com/pypa/packaging/pull/1242,tests.test_version::test_trimmed_release_hash_from_prehashed_version,fail,pass
+https://github.com/pypa/packaging/pull/1241,tests.test_version::test_from_parts_rejects_non_str_pre_letter,fail,pass
+https://github.com/pypa/pipx/pull/2035,tests.test_backends::test_uv_run_raw_pip_verbosity[verbose-passes-through],fail,pass
+https://github.com/pypa/pipx/pull/2035,tests.test_backends::test_uv_run_raw_pip_verbosity[verbose-keeps-user-quiet],fail,pass
+https://github.com/pypa/pipx/pull/2035,tests.test_backends::test_uv_run_raw_pip_verbosity[plain-quiet],pass,pass
+https://github.com/pytest-dev/pytest-mock/pull/643,tests.test_pytest_mock.TestAssertHasCalls::test_no_introspection[args-kwargs],fail,pass
+https://github.com/pytest-dev/pytest-mock/pull/643,tests.test_pytest_mock.TestAssertHasCalls::test_no_introspection[args-only],fail,pass
+https://github.com/pytest-dev/pytest-mock/pull/643,tests.test_pytest_mock.TestAssertHasCalls::test_no_introspection[kwargs-only],fail,pass
+https://github.com/pytest-dev/pytest-mock/pull/643,tests.test_pytest_mock.TestAssertHasCalls::test_no_introspection[name-args],fail,pass
+https://github.com/pytest-dev/pytest-mock/pull/643,tests.test_pytest_mock.TestAssertHasCalls::test_no_introspection[name-kwargs],fail,pass
+https://github.com/pytest-dev/pytest-mock/pull/643,tests.test_pytest_mock.TestAssertHasCalls::test_no_introspection[call],fail,pass
+https://github.com/pytest-dev/pytest-mock/pull/643,tests.test_pytest_mock.TestAssertHasCalls::test_arguments_by_keyword,pass,pass
+https://github.com/pytest-dev/pytest-mock/pull/642,tests.test_pytest_mock.TestAssertWrappers::test_no_introspection_without_assert_rewrite,pass,pass
+https://github.com/pytest-dev/pytest-mock/pull/642,tests.test_pytest_mock.TestIntrospection::test_no_single_expected_call[assert_called_once()],fail,pass
+https://github.com/pytest-dev/pytest-mock/pull/642,tests.test_pytest_mock.TestIntrospection::test_no_single_expected_call[assert_not_called()],fail,pass
+https://github.com/pytest-dev/pytest-mock/pull/642,tests.test_pytest_mock.TestIntrospection::test_no_single_expected_call[assert_any_call(3)],fail,pass
+https://github.com/pytest-dev/pytest-mock/pull/642,tests.test_pytest_mock.TestIntrospection::test_no_single_expected_call[assert_called_once_with(3)],fail,pass
+https://github.com/pytest-dev/pytest-mock/pull/642,tests.test_pytest_mock.TestIntrospection::test_no_single_expected_await[assert_awaited_once()],fail,pass
+https://github.com/pytest-dev/pytest-mock/pull/642,tests.test_pytest_mock.TestIntrospection::test_no_single_expected_await[assert_not_awaited()],fail,pass
+https://github.com/pytest-dev/pytest-mock/pull/642,tests.test_pytest_mock.TestIntrospection::test_no_single_expected_await[assert_any_await(3)],fail,pass
+https://github.com/pytest-dev/pytest-mock/pull/642,tests.test_pytest_mock.TestIntrospection::test_no_single_expected_await[assert_awaited_once_with(3)],fail,pass
+https://github.com/pytest-dev/pytest-mock/pull/642,tests.test_pytest_mock.TestIntrospection::test_autospec_binds_arguments,fail,pass
+https://github.com/pytest-dev/pytest-mock/pull/641,tests.test_pytest_mock.TestAssertWrappers::test_no_chained_tracebacks[stub.assert_called_with(2)],fail,pass
+https://github.com/pytest-dev/pytest-mock/pull/641,tests.test_pytest_mock.TestAssertWrappers::test_no_chained_tracebacks[stub.assert_called_once_with(2)],fail,pass
+https://github.com/pytest-dev/pytest-mock/pull/641,tests.test_pytest_mock.TestAssertWrappers::test_no_chained_tracebacks[stub.assert_not_called()],fail,pass
+https://github.com/pytest-dev/pytest-mock/pull/641,tests.test_pytest_mock.TestAssertWrappers::test_no_chained_tracebacks[stub.assert_has_calls([mocker.call(2)])],fail,pass
+https://github.com/scrapy/scrapy/pull/8472,tests.test_spidermiddleware_metacopy::test_no_warning_for_retry_request,fail,pass
+https://github.com/scrapy/scrapy/pull/8472,tests.test_spidermiddleware_metacopy::test_no_warning_for_second_retry_request,fail,pass
+https://github.com/scrapy/scrapy/pull/8472,tests.test_spidermiddleware_metacopy::test_warns_on_copied_meta_after_retry_request,fail,pass
+https://github.com/scrapy/scrapy/pull/8472,tests.test_spidermiddleware_metacopy::test_warns_on_copy_of_retry_request,pass,pass
+https://github.com/scrapy/scrapy/pull/7711,tests.test_spidermiddleware_stickymeta::test_not_configured,not collected (collection error),pass
+https://github.com/scrapy/scrapy/pull/7711,tests.test_spidermiddleware_stickymeta::test_comma_separated_string_setting,not collected (collection error),pass
+https://github.com/scrapy/scrapy/pull/7711,tests.test_spidermiddleware_stickymeta::test_sticky_params,not collected (collection error),pass
+https://github.com/scrapy/scrapy/pull/7711,tests.test_spidermiddleware_stickymeta::test_sticky_param_does_not_override_manually_configured_param,not collected (collection error),pass
+https://github.com/scrapy/scrapy/pull/7711,tests.test_spidermiddleware_stickymeta::test_sticky_key_missing_from_response_meta,not collected (collection error),pass
+https://github.com/scrapy/scrapy/pull/7711,tests.test_spidermiddleware_stickymeta::test_start_requests_have_no_response,not collected (collection error),pass
+https://github.com/simonw/datasette/pull/3200,tests.test_html::test_static_range_requests[bytes=0-3-206-0123-bytes 0-3/10],fail,pass
+https://github.com/simonw/datasette/pull/3200,tests.test_html::test_static_range_requests[bytes=4--206-456789-bytes 4-9/10],fail,pass
+https://github.com/simonw/datasette/pull/3200,tests.test_html::test_static_range_requests[bytes=-3-206-789-bytes 7-9/10],fail,pass
+https://github.com/simonw/datasette/pull/3200,tests.test_html::test_static_range_requests[bytes=9-9-206-9-bytes 9-9/10],fail,pass
+https://github.com/simonw/datasette/pull/3200,tests.test_html::test_static_range_requests[bytes=8-100-206-89-bytes 8-9/10],fail,pass
+https://github.com/simonw/datasette/pull/3200,tests.test_html::test_static_range_requests[bytes=-100-206-0123456789-bytes 0-9/10],fail,pass
+https://github.com/simonw/datasette/pull/3200,tests.test_html::test_static_range_requests[Bytes = 2 - 3-206-23-bytes 2-3/10],fail,pass
+https://github.com/simonw/datasette/pull/3200,tests.test_html::test_static_range_requests[bytes=10--416-None-bytes */10],fail,pass
+https://github.com/simonw/datasette/pull/3200,tests.test_html::test_static_range_requests[bytes=-0-416-None-bytes */10],fail,pass
+https://github.com/simonw/datasette/pull/3200,tests.test_html::test_static_range_requests[bytes=5-2-200-0123456789-None],fail,pass
+https://github.com/simonw/datasette/pull/3200,"tests.test_html::test_static_range_requests[bytes=0-1,4-5-200-0123456789-None]",fail,pass
+https://github.com/simonw/datasette/pull/3200,tests.test_html::test_static_range_requests[items=0-3-200-0123456789-None],fail,pass
+https://github.com/simonw/datasette/pull/3200,tests.test_html::test_static_range_requests[bytes=abc-200-0123456789-None],fail,pass
+https://github.com/simonw/datasette/pull/3200,tests.test_html::test_static_range_requests[bytes=--200-0123456789-None],fail,pass
+https://github.com/simonw/datasette/pull/3200,tests.test_html::test_static_range_spanning_chunks,fail,pass
+https://github.com/simonw/datasette/pull/3200,tests.test_html::test_static_range_empty_file[bytes=0-],fail,pass
+https://github.com/simonw/datasette/pull/3200,tests.test_html::test_static_range_empty_file[bytes=-5],fail,pass
+https://github.com/simonw/datasette/pull/3200,tests.test_html::test_static_range_if_range[{etag}-206],fail,pass
+https://github.com/simonw/datasette/pull/3200,"tests.test_html::test_static_range_if_range[""something-else""-200]",pass,pass
+https://github.com/simonw/datasette/pull/3200,tests.test_html::test_static_range_if_range[W/{etag}-200],pass,pass
+https://github.com/simonw/datasette/pull/3200,"tests.test_html::test_static_range_if_range[Wed, 21 Oct 2015 07:28:00 GMT-200]",pass,pass
+https://github.com/simonw/datasette/pull/3200,tests.test_html::test_static_if_none_match_wins_over_range,pass,pass
+https://github.com/simonw/datasette/pull/3200,tests.test_html::test_database_download_range,fail,pass
+https://github.com/simonw/datasette/pull/3195,tests.test_cors::test_origin_matching[https://example.com-https://example.com-True],not collected (collection error),pass
+https://github.com/simonw/datasette/pull/3195,tests.test_cors::test_origin_matching[https://example.com-https://EXAMPLE.com-True],not collected (collection error),pass
+https://github.com/simonw/datasette/pull/3195,tests.test_cors::test_origin_matching[https://example.com-https://example.com:443-True],not collected (collection error),pass
+https://github.com/simonw/datasette/pull/3195,tests.test_cors::test_origin_matching[https://example.com:443-https://example.com-True],not collected (collection error),pass
+https://github.com/simonw/datasette/pull/3195,tests.test_cors::test_origin_matching[https://example.com/-https://example.com-True],not collected (collection error),pass
+https://github.com/simonw/datasette/pull/3195,tests.test_cors::test_origin_matching[https://example.com-http://example.com-False],not collected (collection error),pass
+https://github.com/simonw/datasette/pull/3195,tests.test_cors::test_origin_matching[https://example.com-https://example.com:8443-False],not collected (collection error),pass
+https://github.com/simonw/datasette/pull/3195,tests.test_cors::test_origin_matching[https://example.com-https://www.example.com-False],not collected (collection error),pass
+https://github.com/simonw/datasette/pull/3195,tests.test_cors::test_origin_matching[https://example.com-https://example.com.evil.com-False],not collected (collection error),pass
+https://github.com/simonw/datasette/pull/3195,tests.test_cors::test_origin_matching[example.com-https://example.com-True],not collected (collection error),pass
+https://github.com/simonw/datasette/pull/3195,tests.test_cors::test_origin_matching[example.com-http://example.com-False],not collected (collection error),pass
+https://github.com/simonw/datasette/pull/3195,tests.test_cors::test_origin_matching[https://*.example.com-https://www.example.com-True],not collected (collection error),pass
+https://github.com/simonw/datasette/pull/3195,tests.test_cors::test_origin_matching[https://*.example.com-https://a.b.example.com-True],not collected (collection error),pass
+https://github.com/simonw/datasette/pull/3195,tests.test_cors::test_origin_matching[https://*.example.com-https://example.com-False],not collected (collection error),pass
+https://github.com/simonw/datasette/pull/3195,tests.test_cors::test_origin_matching[https://*.example.com-https://evilexample.com-False],not collected (collection error),pass
+https://github.com/simonw/datasette/pull/3195,tests.test_cors::test_origin_matching[https://*.example.com-http://www.example.com-False],not collected (collection error),pass
+https://github.com/simonw/datasette/pull/3195,tests.test_cors::test_origin_matching[http://localhost:*-http://localhost:8001-True],not collected (collection error),pass
+https://github.com/simonw/datasette/pull/3195,tests.test_cors::test_origin_matching[http://localhost:*-http://localhost-True],not collected (collection error),pass
+https://github.com/simonw/datasette/pull/3195,tests.test_cors::test_origin_matching[http://localhost:*-https://localhost:8001-False],not collected (collection error),pass
+https://github.com/simonw/datasette/pull/3195,tests.test_cors::test_origin_matching[http://localhost:8001-http://localhost:8001-True],not collected (collection error),pass
+https://github.com/simonw/datasette/pull/3195,tests.test_cors::test_origin_matching[http://localhost:8001-http://localhost:8002-False],not collected (collection error),pass
+https://github.com/simonw/datasette/pull/3195,tests.test_cors::test_origin_matching[http://127.0.0.1:*-http://127.0.0.1:3000-True],not collected (collection error),pass
+https://github.com/simonw/datasette/pull/3195,tests.test_cors::test_origin_matching[http://[::1]:*-http://[::1]:3000-True],not collected (collection error),pass
+https://github.com/simonw/datasette/pull/3195,tests.test_cors::test_origin_matching[chrome-extension://abcdefghijklmnop-chrome-extension://abcdefghijklmnop-True],not collected (collection error),pass
+https://github.com/simonw/datasette/pull/3195,tests.test_cors::test_origin_matching[https://example.com-null-False],not collected (collection error),pass
+https://github.com/simonw/datasette/pull/3195,tests.test_cors::test_origin_matching[https://example.com-https://example.com/path-False],not collected (collection error),pass
+https://github.com/simonw/datasette/pull/3195,tests.test_cors::test_origin_matching[https://example.com-https://example.com?x=1-False],not collected (collection error),pass
+https://github.com/simonw/datasette/pull/3195,tests.test_cors::test_origin_matching[https://example.com-https://user@example.com-False],not collected (collection error),pass
+https://github.com/simonw/datasette/pull/3195,tests.test_cors::test_origin_matching[https://example.com-https://example.com:99999-False],not collected (collection error),pass
+https://github.com/simonw/datasette/pull/3195,"tests.test_cors::test_origin_matching[https://example.com-https://example.com, https://other.com-False]",not collected (collection error),pass
+https://github.com/simonw/datasette/pull/3195,tests.test_cors::test_origin_matching[https://example.com--False],not collected (collection error),pass
+https://github.com/simonw/datasette/pull/3195,tests.test_cors::test_invalid_origin_patterns[null],not collected (collection error),pass
+https://github.com/simonw/datasette/pull/3195,tests.test_cors::test_invalid_origin_patterns[NULL],not collected (collection error),pass
+https://github.com/simonw/datasette/pull/3195,tests.test_cors::test_invalid_origin_patterns[https://],not collected (collection error),pass
+https://github.com/simonw/datasette/pull/3195,tests.test_cors::test_invalid_origin_patterns[https://example.com/path],not collected (collection error),pass
+https://github.com/simonw/datasette/pull/3195,tests.test_cors::test_invalid_origin_patterns[https://*.*.example.com],not collected (collection error),pass
+https://github.com/simonw/datasette/pull/3195,tests.test_cors::test_invalid_origin_patterns[https://www.*.example.com],not collected (collection error),pass
+https://github.com/simonw/datasette/pull/3195,tests.test_cors::test_invalid_origin_patterns[https://example.*],not collected (collection error),pass
+https://github.com/simonw/datasette/pull/3195,tests.test_cors::test_invalid_origin_patterns[https://example.com:0],not collected (collection error),pass
+https://github.com/simonw/datasette/pull/3195,tests.test_cors::test_invalid_origin_patterns[https://example.com:65536],not collected (collection error),pass
+https://github.com/simonw/datasette/pull/3195,tests.test_cors::test_invalid_origin_patterns[https://example.com:abc],not collected (collection error),pass
+https://github.com/simonw/datasette/pull/3195,tests.test_cors::test_invalid_origin_patterns[*://example.com],not collected (collection error),pass
+https://github.com/simonw/datasette/pull/3195,tests.test_cors::test_invalid_origin_patterns[https://exa mple.com],not collected (collection error),pass
+https://github.com/simonw/datasette/pull/3195,tests.test_cors::test_invalid_cors_config[https://example.com-cors in the config file should be an object],not collected (collection error),pass
+https://github.com/simonw/datasette/pull/3195,tests.test_cors::test_invalid_cors_config[cors_config1-Invalid key in cors config: origin],not collected (collection error),pass
+https://github.com/simonw/datasette/pull/3195,tests.test_cors::test_invalid_cors_config[cors_config2-should be a list of strings],not collected (collection error),pass
+https://github.com/simonw/datasette/pull/3195,tests.test_cors::test_invalid_cors_config[cors_config3-should be a list of strings],not collected (collection error),pass
+https://github.com/simonw/datasette/pull/3195,"tests.test_cors::test_invalid_cors_config[cors_config4-""null"" cannot be allowed]",not collected (collection error),pass
+https://github.com/simonw/datasette/pull/3195,tests.test_cors::test_invalid_cors_config[cors_config5-is not a valid origin],not collected (collection error),pass
+https://github.com/simonw/datasette/pull/3195,tests.test_cors::test_allowed_origin,not collected (collection error),pass
+https://github.com/simonw/datasette/pull/3195,tests.test_cors::test_allowed_origin_is_echoed_as_sent,not collected (collection error),pass
+https://github.com/simonw/datasette/pull/3195,tests.test_cors::test_other_origins_get_no_cors_headers[https://evil.com],not collected (collection error),pass
+https://github.com/simonw/datasette/pull/3195,tests.test_cors::test_other_origins_get_no_cors_headers[http://example.com],not collected (collection error),pass
+https://github.com/simonw/datasette/pull/3195,tests.test_cors::test_other_origins_get_no_cors_headers[None],not collected (collection error),pass
+https://github.com/simonw/datasette/pull/3195,tests.test_cors::test_allowed_origin_on_other_responses[/.json-200],not collected (collection error),pass
+https://github.com/simonw/datasette/pull/3195,tests.test_cors::test_allowed_origin_on_other_responses[/_memory.json-200],not collected (collection error),pass
+https://github.com/simonw/datasette/pull/3195,tests.test_cors::test_allowed_origin_on_other_responses[/-/versions.json-200],not collected (collection error),pass
+https://github.com/simonw/datasette/pull/3195,tests.test_cors::test_allowed_origin_on_other_responses[/_memory/-/query.json?sql=select+blah-400],not collected (collection error),pass
+https://github.com/simonw/datasette/pull/3195,tests.test_cors::test_allowed_origin_on_other_responses[/_memory/-/query.csv?sql=select+1-200],not collected (collection error),pass
+https://github.com/simonw/datasette/pull/3195,tests.test_cors::test_allowed_origin_on_other_responses[/missing.json-404],not collected (collection error),pass
+https://github.com/simonw/datasette/pull/3195,tests.test_cors::test_allowed_origin_on_other_responses[/_memory?sql=select+1-302],not collected (collection error),pass
+https://github.com/simonw/datasette/pull/3195,tests.test_cors::test_preflight_request[kwargs0-*-/.json],not collected (collection error),pass
+https://github.com/simonw/datasette/pull/3195,tests.test_cors::test_preflight_request[kwargs0-*-/_memory.json],not collected (collection error),pass
+https://github.com/simonw/datasette/pull/3195,tests.test_cors::test_preflight_request[kwargs0-*-/_memory/-/query.json],not collected (collection error),pass
+https://github.com/simonw/datasette/pull/3195,tests.test_cors::test_preflight_request[kwargs0-*-/_memory/-/create],not collected (collection error),pass
+https://github.com/simonw/datasette/pull/3195,tests.test_cors::test_preflight_request[kwargs0-*-/_memory/-/execute-write],not collected (collection error),pass
+https://github.com/simonw/datasette/pull/3195,tests.test_cors::test_preflight_request[kwargs1-https://example.com-/.json],not collected (collection error),pass
+https://github.com/simonw/datasette/pull/3195,tests.test_cors::test_preflight_request[kwargs1-https://example.com-/_memory.json],not collected (collection error),pass
+https://github.com/simonw/datasette/pull/3195,tests.test_cors::test_preflight_request[kwargs1-https://example.com-/_memory/-/query.json],not collected (collection error),pass
+https://github.com/simonw/datasette/pull/3195,tests.test_cors::test_preflight_request[kwargs1-https://example.com-/_memory/-/create],not collected (collection error),pass
+https://github.com/simonw/datasette/pull/3195,tests.test_cors::test_preflight_request[kwargs1-https://example.com-/_memory/-/execute-write],not collected (collection error),pass
+https://github.com/simonw/datasette/pull/3195,tests.test_cors::test_cors_config_takes_precedence_over_cors_option,not collected (collection error),pass
+https://github.com/simonw/datasette/pull/3195,tests.test_cors::test_star_in_origins_allows_all[False],not collected (collection error),pass
+https://github.com/simonw/datasette/pull/3195,tests.test_cors::test_star_in_origins_allows_all[True],not collected (collection error),pass
+https://github.com/simonw/datasette/pull/3195,tests.test_cors::test_empty_cors_config_leaves_cors_option_alone[None],not collected (collection error),pass
+https://github.com/simonw/datasette/pull/3195,tests.test_cors::test_empty_cors_config_leaves_cors_option_alone[cors_config1],not collected (collection error),pass
+https://github.com/simonw/datasette/pull/3195,tests.test_cors::test_empty_cors_config_leaves_cors_option_alone[cors_config2],not collected (collection error),pass
+https://github.com/simonw/datasette/pull/3084,tests.test_internals_response::test_response_keyword_only_arguments,fail,pass
+https://github.com/simonw/sqlite-utils/pull/782,tests.test_create::test_insert_ignore_reports_existing_row,fail,pass
+https://github.com/simonw/sqlite-utils/pull/782,tests.test_create::test_pk_rowid_alias_on_rowid_table[upsert-rowid],fail,pass
+https://github.com/simonw/sqlite-utils/pull/782,tests.test_create::test_pk_rowid_alias_on_rowid_table[upsert-_rowid_],fail,pass
+https://github.com/simonw/sqlite-utils/pull/782,tests.test_create::test_pk_rowid_alias_on_rowid_table[upsert-oid],fail,pass
+https://github.com/simonw/sqlite-utils/pull/782,tests.test_create::test_pk_rowid_alias_on_rowid_table[insert_replace-rowid],fail,pass
+https://github.com/simonw/sqlite-utils/pull/782,tests.test_create::test_pk_rowid_alias_on_rowid_table[insert_replace-_rowid_],fail,pass
+https://github.com/simonw/sqlite-utils/pull/782,tests.test_create::test_pk_rowid_alias_on_rowid_table[insert_replace-oid],fail,pass
+https://github.com/simonw/sqlite-utils/pull/782,tests.test_create::test_pk_rowid_alias_on_rowid_table[insert_ignore-rowid],fail,pass
+https://github.com/simonw/sqlite-utils/pull/782,tests.test_create::test_pk_rowid_alias_on_rowid_table[insert_ignore-_rowid_],fail,pass
+https://github.com/simonw/sqlite-utils/pull/782,tests.test_create::test_pk_rowid_alias_on_rowid_table[insert_ignore-oid],fail,pass
+https://github.com/simonw/sqlite-utils/pull/782,tests.test_create::test_insert_ignore_reports_existing_row_compound_pk,fail,pass
+https://github.com/simonw/sqlite-utils/pull/782,tests.test_create::test_insert_ignore_reports_existing_row_list_mode,fail,pass
+https://github.com/simonw/sqlite-utils/pull/782,tests.test_create::test_insert_ignore_hash_id_reports_pk,pass,pass
+https://github.com/simonw/sqlite-utils/pull/782,tests.test_create::test_insert_ignore_unresolvable_conflict_leaves_pk_unset,pass,pass
+https://github.com/simonw/sqlite-utils/pull/777,tests.test_cli::test_query_json_unicode_not_escaped_by_default,fail,pass
+https://github.com/simonw/sqlite-utils/pull/777,tests.test_cli::test_query_json_ascii_option[query],fail,pass
+https://github.com/simonw/sqlite-utils/pull/777,tests.test_cli::test_query_json_ascii_option[rows],fail,pass
+https://github.com/simonw/sqlite-utils/pull/777,tests.test_cli_convert::test_convert_multi_dryrun_unicode_not_escaped,fail,pass
+https://github.com/stanfordnlp/dspy/pull/10731,tests.docs.test_zensical_build::test_source_dates_use_the_last_commit_for_each_page,not collected (collection error),pass
+https://github.com/stanfordnlp/dspy/pull/10731,tests.docs.test_zensical_build::test_revision_dates_merge_into_front_matter,not collected (collection error),pass
+https://github.com/stanfordnlp/dspy/pull/10731,tests.docs.test_zensical_build::test_sitemap_dates_match_page_routes,not collected (collection error),pass
+https://github.com/stanfordnlp/dspy/pull/10212,tests.flex.test_flex_gepa::test_custom_code_proposer_overrides_builtin_and_receives_contract,fail,pass
+https://github.com/stanfordnlp/dspy/pull/10212,tests.flex.test_flex_gepa::test_custom_code_proposer_runs_in_reflection_lm_context,fail,pass
+https://github.com/stanfordnlp/dspy/pull/10212,tests.flex.test_flex_gepa::test_no_skip_warning_when_custom_code_proposer_handles_code,fail,pass
+https://github.com/stanfordnlp/dspy/pull/10212,tests.flex.test_flex_gepa::test_gepa_compile_threads_code_proposer_to_adapter,fail,pass
+https://github.com/tobymao/sqlglot/pull/9460,tests.dialects.test_trino.TestTrino::test_show,fail,pass
+https://github.com/urllib3/urllib3/pull/3769,test.test_response.TestResponse::test_readinto_with_memoryview,pass,pass
