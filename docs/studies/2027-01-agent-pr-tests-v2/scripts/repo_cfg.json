@@ -1,0 +1,32 @@
+{
+ "ansible/ansible": {
+  "install": "uv pip install -q -e . pytest-mock \"pytest<9\" -r test/units/requirements.txt",
+  "pythonpath": "lib:test",
+  "pkg": "ansible"
+ },
+ "browser-use/browser-use": {
+  "install": "UV_PROJECT_ENVIRONMENT={venv} uv sync -q --frozen --all-groups --inexact; uv pip install -q pytest pytest-httpserver pytest-asyncio python-dotenv"
+ },
+ "tobymao/sqlglot": {
+  "extra": "pytz"
+ },
+ "urllib3/urllib3": {
+  "cache_ok": true,
+  "pre": "[ -f src/urllib3/_version.py ] || cp {work}/repos/urllib3__urllib3/src/urllib3/_version.py src/urllib3/; "
+ },
+ "py-why/dowhy": {
+  "extra": "flaky"
+ },
+ "scrapy/scrapy": {
+  "extra": "pytest-asyncio pytest-twisted"
+ },
+ "crewAIInc/crewAI": {
+  "extra": "aiohttp"
+ },
+ "pypa/pipx": {
+  "pre": "[ -f src/pipx/version.py ] || cp {work}/repos/pypa__pipx/src/pipx/version.py src/pipx/; "
+ },
+ "stanfordnlp/dspy": {
+  "extra": "mike"
+ }
+}

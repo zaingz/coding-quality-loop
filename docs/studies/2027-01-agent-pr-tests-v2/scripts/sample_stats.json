@@ -1,0 +1,29 @@
+{
+ "repos_eligible": 763,
+ "repos_precheck_ok": 415,
+ "precheck_reasons": {
+  "ok": 415,
+  "heavy ML dependency": 132,
+  "no pyproject.toml/setup.py/setup.cfg at root": 132,
+  "native build": 75,
+  "v1 exclusion: native build": 1,
+  "v1 exclusion: heavy harness": 2,
+  "v1 exclusion: Home Assistant integration": 1,
+  "v1: focused test run timed out": 1,
+  "v1: install or import failed": 1,
+  "v1: install failed": 2,
+  "v1 exclusion: heavy notebook library": 1
+ },
+ "claude_repos_available": 396,
+ "claude_repos_sampled": 210,
+ "claude_extra_stage2": 90,
+ "repos_in_run": 279,
+ "agent_prs_in_run": {
+  "Cursor": 110,
+  "OpenAI Codex": 27,
+  "Claude Code": 210,
+  "Copilot coding agent": 52,
+  "Devin": 27
+ },
+ "agent_prs_total": 426
+}

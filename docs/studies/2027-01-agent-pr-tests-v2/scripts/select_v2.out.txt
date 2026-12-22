@@ -1,0 +1,3 @@
+{'listed': 125601, 'incomplete': 2464, 'eligible human': 26611, 'eligible, ambiguous (dropped)': 9273, 'eligible agent': 13855, 'eligible, several agents named (dropped)': 176, 'eligible, bot or missing author (dropped)': 2}
+eligible agent PRs by agent {'Claude Code': 12521, 'Cursor': 593, 'OpenAI Codex': 183, 'Copilot coding agent': 158, 'Devin': 400}
+selected agent PRs 2313 {'Claude Code': 1806, 'Cursor': 262, 'OpenAI Codex': 57, 'Copilot coding agent': 112, 'Devin': 76} repos 763 repos with >=1 human candidate 710

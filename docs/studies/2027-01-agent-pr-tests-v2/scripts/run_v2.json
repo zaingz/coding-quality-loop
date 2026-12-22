@@ -1,0 +1,2133 @@
+{
+ "567-labs/instructor": {
+  "agent": [
+   "https://github.com/567-labs/instructor/pull/2767",
+   "https://github.com/567-labs/instructor/pull/2708",
+   "https://github.com/567-labs/instructor/pull/2039"
+  ],
+  "human": []
+ },
+ "Acly/krita-ai-diffusion": {
+  "agent": [
+   "https://github.com/Acly/krita-ai-diffusion/pull/2574",
+   "https://github.com/Acly/krita-ai-diffusion/pull/2529"
+  ],
+  "human": []
+ },
+ "AdnanHodzic/auto-cpufreq": {
+  "agent": [
+   "https://github.com/AdnanHodzic/auto-cpufreq/pull/989"
+  ],
+  "human": []
+ },
+ "AgriciDaniel/claude-seo": {
+  "agent": [
+   "https://github.com/AgriciDaniel/claude-seo/pull/375",
+   "https://github.com/AgriciDaniel/claude-seo/pull/374"
+  ],
+  "human": []
+ },
+ "Aider-AI/aider": {
+  "agent": [
+   "https://github.com/Aider-AI/aider/pull/4838"
+  ],
+  "human": []
+ },
+ "BigBodyCobain/Shadowbroker": {
+  "agent": [
+   "https://github.com/BigBodyCobain/Shadowbroker/pull/795"
+  ],
+  "human": [
+   "https://github.com/BigBodyCobain/Shadowbroker/pull/780"
+  ]
+ },
+ "BittyTax/BittyTax": {
+  "agent": [
+   "https://github.com/BittyTax/BittyTax/pull/511",
+   "https://github.com/BittyTax/BittyTax/pull/508"
+  ],
+  "human": [
+   "https://github.com/BittyTax/BittyTax/pull/500"
+  ]
+ },
+ "Blazemeter/taurus": {
+  "agent": [
+   "https://github.com/Blazemeter/taurus/pull/2074"
+  ],
+  "human": []
+ },
+ "Bouni/kicad-jlcpcb-tools": {
+  "agent": [
+   "https://github.com/Bouni/kicad-jlcpcb-tools/pull/863",
+   "https://github.com/Bouni/kicad-jlcpcb-tools/pull/868"
+  ],
+  "human": [
+   "https://github.com/Bouni/kicad-jlcpcb-tools/pull/862",
+   "https://github.com/Bouni/kicad-jlcpcb-tools/pull/855"
+  ]
+ },
+ "CVHub520/X-AnyLabeling": {
+  "agent": [
+   "https://github.com/CVHub520/X-AnyLabeling/pull/1495",
+   "https://github.com/CVHub520/X-AnyLabeling/pull/1494"
+  ],
+  "human": []
+ },
+ "Chia-Network/chia-blockchain": {
+  "agent": [
+   "https://github.com/Chia-Network/chia-blockchain/pull/21707",
+   "https://github.com/Chia-Network/chia-blockchain/pull/21706",
+   "https://github.com/Chia-Network/chia-blockchain/pull/21639"
+  ],
+  "human": [
+   "https://github.com/Chia-Network/chia-blockchain/pull/21858"
+  ]
+ },
+ "Cloud-CV/EvalAI": {
+  "agent": [
+   "https://github.com/Cloud-CV/EvalAI/pull/5186",
+   "https://github.com/Cloud-CV/EvalAI/pull/5167"
+  ],
+  "human": []
+ },
+ "CodeBoarding/CodeBoarding": {
+  "agent": [
+   "https://github.com/CodeBoarding/CodeBoarding/pull/724",
+   "https://github.com/CodeBoarding/CodeBoarding/pull/700"
+  ],
+  "human": [
+   "https://github.com/CodeBoarding/CodeBoarding/pull/689",
+   "https://github.com/CodeBoarding/CodeBoarding/pull/648"
+  ]
+ },
+ "CursorTouch/Windows-MCP": {
+  "agent": [
+   "https://github.com/CursorTouch/Windows-MCP/pull/720",
+   "https://github.com/CursorTouch/Windows-MCP/pull/527"
+  ],
+  "human": []
+ },
+ "Data-Centric-AI-Community/fg-data-profiling": {
+  "agent": [
+   "https://github.com/Data-Centric-AI-Community/fg-data-profiling/pull/1877"
+  ],
+  "human": [
+   "https://github.com/Data-Centric-AI-Community/fg-data-profiling/pull/1882"
+  ]
+ },
+ "DavidoTek/ProtonUp-Qt": {
+  "agent": [
+   "https://github.com/DavidoTek/ProtonUp-Qt/pull/684"
+  ],
+  "human": []
+ },
+ "Diaoul/subliminal": {
+  "agent": [
+   "https://github.com/Diaoul/subliminal/pull/1385"
+  ],
+  "human": [
+   "https://github.com/Diaoul/subliminal/pull/1383"
+  ]
+ },
+ "EverMind-AI/EverOS": {
+  "agent": [
+   "https://github.com/EverMind-AI/EverOS/pull/745"
+  ],
+  "human": [
+   "https://github.com/EverMind-AI/EverOS/pull/742"
+  ]
+ },
+ "FSoft-AI4Code/CodeWiki": {
+  "agent": [
+   "https://github.com/FSoft-AI4Code/CodeWiki/pull/158"
+  ],
+  "human": [
+   "https://github.com/FSoft-AI4Code/CodeWiki/pull/155"
+  ]
+ },
+ "Farama-Foundation/Minigrid": {
+  "agent": [
+   "https://github.com/Farama-Foundation/Minigrid/pull/533"
+  ],
+  "human": [
+   "https://github.com/Farama-Foundation/Minigrid/pull/531"
+  ]
+ },
+ "Flexget/Flexget": {
+  "agent": [
+   "https://github.com/Flexget/Flexget/pull/5361"
+  ],
+  "human": [
+   "https://github.com/Flexget/Flexget/pull/5354"
+  ]
+ },
+ "Future-House/paper-qa": {
+  "agent": [
+   "https://github.com/Future-House/paper-qa/pull/1288"
+  ],
+  "human": []
+ },
+ "GNS3/gns3-gui": {
+  "agent": [
+   "https://github.com/GNS3/gns3-gui/pull/3894"
+  ],
+  "human": []
+ },
+ "Graphify-Labs/graphify": {
+  "agent": [
+   "https://github.com/Graphify-Labs/graphify/pull/1273",
+   "https://github.com/Graphify-Labs/graphify/pull/1262",
+   "https://github.com/Graphify-Labs/graphify/pull/1260",
+   "https://github.com/Graphify-Labs/graphify/pull/1020"
+  ],
+  "human": [
+   "https://github.com/Graphify-Labs/graphify/pull/1323",
+   "https://github.com/Graphify-Labs/graphify/pull/1267",
+   "https://github.com/Graphify-Labs/graphify/pull/1246",
+   "https://github.com/Graphify-Labs/graphify/pull/1017"
+  ]
+ },
+ "HKUDS/AutoSwarm": {
+  "agent": [
+   "https://github.com/HKUDS/AutoSwarm/pull/92",
+   "https://github.com/HKUDS/AutoSwarm/pull/90",
+   "https://github.com/HKUDS/AutoSwarm/pull/9"
+  ],
+  "human": [
+   "https://github.com/HKUDS/AutoSwarm/pull/48",
+   "https://github.com/HKUDS/AutoSwarm/pull/27"
+  ]
+ },
+ "HKUDS/DeepCode": {
+  "agent": [
+   "https://github.com/HKUDS/DeepCode/pull/406",
+   "https://github.com/HKUDS/DeepCode/pull/255"
+  ],
+  "human": [
+   "https://github.com/HKUDS/DeepCode/pull/258"
+  ]
+ },
+ "HKUDS/OpenHarness": {
+  "agent": [
+   "https://github.com/HKUDS/OpenHarness/pull/27"
+  ],
+  "human": [
+   "https://github.com/HKUDS/OpenHarness/pull/33"
+  ]
+ },
+ "HKUDS/Vibe-Trading": {
+  "agent": [
+   "https://github.com/HKUDS/Vibe-Trading/pull/2051"
+  ],
+  "human": [
+   "https://github.com/HKUDS/Vibe-Trading/pull/2086"
+  ]
+ },
+ "HUANGCHIHHUNGLeo/claude-real-video": {
+  "agent": [
+   "https://github.com/HUANGCHIHHUNGLeo/claude-real-video/pull/29"
+  ],
+  "human": [
+   "https://github.com/HUANGCHIHHUNGLeo/claude-real-video/pull/24"
+  ]
+ },
+ "JerBouma/FinanceDatabase": {
+  "agent": [
+   "https://github.com/JerBouma/FinanceDatabase/pull/147"
+  ],
+  "human": []
+ },
+ "JuneYaooo/rea-video": {
+  "agent": [
+   "https://github.com/JuneYaooo/rea-video/pull/45"
+  ],
+  "human": [
+   "https://github.com/JuneYaooo/rea-video/pull/41"
+  ]
+ },
+ "K-Dense-AI/claude-scientific-writer": {
+  "agent": [
+   "https://github.com/K-Dense-AI/claude-scientific-writer/pull/38"
+  ],
+  "human": []
+ },
+ "K-Dense-AI/scientific-agent-skills": {
+  "agent": [
+   "https://github.com/K-Dense-AI/scientific-agent-skills/pull/262"
+  ],
+  "human": []
+ },
+ "Kanaries/pygwalker": {
+  "agent": [
+   "https://github.com/Kanaries/pygwalker/pull/739"
+  ],
+  "human": []
+ },
+ "Kludex/uvicorn": {
+  "agent": [
+   "https://github.com/Kludex/uvicorn/pull/3236"
+  ],
+  "human": [
+   "https://github.com/Kludex/uvicorn/pull/3195"
+  ]
+ },
+ "Lumiwealth/lumibot": {
+  "agent": [
+   "https://github.com/Lumiwealth/lumibot/pull/1151"
+  ],
+  "human": [
+   "https://github.com/Lumiwealth/lumibot/pull/1152"
+  ]
+ },
+ "Maciek-roboblog/Claude-Code-Usage-Monitor": {
+  "agent": [
+   "https://github.com/Maciek-roboblog/Claude-Code-Usage-Monitor/pull/247",
+   "https://github.com/Maciek-roboblog/Claude-Code-Usage-Monitor/pull/248"
+  ],
+  "human": []
+ },
+ "Mai-with-u/MaiBot": {
+  "agent": [
+   "https://github.com/Mai-with-u/MaiBot/pull/2114",
+   "https://github.com/Mai-with-u/MaiBot/pull/1763"
+  ],
+  "human": [
+   "https://github.com/Mai-with-u/MaiBot/pull/2120",
+   "https://github.com/Mai-with-u/MaiBot/pull/2026",
+   "https://github.com/Mai-with-u/MaiBot/pull/1757"
+  ]
+ },
+ "ManimCommunity/manim": {
+  "agent": [
+   "https://github.com/ManimCommunity/manim/pull/5103"
+  ],
+  "human": []
+ },
+ "MatrAIx-ai/MatrAIx-Persona-8B": {
+  "agent": [
+   "https://github.com/MatrAIx-ai/MatrAIx-Persona-8B/pull/135",
+   "https://github.com/MatrAIx-ai/MatrAIx-Persona-8B/pull/121"
+  ],
+  "human": []
+ },
+ "NVIDIA/auto-ontology": {
+  "agent": [
+   "https://github.com/NVIDIA/auto-ontology/pull/964"
+  ],
+  "human": []
+ },
+ "Netflix/metaflow": {
+  "agent": [
+   "https://github.com/Netflix/metaflow/pull/3443",
+   "https://github.com/Netflix/metaflow/pull/3406",
+   "https://github.com/Netflix/metaflow/pull/3214"
+  ],
+  "human": [
+   "https://github.com/Netflix/metaflow/pull/3417",
+   "https://github.com/Netflix/metaflow/pull/3348",
+   "https://github.com/Netflix/metaflow/pull/3342"
+  ]
+ },
+ "NevaMind-AI/memU": {
+  "agent": [
+   "https://github.com/NevaMind-AI/memU/pull/835",
+   "https://github.com/NevaMind-AI/memU/pull/829",
+   "https://github.com/NevaMind-AI/memU/pull/686"
+  ],
+  "human": [
+   "https://github.com/NevaMind-AI/memU/pull/838",
+   "https://github.com/NevaMind-AI/memU/pull/813",
+   "https://github.com/NevaMind-AI/memU/pull/687"
+  ]
+ },
+ "Neywa-Labs/mlx-audio": {
+  "agent": [
+   "https://github.com/Neywa-Labs/mlx-audio/pull/1304"
+  ],
+  "human": []
+ },
+ "OpenBMB/ChatDev": {
+  "agent": [
+   "https://github.com/OpenBMB/ChatDev/pull/641"
+  ],
+  "human": []
+ },
+ "OpenMined/PySyft": {
+  "agent": [
+   "https://github.com/OpenMined/PySyft/pull/9438"
+  ],
+  "human": []
+ },
+ "OpenMontageInc/OpenMontage": {
+  "agent": [
+   "https://github.com/OpenMontageInc/OpenMontage/pull/1012",
+   "https://github.com/OpenMontageInc/OpenMontage/pull/651",
+   "https://github.com/OpenMontageInc/OpenMontage/pull/908",
+   "https://github.com/OpenMontageInc/OpenMontage/pull/875",
+   "https://github.com/OpenMontageInc/OpenMontage/pull/653"
+  ],
+  "human": [
+   "https://github.com/OpenMontageInc/OpenMontage/pull/1024",
+   "https://github.com/OpenMontageInc/OpenMontage/pull/857",
+   "https://github.com/OpenMontageInc/OpenMontage/pull/831",
+   "https://github.com/OpenMontageInc/OpenMontage/pull/624",
+   "https://github.com/OpenMontageInc/OpenMontage/pull/595"
+  ]
+ },
+ "OpenOSINT/OpenOSINT": {
+  "agent": [
+   "https://github.com/OpenOSINT/OpenOSINT/pull/104"
+  ],
+  "human": [
+   "https://github.com/OpenOSINT/OpenOSINT/pull/89",
+   "https://github.com/OpenOSINT/OpenOSINT/pull/77"
+  ]
+ },
+ "PDFMathTranslate/PDFMathTranslate": {
+  "agent": [
+   "https://github.com/PDFMathTranslate/PDFMathTranslate/pull/1185"
+  ],
+  "human": [
+   "https://github.com/PDFMathTranslate/PDFMathTranslate/pull/1102"
+  ]
+ },
+ "ParthJadhav/Tkinter-Designer": {
+  "agent": [
+   "https://github.com/ParthJadhav/Tkinter-Designer/pull/489"
+  ],
+  "human": []
+ },
+ "PyMySQL/PyMySQL": {
+  "agent": [
+   "https://github.com/PyMySQL/PyMySQL/pull/1243",
+   "https://github.com/PyMySQL/PyMySQL/pull/1237"
+  ],
+  "human": [
+   "https://github.com/PyMySQL/PyMySQL/pull/1271",
+   "https://github.com/PyMySQL/PyMySQL/pull/1263",
+   "https://github.com/PyMySQL/PyMySQL/pull/1262",
+   "https://github.com/PyMySQL/PyMySQL/pull/1241"
+  ]
+ },
+ "PyPSA/PyPSA": {
+  "agent": [
+   "https://github.com/PyPSA/PyPSA/pull/2259"
+  ],
+  "human": [
+   "https://github.com/PyPSA/PyPSA/pull/2232"
+  ]
+ },
+ "QuantEcon/QuantEcon.py": {
+  "agent": [
+   "https://github.com/QuantEcon/QuantEcon.py/pull/1008"
+  ],
+  "human": [
+   "https://github.com/QuantEcon/QuantEcon.py/pull/833"
+  ]
+ },
+ "Red5d/docker-autocompose": {
+  "agent": [
+   "https://github.com/Red5d/docker-autocompose/pull/91"
+  ],
+  "human": []
+ },
+ "RsaCtfTool/RsaCtfTool": {
+  "agent": [
+   "https://github.com/RsaCtfTool/RsaCtfTool/pull/572",
+   "https://github.com/RsaCtfTool/RsaCtfTool/pull/543"
+  ],
+  "human": [
+   "https://github.com/RsaCtfTool/RsaCtfTool/pull/564",
+   "https://github.com/RsaCtfTool/RsaCtfTool/pull/562"
+  ]
+ },
+ "SWE-agent/SWE-agent": {
+  "agent": [
+   "https://github.com/SWE-agent/SWE-agent/pull/1463"
+  ],
+  "human": []
+ },
+ "SYSTRAN/faster-whisper": {
+  "agent": [
+   "https://github.com/SYSTRAN/faster-whisper/pull/1755"
+  ],
+  "human": []
+ },
+ "THUDM/slime": {
+  "agent": [
+   "https://github.com/THUDM/slime/pull/2297"
+  ],
+  "human": []
+ },
+ "TencentCloud/Octop": {
+  "agent": [
+   "https://github.com/TencentCloud/Octop/pull/3471",
+   "https://github.com/TencentCloud/Octop/pull/3519",
+   "https://github.com/TencentCloud/Octop/pull/3511"
+  ],
+  "human": [
+   "https://github.com/TencentCloud/Octop/pull/3528",
+   "https://github.com/TencentCloud/Octop/pull/3522",
+   "https://github.com/TencentCloud/Octop/pull/3517"
+  ]
+ },
+ "TheAlgorithms/Python": {
+  "agent": [
+   "https://github.com/TheAlgorithms/Python/pull/15583"
+  ],
+  "human": []
+ },
+ "ThePhaseless/Byparr": {
+  "agent": [
+   "https://github.com/ThePhaseless/Byparr/pull/426"
+  ],
+  "human": []
+ },
+ "Thysrael/Horizon": {
+  "agent": [
+   "https://github.com/Thysrael/Horizon/pull/284",
+   "https://github.com/Thysrael/Horizon/pull/216",
+   "https://github.com/Thysrael/Horizon/pull/157",
+   "https://github.com/Thysrael/Horizon/pull/46"
+  ],
+  "human": [
+   "https://github.com/Thysrael/Horizon/pull/274",
+   "https://github.com/Thysrael/Horizon/pull/232",
+   "https://github.com/Thysrael/Horizon/pull/156",
+   "https://github.com/Thysrael/Horizon/pull/58"
+  ]
+ },
+ "Usagi-org/ai-goofish-monitor": {
+  "agent": [
+   "https://github.com/Usagi-org/ai-goofish-monitor/pull/395"
+  ],
+  "human": []
+ },
+ "Z4nzu/hackingtool": {
+  "agent": [
+   "https://github.com/Z4nzu/hackingtool/pull/786"
+  ],
+  "human": []
+ },
+ "ZFTurbo/Weighted-Boxes-Fusion": {
+  "agent": [
+   "https://github.com/ZFTurbo/Weighted-Boxes-Fusion/pull/69"
+  ],
+  "human": []
+ },
+ "Zipstack/unstract": {
+  "agent": [
+   "https://github.com/Zipstack/unstract/pull/2660"
+  ],
+  "human": []
+ },
+ "aden-hive/hive": {
+  "agent": [
+   "https://github.com/aden-hive/hive/pull/7572"
+  ],
+  "human": [
+   "https://github.com/aden-hive/hive/pull/7356"
+  ]
+ },
+ "agronholm/apscheduler": {
+  "agent": [
+   "https://github.com/agronholm/apscheduler/pull/1242"
+  ],
+  "human": [
+   "https://github.com/agronholm/apscheduler/pull/1250"
+  ]
+ },
+ "ahujasid/mcp-for-blender": {
+  "agent": [
+   "https://github.com/ahujasid/mcp-for-blender/pull/416",
+   "https://github.com/ahujasid/mcp-for-blender/pull/386",
+   "https://github.com/ahujasid/mcp-for-blender/pull/322"
+  ],
+  "human": [
+   "https://github.com/ahujasid/mcp-for-blender/pull/444",
+   "https://github.com/ahujasid/mcp-for-blender/pull/381",
+   "https://github.com/ahujasid/mcp-for-blender/pull/319"
+  ]
+ },
+ "ahupp/python-magic": {
+  "agent": [
+   "https://github.com/ahupp/python-magic/pull/374"
+  ],
+  "human": []
+ },
+ "alexta69/metube": {
+  "agent": [
+   "https://github.com/alexta69/metube/pull/1056",
+   "https://github.com/alexta69/metube/pull/937"
+  ],
+  "human": []
+ },
+ "algorithmicsuperintelligence/openevolve": {
+  "agent": [
+   "https://github.com/algorithmicsuperintelligence/openevolve/pull/659",
+   "https://github.com/algorithmicsuperintelligence/openevolve/pull/596",
+   "https://github.com/algorithmicsuperintelligence/openevolve/pull/597"
+  ],
+  "human": [
+   "https://github.com/algorithmicsuperintelligence/openevolve/pull/657",
+   "https://github.com/algorithmicsuperintelligence/openevolve/pull/598"
+  ]
+ },
+ "alirezarezvani/claude-skills": {
+  "agent": [
+   "https://github.com/alirezarezvani/claude-skills/pull/1083"
+  ],
+  "human": []
+ },
+ "allegro/ralph": {
+  "agent": [
+   "https://github.com/allegro/ralph/pull/3964"
+  ],
+  "human": []
+ },
+ "alyf-de/eu_einvoice": {
+  "agent": [
+   "https://github.com/alyf-de/eu_einvoice/pull/361",
+   "https://github.com/alyf-de/eu_einvoice/pull/369",
+   "https://github.com/alyf-de/eu_einvoice/pull/367",
+   "https://github.com/alyf-de/eu_einvoice/pull/340",
+   "https://github.com/alyf-de/eu_einvoice/pull/341"
+  ],
+  "human": []
+ },
+ "ansible/ansible": {
+  "agent": [
+   "https://github.com/ansible/ansible/pull/87817"
+  ],
+  "human": []
+ },
+ "ansible/awx": {
+  "agent": [
+   "https://github.com/ansible/awx/pull/16871",
+   "https://github.com/ansible/awx/pull/16720",
+   "https://github.com/ansible/awx/pull/16699"
+  ],
+  "human": []
+ },
+ "anthropics/anthropic-sdk-python": {
+  "agent": [
+   "https://github.com/anthropics/anthropic-sdk-python/pull/1966"
+  ],
+  "human": []
+ },
+ "anthropics/claude-quickstarts": {
+  "agent": [
+   "https://github.com/anthropics/claude-quickstarts/pull/531"
+  ],
+  "human": [
+   "https://github.com/anthropics/claude-quickstarts/pull/582"
+  ]
+ },
+ "antoinezambelli/forge": {
+  "agent": [
+   "https://github.com/antoinezambelli/forge/pull/128"
+  ],
+  "human": [
+   "https://github.com/antoinezambelli/forge/pull/80"
+  ]
+ },
+ "apache/libcloud": {
+  "agent": [
+   "https://github.com/apache/libcloud/pull/2185"
+  ],
+  "human": []
+ },
+ "appium/python-client": {
+  "agent": [
+   "https://github.com/appium/python-client/pull/1469"
+  ],
+  "human": [
+   "https://github.com/appium/python-client/pull/1475"
+  ]
+ },
+ "assafelovic/gpt-researcher": {
+  "agent": [
+   "https://github.com/assafelovic/gpt-researcher/pull/2388",
+   "https://github.com/assafelovic/gpt-researcher/pull/2359"
+  ],
+  "human": []
+ },
+ "basetenlabs/truss": {
+  "agent": [
+   "https://github.com/basetenlabs/truss/pull/2805",
+   "https://github.com/basetenlabs/truss/pull/2804",
+   "https://github.com/basetenlabs/truss/pull/2690",
+   "https://github.com/basetenlabs/truss/pull/2644"
+  ],
+  "human": [
+   "https://github.com/basetenlabs/truss/pull/2765",
+   "https://github.com/basetenlabs/truss/pull/2761",
+   "https://github.com/basetenlabs/truss/pull/2638"
+  ]
+ },
+ "beetbox/beets": {
+  "agent": [
+   "https://github.com/beetbox/beets/pull/7090"
+  ],
+  "human": []
+ },
+ "benavlabs/FastAPI-boilerplate": {
+  "agent": [
+   "https://github.com/benavlabs/FastAPI-boilerplate/pull/261"
+  ],
+  "human": []
+ },
+ "bmad-code-org/BMAD-METHOD": {
+  "agent": [
+   "https://github.com/bmad-code-org/BMAD-METHOD/pull/3305"
+  ],
+  "human": []
+ },
+ "borgbase/vorta": {
+  "agent": [
+   "https://github.com/borgbase/vorta/pull/2587"
+  ],
+  "human": []
+ },
+ "bpython/bpython": {
+  "agent": [
+   "https://github.com/bpython/bpython/pull/1063"
+  ],
+  "human": [
+   "https://github.com/bpython/bpython/pull/1059"
+  ]
+ },
+ "bridgecrewio/checkov": {
+  "agent": [
+   "https://github.com/bridgecrewio/checkov/pull/7828"
+  ],
+  "human": []
+ },
+ "brightbeanxyz/brightbean-studio": {
+  "agent": [
+   "https://github.com/brightbeanxyz/brightbean-studio/pull/258"
+  ],
+  "human": []
+ },
+ "browser-use/browser-use": {
+  "agent": [
+   "https://github.com/browser-use/browser-use/pull/6627"
+  ],
+  "human": [
+   "https://github.com/browser-use/browser-use/pull/6425",
+   "https://github.com/browser-use/browser-use/pull/6418"
+  ]
+ },
+ "bugsink/bugsink": {
+  "agent": [
+   "https://github.com/bugsink/bugsink/pull/644"
+  ],
+  "human": []
+ },
+ "caronc/apprise": {
+  "agent": [
+   "https://github.com/caronc/apprise/pull/1983"
+  ],
+  "human": [
+   "https://github.com/caronc/apprise/pull/1986"
+  ]
+ },
+ "chaidiscovery/chai-lab": {
+  "agent": [
+   "https://github.com/chaidiscovery/chai-lab/pull/437"
+  ],
+  "human": [
+   "https://github.com/chaidiscovery/chai-lab/pull/435"
+  ]
+ },
+ "chdb-io/chdb": {
+  "agent": [
+   "https://github.com/chdb-io/chdb/pull/812",
+   "https://github.com/chdb-io/chdb/pull/662",
+   "https://github.com/chdb-io/chdb/pull/808"
+  ],
+  "human": []
+ },
+ "chigwell/telegram-mcp": {
+  "agent": [
+   "https://github.com/chigwell/telegram-mcp/pull/632"
+  ],
+  "human": [
+   "https://github.com/chigwell/telegram-mcp/pull/633"
+  ]
+ },
+ "chriskiehl/Gooey": {
+  "agent": [
+   "https://github.com/chriskiehl/Gooey/pull/990"
+  ],
+  "human": []
+ },
+ "cisco-ai-defense/skill-scanner": {
+  "agent": [
+   "https://github.com/cisco-ai-defense/skill-scanner/pull/319",
+   "https://github.com/cisco-ai-defense/skill-scanner/pull/135",
+   "https://github.com/cisco-ai-defense/skill-scanner/pull/133"
+  ],
+  "human": []
+ },
+ "cobbler/cobbler": {
+  "agent": [
+   "https://github.com/cobbler/cobbler/pull/4235"
+  ],
+  "human": []
+ },
+ "coding-kitties/investing-algorithm-framework": {
+  "agent": [
+   "https://github.com/coding-kitties/investing-algorithm-framework/pull/667"
+  ],
+  "human": [
+   "https://github.com/coding-kitties/investing-algorithm-framework/pull/663"
+  ]
+ },
+ "confident-ai/deepeval": {
+  "agent": [
+   "https://github.com/confident-ai/deepeval/pull/3058"
+  ],
+  "human": []
+ },
+ "cuthbertLab/music21": {
+  "agent": [
+   "https://github.com/cuthbertLab/music21/pull/2237"
+  ],
+  "human": [
+   "https://github.com/cuthbertLab/music21/pull/2183",
+   "https://github.com/cuthbertLab/music21/pull/2161",
+   "https://github.com/cuthbertLab/music21/pull/2155"
+  ]
+ },
+ "dagster-io/dagster": {
+  "agent": [
+   "https://github.com/dagster-io/dagster/pull/34269"
+  ],
+  "human": []
+ },
+ "danielgatis/rembg": {
+  "agent": [
+   "https://github.com/danielgatis/rembg/pull/873",
+   "https://github.com/danielgatis/rembg/pull/836"
+  ],
+  "human": []
+ },
+ "darknessomi/musicbox": {
+  "agent": [
+   "https://github.com/darknessomi/musicbox/pull/993",
+   "https://github.com/darknessomi/musicbox/pull/992"
+  ],
+  "human": [
+   "https://github.com/darknessomi/musicbox/pull/987",
+   "https://github.com/darknessomi/musicbox/pull/976"
+  ]
+ },
+ "data-privacy-stack/presidio": {
+  "agent": [
+   "https://github.com/data-privacy-stack/presidio/pull/2409",
+   "https://github.com/data-privacy-stack/presidio/pull/2069",
+   "https://github.com/data-privacy-stack/presidio/pull/1970",
+   "https://github.com/data-privacy-stack/presidio/pull/2009"
+  ],
+  "human": [
+   "https://github.com/data-privacy-stack/presidio/pull/2373",
+   "https://github.com/data-privacy-stack/presidio/pull/2142",
+   "https://github.com/data-privacy-stack/presidio/pull/2000",
+   "https://github.com/data-privacy-stack/presidio/pull/1999"
+  ]
+ },
+ "datalab-to/indra": {
+  "agent": [
+   "https://github.com/datalab-to/indra/pull/61"
+  ],
+  "human": [
+   "https://github.com/datalab-to/indra/pull/19"
+  ]
+ },
+ "dbcli/mycli": {
+  "agent": [
+   "https://github.com/dbcli/mycli/pull/2525"
+  ],
+  "human": [
+   "https://github.com/dbcli/mycli/pull/2527"
+  ]
+ },
+ "dbcli/pgcli": {
+  "agent": [
+   "https://github.com/dbcli/pgcli/pull/1636"
+  ],
+  "human": []
+ },
+ "django-cms/django-cms": {
+  "agent": [
+   "https://github.com/django-cms/django-cms/pull/9021"
+  ],
+  "human": []
+ },
+ "django-cms/django-filer": {
+  "agent": [
+   "https://github.com/django-cms/django-filer/pull/1662"
+  ],
+  "human": []
+ },
+ "django-tenants/django-tenants": {
+  "agent": [
+   "https://github.com/django-tenants/django-tenants/pull/1293"
+  ],
+  "human": []
+ },
+ "dsphper/lanhu-mcp": {
+  "agent": [
+   "https://github.com/dsphper/lanhu-mcp/pull/135",
+   "https://github.com/dsphper/lanhu-mcp/pull/82"
+  ],
+  "human": [
+   "https://github.com/dsphper/lanhu-mcp/pull/122",
+   "https://github.com/dsphper/lanhu-mcp/pull/109"
+  ]
+ },
+ "elastic/rally": {
+  "agent": [
+   "https://github.com/elastic/rally/pull/2087",
+   "https://github.com/elastic/rally/pull/2123"
+  ],
+  "human": [
+   "https://github.com/elastic/rally/pull/2144",
+   "https://github.com/elastic/rally/pull/2119"
+  ]
+ },
+ "eliben/pyelftools": {
+  "agent": [
+   "https://github.com/eliben/pyelftools/pull/683"
+  ],
+  "human": [
+   "https://github.com/eliben/pyelftools/pull/689"
+  ]
+ },
+ "emcie-co/parlant": {
+  "agent": [
+   "https://github.com/emcie-co/parlant/pull/906"
+  ],
+  "human": []
+ },
+ "encode/django-rest-framework": {
+  "agent": [
+   "https://github.com/encode/django-rest-framework/pull/9891"
+  ],
+  "human": []
+ },
+ "eosphoros-ai/DB-GPT": {
+  "agent": [
+   "https://github.com/eosphoros-ai/DB-GPT/pull/3341",
+   "https://github.com/eosphoros-ai/DB-GPT/pull/3241",
+   "https://github.com/eosphoros-ai/DB-GPT/pull/3199",
+   "https://github.com/eosphoros-ai/DB-GPT/pull/3196"
+  ],
+  "human": []
+ },
+ "feature-engine/feature_engine": {
+  "agent": [
+   "https://github.com/feature-engine/feature_engine/pull/975"
+  ],
+  "human": [
+   "https://github.com/feature-engine/feature_engine/pull/976"
+  ]
+ },
+ "getmoto/moto": {
+  "agent": [
+   "https://github.com/getmoto/moto/pull/10623"
+  ],
+  "human": [
+   "https://github.com/getmoto/moto/pull/10420"
+  ]
+ },
+ "getnikola/nikola": {
+  "agent": [
+   "https://github.com/getnikola/nikola/pull/3916"
+  ],
+  "human": [
+   "https://github.com/getnikola/nikola/pull/3907",
+   "https://github.com/getnikola/nikola/pull/3890"
+  ]
+ },
+ "getzep/graphiti": {
+  "agent": [
+   "https://github.com/getzep/graphiti/pull/2308",
+   "https://github.com/getzep/graphiti/pull/2310",
+   "https://github.com/getzep/graphiti/pull/2176",
+   "https://github.com/getzep/graphiti/pull/1778",
+   "https://github.com/getzep/graphiti/pull/1856"
+  ],
+  "human": []
+ },
+ "github/spec-kit": {
+  "agent": [
+   "https://github.com/github/spec-kit/pull/5493"
+  ],
+  "human": [
+   "https://github.com/github/spec-kit/pull/5629"
+  ]
+ },
+ "gradio-app/gradio": {
+  "agent": [
+   "https://github.com/gradio-app/gradio/pull/14088"
+  ],
+  "human": []
+ },
+ "greghesp/ha-bambulab": {
+  "agent": [
+   "https://github.com/greghesp/ha-bambulab/pull/2460"
+  ],
+  "human": [
+   "https://github.com/greghesp/ha-bambulab/pull/2506",
+   "https://github.com/greghesp/ha-bambulab/pull/2503",
+   "https://github.com/greghesp/ha-bambulab/pull/2502"
+  ]
+ },
+ "gruns/icecream": {
+  "agent": [
+   "https://github.com/gruns/icecream/pull/238"
+  ],
+  "human": [
+   "https://github.com/gruns/icecream/pull/242"
+  ]
+ },
+ "gunthercox/ChatterBot": {
+  "agent": [
+   "https://github.com/gunthercox/ChatterBot/pull/2473"
+  ],
+  "human": [
+   "https://github.com/gunthercox/ChatterBot/pull/2492",
+   "https://github.com/gunthercox/ChatterBot/pull/2471",
+   "https://github.com/gunthercox/ChatterBot/pull/2467"
+  ]
+ },
+ "happycola233/tchMaterial-parser": {
+  "agent": [
+   "https://github.com/happycola233/tchMaterial-parser/pull/104"
+  ],
+  "human": [
+   "https://github.com/happycola233/tchMaterial-parser/pull/94"
+  ]
+ },
+ "harbor-framework/harbor": {
+  "agent": [
+   "https://github.com/harbor-framework/harbor/pull/4660",
+   "https://github.com/harbor-framework/harbor/pull/4781",
+   "https://github.com/harbor-framework/harbor/pull/4827",
+   "https://github.com/harbor-framework/harbor/pull/4717"
+  ],
+  "human": []
+ },
+ "harry0703/MoneyPrinterTurbo": {
+  "agent": [
+   "https://github.com/harry0703/MoneyPrinterTurbo/pull/1790",
+   "https://github.com/harry0703/MoneyPrinterTurbo/pull/1791"
+  ],
+  "human": [
+   "https://github.com/harry0703/MoneyPrinterTurbo/pull/1793",
+   "https://github.com/harry0703/MoneyPrinterTurbo/pull/1788"
+  ]
+ },
+ "harvard-edge/cs249r_book": {
+  "agent": [
+   "https://github.com/harvard-edge/cs249r_book/pull/2191"
+  ],
+  "human": [
+   "https://github.com/harvard-edge/cs249r_book/pull/2193"
+  ]
+ },
+ "hbldh/bleak": {
+  "agent": [
+   "https://github.com/hbldh/bleak/pull/1991",
+   "https://github.com/hbldh/bleak/pull/1977"
+  ],
+  "human": [
+   "https://github.com/hbldh/bleak/pull/1983",
+   "https://github.com/hbldh/bleak/pull/1973"
+  ]
+ },
+ "heardlabs/heard": {
+  "agent": [
+   "https://github.com/heardlabs/heard/pull/59"
+  ],
+  "human": [
+   "https://github.com/heardlabs/heard/pull/56"
+  ]
+ },
+ "hhursev/recipe-scrapers": {
+  "agent": [
+   "https://github.com/hhursev/recipe-scrapers/pull/2063"
+  ],
+  "human": [
+   "https://github.com/hhursev/recipe-scrapers/pull/2077"
+  ]
+ },
+ "holoviz/holoviews": {
+  "agent": [
+   "https://github.com/holoviz/holoviews/pull/7134"
+  ],
+  "human": []
+ },
+ "home-assistant-libs/pychromecast": {
+  "agent": [
+   "https://github.com/home-assistant-libs/pychromecast/pull/1339"
+  ],
+  "human": []
+ },
+ "homeassistant-ai/ha-mcp": {
+  "agent": [
+   "https://github.com/homeassistant-ai/ha-mcp/pull/3423"
+  ],
+  "human": []
+ },
+ "hydropix/TranslateBooksWithLLMs": {
+  "agent": [
+   "https://github.com/hydropix/TranslateBooksWithLLMs/pull/172"
+  ],
+  "human": []
+ },
+ "hyperopt/hyperopt": {
+  "agent": [
+   "https://github.com/hyperopt/hyperopt/pull/955"
+  ],
+  "human": []
+ },
+ "icloud-photos-downloader/icloud_photos_downloader": {
+  "agent": [
+   "https://github.com/icloud-photos-downloader/icloud_photos_downloader/pull/1545"
+  ],
+  "human": [
+   "https://github.com/icloud-photos-downloader/icloud_photos_downloader/pull/1563"
+  ]
+ },
+ "ifixai-ai/iFixAi": {
+  "agent": [
+   "https://github.com/ifixai-ai/iFixAi/pull/418"
+  ],
+  "human": [
+   "https://github.com/ifixai-ai/iFixAi/pull/444"
+  ]
+ },
+ "instructor-ai/instructor": {
+  "agent": [
+   "https://github.com/instructor-ai/instructor/pull/3056",
+   "https://github.com/instructor-ai/instructor/pull/2767",
+   "https://github.com/instructor-ai/instructor/pull/2708",
+   "https://github.com/instructor-ai/instructor/pull/2039"
+  ],
+  "human": []
+ },
+ "ipython/ipython": {
+  "agent": [
+   "https://github.com/ipython/ipython/pull/15356"
+  ],
+  "human": [
+   "https://github.com/ipython/ipython/pull/15387"
+  ]
+ },
+ "israel-dryer/ttkbootstrap": {
+  "agent": [
+   "https://github.com/israel-dryer/ttkbootstrap/pull/1356"
+  ],
+  "human": []
+ },
+ "jazzband/pip-tools": {
+  "agent": [
+   "https://github.com/jazzband/pip-tools/pull/2507"
+  ],
+  "human": [
+   "https://github.com/jazzband/pip-tools/pull/2505"
+  ]
+ },
+ "jd/tenacity": {
+  "agent": [
+   "https://github.com/jd/tenacity/pull/741"
+  ],
+  "human": []
+ },
+ "jellyfin/jellyfin-mpv-shim": {
+  "agent": [
+   "https://github.com/jellyfin/jellyfin-mpv-shim/pull/874"
+  ],
+  "human": []
+ },
+ "jgravelle/jcodemunch-mcp": {
+  "agent": [
+   "https://github.com/jgravelle/jcodemunch-mcp/pull/1750"
+  ],
+  "human": [
+   "https://github.com/jgravelle/jcodemunch-mcp/pull/1746"
+  ]
+ },
+ "jiji262/douyin-downloader": {
+  "agent": [
+   "https://github.com/jiji262/douyin-downloader/pull/178"
+  ],
+  "human": [
+   "https://github.com/jiji262/douyin-downloader/pull/166"
+  ]
+ },
+ "jjjake/internetarchive": {
+  "agent": [
+   "https://github.com/jjjake/internetarchive/pull/869"
+  ],
+  "human": []
+ },
+ "joeynyc/hermes-hudui": {
+  "agent": [
+   "https://github.com/joeynyc/hermes-hudui/pull/86",
+   "https://github.com/joeynyc/hermes-hudui/pull/72",
+   "https://github.com/joeynyc/hermes-hudui/pull/63",
+   "https://github.com/joeynyc/hermes-hudui/pull/61"
+  ],
+  "human": [
+   "https://github.com/joeynyc/hermes-hudui/pull/62",
+   "https://github.com/joeynyc/hermes-hudui/pull/45",
+   "https://github.com/joeynyc/hermes-hudui/pull/44"
+  ]
+ },
+ "joke2k/faker": {
+  "agent": [
+   "https://github.com/joke2k/faker/pull/2549",
+   "https://github.com/joke2k/faker/pull/2373"
+  ],
+  "human": [
+   "https://github.com/joke2k/faker/pull/2562"
+  ]
+ },
+ "jupytext/jupytext": {
+  "agent": [
+   "https://github.com/jupytext/jupytext/pull/1688",
+   "https://github.com/jupytext/jupytext/pull/1559",
+   "https://github.com/jupytext/jupytext/pull/1526"
+  ],
+  "human": [
+   "https://github.com/jupytext/jupytext/pull/1680",
+   "https://github.com/jupytext/jupytext/pull/1542",
+   "https://github.com/jupytext/jupytext/pull/1523"
+  ]
+ },
+ "kaixxx/noScribe": {
+  "agent": [
+   "https://github.com/kaixxx/noScribe/pull/379"
+  ],
+  "human": []
+ },
+ "kapicorp/kapitan": {
+  "agent": [
+   "https://github.com/kapicorp/kapitan/pull/1558"
+  ],
+  "human": []
+ },
+ "kedro-org/kedro": {
+  "agent": [
+   "https://github.com/kedro-org/kedro/pull/5747"
+  ],
+  "human": []
+ },
+ "keephq/keep": {
+  "agent": [
+   "https://github.com/keephq/keep/pull/6974",
+   "https://github.com/keephq/keep/pull/6609"
+  ],
+  "human": []
+ },
+ "kvcache-ai/ktransformers": {
+  "agent": [
+   "https://github.com/kvcache-ai/ktransformers/pull/2326",
+   "https://github.com/kvcache-ai/ktransformers/pull/2031"
+  ],
+  "human": []
+ },
+ "laramies/theHarvester": {
+  "agent": [
+   "https://github.com/laramies/theHarvester/pull/2680",
+   "https://github.com/laramies/theHarvester/pull/2683"
+  ],
+  "human": [
+   "https://github.com/laramies/theHarvester/pull/2692",
+   "https://github.com/laramies/theHarvester/pull/2691",
+   "https://github.com/laramies/theHarvester/pull/2687"
+  ]
+ },
+ "leptonai/leptonai": {
+  "agent": [
+   "https://github.com/leptonai/leptonai/pull/868"
+  ],
+  "human": [
+   "https://github.com/leptonai/leptonai/pull/875"
+  ]
+ },
+ "locustio/locust": {
+  "agent": [
+   "https://github.com/locustio/locust/pull/3595",
+   "https://github.com/locustio/locust/pull/3501"
+  ],
+  "human": [
+   "https://github.com/locustio/locust/pull/3502",
+   "https://github.com/locustio/locust/pull/3489"
+  ]
+ },
+ "lordjabez/requestium": {
+  "agent": [
+   "https://github.com/lordjabez/requestium/pull/222"
+  ],
+  "human": []
+ },
+ "lra/mackup": {
+  "agent": [
+   "https://github.com/lra/mackup/pull/2198"
+  ],
+  "human": [
+   "https://github.com/lra/mackup/pull/2196"
+  ]
+ },
+ "mage-ai/mage-ai": {
+  "agent": [
+   "https://github.com/mage-ai/mage-ai/pull/6209",
+   "https://github.com/mage-ai/mage-ai/pull/5990",
+   "https://github.com/mage-ai/mage-ai/pull/5992"
+  ],
+  "human": [
+   "https://github.com/mage-ai/mage-ai/pull/6044"
+  ]
+ },
+ "mbillow/localthings": {
+  "agent": [
+   "https://github.com/mbillow/localthings/pull/1042"
+  ],
+  "human": []
+ },
+ "microsoft/TokenEconomizer": {
+  "agent": [
+   "https://github.com/microsoft/TokenEconomizer/pull/370"
+  ],
+  "human": [
+   "https://github.com/microsoft/TokenEconomizer/pull/409"
+  ]
+ },
+ "microsoft/msticpy": {
+  "agent": [
+   "https://github.com/microsoft/msticpy/pull/871",
+   "https://github.com/microsoft/msticpy/pull/874"
+  ],
+  "human": [
+   "https://github.com/microsoft/msticpy/pull/882",
+   "https://github.com/microsoft/msticpy/pull/869"
+  ]
+ },
+ "mims-harvard/ToolUniverse": {
+  "agent": [
+   "https://github.com/mims-harvard/ToolUniverse/pull/1248"
+  ],
+  "human": []
+ },
+ "mingrammer/diagrams": {
+  "agent": [
+   "https://github.com/mingrammer/diagrams/pull/1240"
+  ],
+  "human": []
+ },
+ "mirumee/ariadne": {
+  "agent": [
+   "https://github.com/mirumee/ariadne/pull/1347"
+  ],
+  "human": [
+   "https://github.com/mirumee/ariadne/pull/1338"
+  ]
+ },
+ "ml-explore/mlx-lm": {
+  "agent": [
+   "https://github.com/ml-explore/mlx-lm/pull/1410",
+   "https://github.com/ml-explore/mlx-lm/pull/1880",
+   "https://github.com/ml-explore/mlx-lm/pull/1777"
+  ],
+  "human": []
+ },
+ "modelcontextprotocol/python-sdk": {
+  "agent": [
+   "https://github.com/modelcontextprotocol/python-sdk/pull/4123"
+  ],
+  "human": [
+   "https://github.com/modelcontextprotocol/python-sdk/pull/3485"
+  ]
+ },
+ "modelscope/modelscope": {
+  "agent": [
+   "https://github.com/modelscope/modelscope/pull/1767",
+   "https://github.com/modelscope/modelscope/pull/1762",
+   "https://github.com/modelscope/modelscope/pull/1732"
+  ],
+  "human": []
+ },
+ "modelscope/ms-swift": {
+  "agent": [
+   "https://github.com/modelscope/ms-swift/pull/10787",
+   "https://github.com/modelscope/ms-swift/pull/10775",
+   "https://github.com/modelscope/ms-swift/pull/10574",
+   "https://github.com/modelscope/ms-swift/pull/10434"
+  ],
+  "human": []
+ },
+ "moesnow/March7thAssistant": {
+  "agent": [
+   "https://github.com/moesnow/March7thAssistant/pull/1593",
+   "https://github.com/moesnow/March7thAssistant/pull/1229",
+   "https://github.com/moesnow/March7thAssistant/pull/1173"
+  ],
+  "human": []
+ },
+ "mopidy/mopidy": {
+  "agent": [
+   "https://github.com/mopidy/mopidy/pull/2276"
+  ],
+  "human": []
+ },
+ "mrexodia/ida-pro-mcp": {
+  "agent": [
+   "https://github.com/mrexodia/ida-pro-mcp/pull/408",
+   "https://github.com/mrexodia/ida-pro-mcp/pull/423"
+  ],
+  "human": []
+ },
+ "msoedov/agentic_security": {
+  "agent": [
+   "https://github.com/msoedov/agentic_security/pull/470",
+   "https://github.com/msoedov/agentic_security/pull/471"
+  ],
+  "human": []
+ },
+ "mvt-project/mvt": {
+  "agent": [
+   "https://github.com/mvt-project/mvt/pull/774"
+  ],
+  "human": [
+   "https://github.com/mvt-project/mvt/pull/914"
+  ]
+ },
+ "narwhals-dev/narwhals": {
+  "agent": [
+   "https://github.com/narwhals-dev/narwhals/pull/4327",
+   "https://github.com/narwhals-dev/narwhals/pull/4094"
+  ],
+  "human": []
+ },
+ "natolambert/rlhf-book": {
+  "agent": [
+   "https://github.com/natolambert/rlhf-book/pull/467"
+  ],
+  "human": []
+ },
+ "netalertx/NetAlertX": {
+  "agent": [
+   "https://github.com/netalertx/NetAlertX/pull/1900",
+   "https://github.com/netalertx/NetAlertX/pull/1910",
+   "https://github.com/netalertx/NetAlertX/pull/1893",
+   "https://github.com/netalertx/NetAlertX/pull/1621"
+  ],
+  "human": []
+ },
+ "networkx/networkx": {
+  "agent": [
+   "https://github.com/networkx/networkx/pull/8984",
+   "https://github.com/networkx/networkx/pull/8899"
+  ],
+  "human": []
+ },
+ "nielsfaber/alarmo": {
+  "agent": [
+   "https://github.com/nielsfaber/alarmo/pull/1478"
+  ],
+  "human": []
+ },
+ "ninjahawk/livenerf": {
+  "agent": [
+   "https://github.com/ninjahawk/livenerf/pull/3"
+  ],
+  "human": [
+   "https://github.com/ninjahawk/livenerf/pull/5"
+  ]
+ },
+ "nolar/kopf": {
+  "agent": [
+   "https://github.com/nolar/kopf/pull/1364",
+   "https://github.com/nolar/kopf/pull/1365"
+  ],
+  "human": [
+   "https://github.com/nolar/kopf/pull/1367",
+   "https://github.com/nolar/kopf/pull/1353"
+  ]
+ },
+ "nvaccess/nvda": {
+  "agent": [
+   "https://github.com/nvaccess/nvda/pull/21259"
+  ],
+  "human": []
+ },
+ "oauthlib/oauthlib": {
+  "agent": [
+   "https://github.com/oauthlib/oauthlib/pull/990"
+  ],
+  "human": [
+   "https://github.com/oauthlib/oauthlib/pull/989"
+  ]
+ },
+ "oceanbase/powercontext": {
+  "agent": [
+   "https://github.com/oceanbase/powercontext/pull/3208"
+  ],
+  "human": []
+ },
+ "ocrmypdf/OCRmyPDF": {
+  "agent": [
+   "https://github.com/ocrmypdf/OCRmyPDF/pull/1787",
+   "https://github.com/ocrmypdf/OCRmyPDF/pull/1742"
+  ],
+  "human": [
+   "https://github.com/ocrmypdf/OCRmyPDF/pull/1793",
+   "https://github.com/ocrmypdf/OCRmyPDF/pull/1745"
+  ]
+ },
+ "openedx/openedx-platform": {
+  "agent": [
+   "https://github.com/openedx/openedx-platform/pull/39406"
+  ],
+  "human": []
+ },
+ "oppia/oppia": {
+  "agent": [
+   "https://github.com/oppia/oppia/pull/28165"
+  ],
+  "human": []
+ },
+ "p0n1/epub_to_audiobook": {
+  "agent": [
+   "https://github.com/p0n1/epub_to_audiobook/pull/197"
+  ],
+  "human": []
+ },
+ "pchalasani/claude-code-tools": {
+  "agent": [
+   "https://github.com/pchalasani/claude-code-tools/pull/298"
+  ],
+  "human": [
+   "https://github.com/pchalasani/claude-code-tools/pull/249"
+  ]
+ },
+ "pdfminer/pdfminer.six": {
+  "agent": [
+   "https://github.com/pdfminer/pdfminer.six/pull/1291"
+  ],
+  "human": [
+   "https://github.com/pdfminer/pdfminer.six/pull/1254"
+  ]
+ },
+ "pdm-project/pdm": {
+  "agent": [
+   "https://github.com/pdm-project/pdm/pull/4044"
+  ],
+  "human": [
+   "https://github.com/pdm-project/pdm/pull/4030"
+  ]
+ },
+ "peach-mitao/peach": {
+  "agent": [
+   "https://github.com/peach-mitao/peach/pull/66"
+  ],
+  "human": []
+ },
+ "phone-harness/phone-harness": {
+  "agent": [
+   "https://github.com/phone-harness/phone-harness/pull/244",
+   "https://github.com/phone-harness/phone-harness/pull/128",
+   "https://github.com/phone-harness/phone-harness/pull/127"
+  ],
+  "human": []
+ },
+ "piccolo-orm/piccolo": {
+  "agent": [
+   "https://github.com/piccolo-orm/piccolo/pull/1445"
+  ],
+  "human": []
+ },
+ "plastic-labs/honcho": {
+  "agent": [
+   "https://github.com/plastic-labs/honcho/pull/1697"
+  ],
+  "human": []
+ },
+ "plotly/dash": {
+  "agent": [
+   "https://github.com/plotly/dash/pull/4216"
+  ],
+  "human": []
+ },
+ "psf/black": {
+  "agent": [
+   "https://github.com/psf/black/pull/5851"
+  ],
+  "human": []
+ },
+ "py-pdf/pypdf": {
+  "agent": [
+   "https://github.com/py-pdf/pypdf/pull/4435"
+  ],
+  "human": []
+ },
+ "pycontribs/jira": {
+  "agent": [
+   "https://github.com/pycontribs/jira/pull/2467"
+  ],
+  "human": []
+ },
+ "pydicom/pydicom": {
+  "agent": [
+   "https://github.com/pydicom/pydicom/pull/2326"
+  ],
+  "human": [
+   "https://github.com/pydicom/pydicom/pull/2355"
+  ]
+ },
+ "pyecharts/pyecharts": {
+  "agent": [
+   "https://github.com/pyecharts/pyecharts/pull/2475"
+  ],
+  "human": []
+ },
+ "pymodbus-dev/pymodbus": {
+  "agent": [
+   "https://github.com/pymodbus-dev/pymodbus/pull/3166"
+  ],
+  "human": []
+ },
+ "pypa/cibuildwheel": {
+  "agent": [
+   "https://github.com/pypa/cibuildwheel/pull/2873"
+  ],
+  "human": [
+   "https://github.com/pypa/cibuildwheel/pull/2878",
+   "https://github.com/pypa/cibuildwheel/pull/2866"
+  ]
+ },
+ "pypa/flit": {
+  "agent": [
+   "https://github.com/pypa/flit/pull/834"
+  ],
+  "human": []
+ },
+ "pypa/pip-tools": {
+  "agent": [
+   "https://github.com/pypa/pip-tools/pull/2507"
+  ],
+  "human": [
+   "https://github.com/pypa/pip-tools/pull/2505"
+  ]
+ },
+ "pyrevitlabs/pyRevit": {
+  "agent": [
+   "https://github.com/pyrevitlabs/pyRevit/pull/4446"
+  ],
+  "human": []
+ },
+ "pytest-dev/pytest": {
+  "agent": [
+   "https://github.com/pytest-dev/pytest/pull/15613",
+   "https://github.com/pytest-dev/pytest/pull/15164",
+   "https://github.com/pytest-dev/pytest/pull/14954"
+  ],
+  "human": [
+   "https://github.com/pytest-dev/pytest/pull/15585",
+   "https://github.com/pytest-dev/pytest/pull/15566",
+   "https://github.com/pytest-dev/pytest/pull/15343",
+   "https://github.com/pytest-dev/pytest/pull/14910"
+  ]
+ },
+ "python-poetry/poetry": {
+  "agent": [
+   "https://github.com/python-poetry/poetry/pull/10975"
+  ],
+  "human": []
+ },
+ "python-telegram-bot/python-telegram-bot": {
+  "agent": [
+   "https://github.com/python-telegram-bot/python-telegram-bot/pull/5229"
+  ],
+  "human": []
+ },
+ "python-trio/trio": {
+  "agent": [
+   "https://github.com/python-trio/trio/pull/3555"
+  ],
+  "human": [
+   "https://github.com/python-trio/trio/pull/3566",
+   "https://github.com/python-trio/trio/pull/3562"
+  ]
+ },
+ "python-visualization/folium": {
+  "agent": [
+   "https://github.com/python-visualization/folium/pull/2348"
+  ],
+  "human": []
+ },
+ "pythonarcade/arcade": {
+  "agent": [
+   "https://github.com/pythonarcade/arcade/pull/2979",
+   "https://github.com/pythonarcade/arcade/pull/2834"
+  ],
+  "human": []
+ },
+ "quay/quay": {
+  "agent": [
+   "https://github.com/quay/quay/pull/8400",
+   "https://github.com/quay/quay/pull/8211",
+   "https://github.com/quay/quay/pull/8210"
+  ],
+  "human": []
+ },
+ "qusong0627/QuantMind": {
+  "agent": [
+   "https://github.com/qusong0627/QuantMind/pull/36",
+   "https://github.com/qusong0627/QuantMind/pull/28"
+  ],
+  "human": []
+ },
+ "ranaroussi/quantstats": {
+  "agent": [
+   "https://github.com/ranaroussi/quantstats/pull/494"
+  ],
+  "human": []
+ },
+ "ranaroussi/yfinance": {
+  "agent": [
+   "https://github.com/ranaroussi/yfinance/pull/3054"
+  ],
+  "human": [
+   "https://github.com/ranaroussi/yfinance/pull/3051",
+   "https://github.com/ranaroussi/yfinance/pull/3050"
+  ]
+ },
+ "readthedocs/readthedocs.org": {
+  "agent": [
+   "https://github.com/readthedocs/readthedocs.org/pull/13325"
+  ],
+  "human": []
+ },
+ "redballoonsecurity/ofrak": {
+  "agent": [
+   "https://github.com/redballoonsecurity/ofrak/pull/700"
+  ],
+  "human": []
+ },
+ "rehan-remade/universal-modder": {
+  "agent": [
+   "https://github.com/rehan-remade/universal-modder/pull/493"
+  ],
+  "human": []
+ },
+ "rendercv/rendercv": {
+  "agent": [
+   "https://github.com/rendercv/rendercv/pull/624"
+  ],
+  "human": [
+   "https://github.com/rendercv/rendercv/pull/658"
+  ]
+ },
+ "rq/rq": {
+  "agent": [
+   "https://github.com/rq/rq/pull/2466"
+  ],
+  "human": []
+ },
+ "saleor/saleor": {
+  "agent": [
+   "https://github.com/saleor/saleor/pull/20106"
+  ],
+  "human": []
+ },
+ "sammchardy/python-binance": {
+  "agent": [
+   "https://github.com/sammchardy/python-binance/pull/1700"
+  ],
+  "human": []
+ },
+ "sanderland/katrain": {
+  "agent": [
+   "https://github.com/sanderland/katrain/pull/852"
+  ],
+  "human": [
+   "https://github.com/sanderland/katrain/pull/822"
+  ]
+ },
+ "saulpw/visidata": {
+  "agent": [
+   "https://github.com/saulpw/visidata/pull/3283"
+  ],
+  "human": [
+   "https://github.com/saulpw/visidata/pull/3236",
+   "https://github.com/saulpw/visidata/pull/3140"
+  ]
+ },
+ "scikit-learn-contrib/category_encoders": {
+  "agent": [
+   "https://github.com/scikit-learn-contrib/category_encoders/pull/533",
+   "https://github.com/scikit-learn-contrib/category_encoders/pull/531"
+  ],
+  "human": [
+   "https://github.com/scikit-learn-contrib/category_encoders/pull/545",
+   "https://github.com/scikit-learn-contrib/category_encoders/pull/538"
+  ]
+ },
+ "scrapinghub/dateparser": {
+  "agent": [
+   "https://github.com/scrapinghub/dateparser/pull/1664",
+   "https://github.com/scrapinghub/dateparser/pull/1317"
+  ],
+  "human": []
+ },
+ "scrapy/scrapy": {
+  "agent": [
+   "https://github.com/scrapy/scrapy/pull/8472"
+  ],
+  "human": [
+   "https://github.com/scrapy/scrapy/pull/8482"
+  ]
+ },
+ "shengjidaguai-china/BossHunter": {
+  "agent": [
+   "https://github.com/shengjidaguai-china/BossHunter/pull/295",
+   "https://github.com/shengjidaguai-china/BossHunter/pull/176"
+  ],
+  "human": []
+ },
+ "shepherd-agents/shepherd": {
+  "agent": [
+   "https://github.com/shepherd-agents/shepherd/pull/42"
+  ],
+  "human": []
+ },
+ "sherlock-project/sherlock": {
+  "agent": [
+   "https://github.com/sherlock-project/sherlock/pull/3077",
+   "https://github.com/sherlock-project/sherlock/pull/3251"
+  ],
+  "human": [
+   "https://github.com/sherlock-project/sherlock/pull/3288",
+   "https://github.com/sherlock-project/sherlock/pull/3262"
+  ]
+ },
+ "sierra-research/tau2-bench": {
+  "agent": [
+   "https://github.com/sierra-research/tau2-bench/pull/761",
+   "https://github.com/sierra-research/tau2-bench/pull/311"
+  ],
+  "human": []
+ },
+ "simonw/datasette": {
+  "agent": [
+   "https://github.com/simonw/datasette/pull/3225",
+   "https://github.com/simonw/datasette/pull/2732"
+  ],
+  "human": [
+   "https://github.com/simonw/datasette/pull/3223"
+  ]
+ },
+ "simonw/llm": {
+  "agent": [
+   "https://github.com/simonw/llm/pull/1896",
+   "https://github.com/simonw/llm/pull/1613"
+  ],
+  "human": [
+   "https://github.com/simonw/llm/pull/1893",
+   "https://github.com/simonw/llm/pull/1620"
+  ]
+ },
+ "simonw/shot-scraper": {
+  "agent": [
+   "https://github.com/simonw/shot-scraper/pull/204"
+  ],
+  "human": []
+ },
+ "simonw/sqlite-utils": {
+  "agent": [
+   "https://github.com/simonw/sqlite-utils/pull/1060"
+  ],
+  "human": [
+   "https://github.com/simonw/sqlite-utils/pull/871"
+  ]
+ },
+ "simple-login/app": {
+  "agent": [
+   "https://github.com/simple-login/app/pull/2923"
+  ],
+  "human": []
+ },
+ "simple-salesforce/simple-salesforce": {
+  "agent": [
+   "https://github.com/simple-salesforce/simple-salesforce/pull/825"
+  ],
+  "human": []
+ },
+ "sissbruecker/linkding": {
+  "agent": [
+   "https://github.com/sissbruecker/linkding/pull/1488"
+  ],
+  "human": []
+ },
+ "skfolio/skfolio": {
+  "agent": [
+   "https://github.com/skfolio/skfolio/pull/568",
+   "https://github.com/skfolio/skfolio/pull/569"
+  ],
+  "human": [
+   "https://github.com/skfolio/skfolio/pull/577",
+   "https://github.com/skfolio/skfolio/pull/557"
+  ]
+ },
+ "skypilot-org/skypilot": {
+  "agent": [
+   "https://github.com/skypilot-org/skypilot/pull/11608",
+   "https://github.com/skypilot-org/skypilot/pull/11690",
+   "https://github.com/skypilot-org/skypilot/pull/11704",
+   "https://github.com/skypilot-org/skypilot/pull/11380"
+  ],
+  "human": [
+   "https://github.com/skypilot-org/skypilot/pull/11545"
+  ]
+ },
+ "snakemake/snakemake": {
+  "agent": [
+   "https://github.com/snakemake/snakemake/pull/4432",
+   "https://github.com/snakemake/snakemake/pull/4178"
+  ],
+  "human": []
+ },
+ "sodadata/soda-core": {
+  "agent": [
+   "https://github.com/sodadata/soda-core/pull/3050"
+  ],
+  "human": []
+ },
+ "splunk/attack_range": {
+  "agent": [
+   "https://github.com/splunk/attack_range/pull/1407",
+   "https://github.com/splunk/attack_range/pull/1408"
+  ],
+  "human": []
+ },
+ "spotify/luigi": {
+  "agent": [
+   "https://github.com/spotify/luigi/pull/3495"
+  ],
+  "human": []
+ },
+ "sshuttle/sshuttle": {
+  "agent": [
+   "https://github.com/sshuttle/sshuttle/pull/1359",
+   "https://github.com/sshuttle/sshuttle/pull/1358",
+   "https://github.com/sshuttle/sshuttle/pull/1304"
+  ],
+  "human": [
+   "https://github.com/sshuttle/sshuttle/pull/1360",
+   "https://github.com/sshuttle/sshuttle/pull/1308"
+  ]
+ },
+ "stripe/stripe-python": {
+  "agent": [
+   "https://github.com/stripe/stripe-python/pull/1999"
+  ],
+  "human": []
+ },
+ "subframe7536/maple-font": {
+  "agent": [
+   "https://github.com/subframe7536/maple-font/pull/848",
+   "https://github.com/subframe7536/maple-font/pull/823",
+   "https://github.com/subframe7536/maple-font/pull/817",
+   "https://github.com/subframe7536/maple-font/pull/816",
+   "https://github.com/subframe7536/maple-font/pull/814"
+  ],
+  "human": []
+ },
+ "sun-guannan/VectCutAPI": {
+  "agent": [
+   "https://github.com/sun-guannan/VectCutAPI/pull/81"
+  ],
+  "human": []
+ },
+ "systemd/mkosi": {
+  "agent": [
+   "https://github.com/systemd/mkosi/pull/4526"
+  ],
+  "human": [
+   "https://github.com/systemd/mkosi/pull/4532"
+  ]
+ },
+ "teng-lin/notebooklm-py": {
+  "agent": [
+   "https://github.com/teng-lin/notebooklm-py/pull/2418",
+   "https://github.com/teng-lin/notebooklm-py/pull/2262"
+  ],
+  "human": []
+ },
+ "testcontainers/testcontainers-python": {
+  "agent": [
+   "https://github.com/testcontainers/testcontainers-python/pull/1146"
+  ],
+  "human": []
+ },
+ "theskumar/python-dotenv": {
+  "agent": [
+   "https://github.com/theskumar/python-dotenv/pull/700",
+   "https://github.com/theskumar/python-dotenv/pull/680"
+  ],
+  "human": []
+ },
+ "tigerless-labs/agent-memory": {
+  "agent": [
+   "https://github.com/tigerless-labs/agent-memory/pull/85",
+   "https://github.com/tigerless-labs/agent-memory/pull/76"
+  ],
+  "human": []
+ },
+ "trailofbits/graphtage": {
+  "agent": [
+   "https://github.com/trailofbits/graphtage/pull/201"
+  ],
+  "human": [
+   "https://github.com/trailofbits/graphtage/pull/159"
+  ]
+ },
+ "trustedsec/hate_crack": {
+  "agent": [
+   "https://github.com/trustedsec/hate_crack/pull/392",
+   "https://github.com/trustedsec/hate_crack/pull/61"
+  ],
+  "human": []
+ },
+ "turnstonelabs/turnstone": {
+  "agent": [
+   "https://github.com/turnstonelabs/turnstone/pull/1589"
+  ],
+  "human": []
+ },
+ "usestrix/strix": {
+  "agent": [
+   "https://github.com/usestrix/strix/pull/1975",
+   "https://github.com/usestrix/strix/pull/1976"
+  ],
+  "human": []
+ },
+ "virgiliojr94/book-to-skill": {
+  "agent": [
+   "https://github.com/virgiliojr94/book-to-skill/pull/332",
+   "https://github.com/virgiliojr94/book-to-skill/pull/333"
+  ],
+  "human": [
+   "https://github.com/virgiliojr94/book-to-skill/pull/346",
+   "https://github.com/virgiliojr94/book-to-skill/pull/336"
+  ]
+ },
+ "vladmandic/sdnext": {
+  "agent": [
+   "https://github.com/vladmandic/sdnext/pull/5305"
+  ],
+  "human": []
+ },
+ "vzhd1701/gridplayer": {
+  "agent": [
+   "https://github.com/vzhd1701/gridplayer/pull/330"
+  ],
+  "human": []
+ },
+ "walidboulanouar/freefall": {
+  "agent": [
+   "https://github.com/walidboulanouar/freefall/pull/89"
+  ],
+  "human": [
+   "https://github.com/walidboulanouar/freefall/pull/100"
+  ]
+ },
+ "wandb/wandb": {
+  "agent": [
+   "https://github.com/wandb/wandb/pull/13474",
+   "https://github.com/wandb/wandb/pull/13388"
+  ],
+  "human": []
+ },
+ "wapiti-scanner/wapiti": {
+  "agent": [
+   "https://github.com/wapiti-scanner/wapiti/pull/930"
+  ],
+  "human": [
+   "https://github.com/wapiti-scanner/wapiti/pull/911"
+  ]
+ },
+ "wger-project/wger": {
+  "agent": [
+   "https://github.com/wger-project/wger/pull/2499",
+   "https://github.com/wger-project/wger/pull/2527"
+  ],
+  "human": []
+ },
+ "wuwentao/midea_ac_lan": {
+  "agent": [
+   "https://github.com/wuwentao/midea_ac_lan/pull/1301",
+   "https://github.com/wuwentao/midea_ac_lan/pull/1154"
+  ],
+  "human": []
+ },
+ "yakhyo/uniface": {
+  "agent": [
+   "https://github.com/yakhyo/uniface/pull/176"
+  ],
+  "human": []
+ },
+ "yihong0618/bilingual_book_maker": {
+  "agent": [
+   "https://github.com/yihong0618/bilingual_book_maker/pull/597"
+  ],
+  "human": []
+ },
+ "yogeshojha/rengine": {
+  "agent": [
+   "https://github.com/yogeshojha/rengine/pull/1593"
+  ],
+  "human": []
+ },
+ "yusufkaraaslan/Skill_Seekers": {
+  "agent": [
+   "https://github.com/yusufkaraaslan/Skill_Seekers/pull/519",
+   "https://github.com/yusufkaraaslan/Skill_Seekers/pull/505"
+  ],
+  "human": [
+   "https://github.com/yusufkaraaslan/Skill_Seekers/pull/517",
+   "https://github.com/yusufkaraaslan/Skill_Seekers/pull/510"
+  ]
+ },
+ "zarr-developers/zarr-python": {
+  "agent": [
+   "https://github.com/zarr-developers/zarr-python/pull/4726",
+   "https://github.com/zarr-developers/zarr-python/pull/4493",
+   "https://github.com/zarr-developers/zarr-python/pull/4483"
+  ],
+  "human": [
+   "https://github.com/zarr-developers/zarr-python/pull/4714",
+   "https://github.com/zarr-developers/zarr-python/pull/4495"
+  ]
+ },
+ "zauberzeug/nicegui": {
+  "agent": [
+   "https://github.com/zauberzeug/nicegui/pull/6606"
+  ],
+  "human": [
+   "https://github.com/zauberzeug/nicegui/pull/6597"
+  ]
+ },
+ "zostera/django-bootstrap3": {
+  "agent": [
+   "https://github.com/zostera/django-bootstrap3/pull/1159"
+  ],
+  "human": []
+ }
+}
