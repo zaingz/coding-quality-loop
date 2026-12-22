@@ -1,0 +1,186 @@
+{
+ "agent": {
+  "selected": 422,
+  "could not run": 128,
+  "discriminating": 163,
+  "fails at head": 124,
+  "non-discriminating": 7,
+  "clean": 170,
+  "nd_rate": 0.041,
+  "nd_with_runtime_code_change": 6,
+  "nd_annotations_only": 0,
+  "nd_no_code_change": 0,
+  "nd_code_outside_package": 1,
+  "discriminating_by_import_error_only": 39
+ },
+ "human": {
+  "selected": 190,
+  "discriminating": 148,
+  "non-discriminating": 6,
+  "fails at head": 26,
+  "could not run": 10,
+  "clean": 154,
+  "nd_rate": 0.039,
+  "nd_with_runtime_code_change": 5,
+  "nd_annotations_only": 0,
+  "nd_no_code_change": 0,
+  "nd_code_outside_package": 1,
+  "discriminating_by_import_error_only": 30
+ },
+ "by_agent": {
+  "Claude Code": {
+   "selected": 210,
+   "could not run": 55,
+   "discriminating": 82,
+   "fails at head": 70,
+   "non-discriminating": 3,
+   "clean": 85,
+   "nd_rate": 0.035,
+   "nd_with_runtime_code_change": 3,
+   "nd_annotations_only": 0,
+   "nd_no_code_change": 0,
+   "nd_code_outside_package": 0,
+   "discriminating_by_import_error_only": 18
+  },
+  "Copilot coding agent": {
+   "selected": 52,
+   "discriminating": 23,
+   "fails at head": 14,
+   "could not run": 13,
+   "non-discriminating": 2,
+   "clean": 25,
+   "nd_rate": 0.08,
+   "nd_with_runtime_code_change": 2,
+   "nd_annotations_only": 0,
+   "nd_no_code_change": 0,
+   "nd_code_outside_package": 0,
+   "discriminating_by_import_error_only": 6
+  },
+  "Cursor": {
+   "selected": 107,
+   "could not run": 38,
+   "discriminating": 39,
+   "fails at head": 30,
+   "clean": 39,
+   "nd_rate": 0.0,
+   "nd_with_runtime_code_change": 0,
+   "nd_annotations_only": 0,
+   "nd_no_code_change": 0,
+   "nd_code_outside_package": 0,
+   "discriminating_by_import_error_only": 10
+  },
+  "Devin": {
+   "selected": 27,
+   "discriminating": 8,
+   "could not run": 13,
+   "fails at head": 5,
+   "non-discriminating": 1,
+   "clean": 9,
+   "nd_rate": 0.111,
+   "nd_with_runtime_code_change": 1,
+   "nd_annotations_only": 0,
+   "nd_no_code_change": 0,
+   "nd_code_outside_package": 0,
+   "discriminating_by_import_error_only": 2
+  },
+  "OpenAI Codex": {
+   "selected": 26,
+   "could not run": 9,
+   "discriminating": 11,
+   "non-discriminating": 1,
+   "fails at head": 5,
+   "clean": 12,
+   "nd_rate": 0.083,
+   "nd_with_runtime_code_change": 0,
+   "nd_annotations_only": 0,
+   "nd_no_code_change": 0,
+   "nd_code_outside_package": 1,
+   "discriminating_by_import_error_only": 3
+  }
+ },
+ "pairs": {
+  "n": 158,
+  "agent_nd": 7,
+  "human_nd": 6,
+  "both_nd": 2,
+  "agent_only_nd": 5,
+  "human_only_nd": 4
+ },
+ "agent_clean_without_human_match": 17,
+ "per_test": {
+  "agent": {
+   "functions": 1668,
+   "pass_on_old": 100,
+   "prs": 147,
+   "prs_with_any_pass_on_old": 48,
+   "cases": 3373,
+   "cases_pass_on_old": 465
+  },
+  "human": {
+   "functions": 1051,
+   "pass_on_old": 178,
+   "prs": 132,
+   "prs_with_any_pass_on_old": 55,
+   "cases": 1983,
+   "cases_pass_on_old": 592
+  },
+  "by_agent": {
+   "Claude Code": {
+    "functions": 573,
+    "pass_on_old": 36,
+    "prs": 74,
+    "prs_with_any_pass_on_old": 21,
+    "cases": 1180,
+    "cases_pass_on_old": 266
+   },
+   "Copilot coding agent": {
+    "functions": 214,
+    "pass_on_old": 22,
+    "prs": 22,
+    "prs_with_any_pass_on_old": 9,
+    "cases": 308,
+    "cases_pass_on_old": 41
+   },
+   "Cursor": {
+    "functions": 804,
+    "pass_on_old": 31,
+    "prs": 33,
+    "prs_with_any_pass_on_old": 13,
+    "cases": 1701,
+    "cases_pass_on_old": 108
+   },
+   "Devin": {
+    "functions": 33,
+    "pass_on_old": 2,
+    "prs": 7,
+    "prs_with_any_pass_on_old": 1,
+    "cases": 42,
+    "cases_pass_on_old": 2
+   },
+   "OpenAI Codex": {
+    "functions": 44,
+    "pass_on_old": 9,
+    "prs": 11,
+    "prs_with_any_pass_on_old": 4,
+    "cases": 142,
+    "cases_pass_on_old": 48
+   }
+  }
+ },
+ "action_agreement": {
+  "agent": {
+   "": 256,
+   "yes": 157,
+   "no": 9
+  },
+  "human": {
+   "": 39,
+   "yes": 143,
+   "no": 8
+  }
+ },
+ "repos": {
+  "agent_clean": 124,
+  "human_clean": 111
+ }
+}

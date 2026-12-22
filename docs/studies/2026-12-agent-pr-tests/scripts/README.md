@@ -21,3 +21,5 @@ The order to run them in:
 The `command` strings in `results.csv` contain the sandbox paths from the original run (`/tmp/venvs/...`, `/tmp/repos/...` and `/home/user/workspace/study/logs/...`). They show exactly what ran, and the paths are not needed to rerun anything.
 
 Note: after the 21 December run, the hard-coded paths in these scripts were replaced with environment variables. The scripts compile, but the full pipeline has not been run again since that change. `repro/repro_starlette_3628.sh` was rerun on 21 December and gave the result reported in `finding.md`.
+
+Update, 22 December 2026: the full pipeline was rerun from these scripts, with two fixes (changed test config copied to the old code, absolute `PYTHONPATH` for each tree). The fixed copies and the rerun output are in `docs/studies/2027-01-agent-pr-tests-v2/v1_rerun/`. The `rerun_*` columns in `results.csv` come from that run.

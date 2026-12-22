@@ -1,0 +1,201 @@
+{
+ "pr_level": {
+  "agent": {
+   "non_discriminating": 7,
+   "clean": 170,
+   "rate": 0.041,
+   "wilson95": [
+    0.02,
+    0.083
+   ]
+  },
+  "human": {
+   "non_discriminating": 6,
+   "clean": 154,
+   "rate": 0.039,
+   "wilson95": [
+    0.018,
+    0.082
+   ]
+  },
+  "fisher_p": 1.0
+ },
+ "by_agent": {
+  "Claude Code": {
+   "non_discriminating": 3,
+   "clean": 85,
+   "rate": 0.035,
+   "wilson95": [
+    0.012,
+    0.099
+   ]
+  },
+  "Copilot coding agent": {
+   "non_discriminating": 2,
+   "clean": 25,
+   "rate": 0.08,
+   "wilson95": [
+    0.022,
+    0.25
+   ]
+  },
+  "Cursor": {
+   "non_discriminating": 0,
+   "clean": 39,
+   "rate": 0.0,
+   "wilson95": [
+    0,
+    0.09
+   ]
+  },
+  "Devin": {
+   "non_discriminating": 1,
+   "clean": 9,
+   "rate": 0.111,
+   "wilson95": [
+    0.02,
+    0.435
+   ]
+  },
+  "OpenAI Codex": {
+   "non_discriminating": 1,
+   "clean": 12,
+   "rate": 0.083,
+   "wilson95": [
+    0.015,
+    0.354
+   ]
+  }
+ },
+ "pairs": {
+  "n": 152,
+  "agent_nd": 7,
+  "human_nd": 6,
+  "agent_only_nd": 5,
+  "human_only_nd": 4,
+  "mcnemar_exact_p": 1.0
+ },
+ "per_function": {
+  "agent": {
+   "functions": 1668,
+   "pass_on_old": 100,
+   "pooled_share": 0.06,
+   "pooled_wilson95_ignores_clustering": [
+    0.05,
+    0.072
+   ],
+   "prs": 147,
+   "prs_with_any_pass_on_old": 48,
+   "per_pr_share_median": 0.0,
+   "per_pr_share_mean": 0.14,
+   "functions_per_pr_median": 3,
+   "top5_prs_by_pass_on_old": [
+    {
+     "pr_url": "https://github.com/Thysrael/Horizon/pull/157",
+     "functions": 11,
+     "pass_on_old": 9
+    },
+    {
+     "pr_url": "https://github.com/antoinezambelli/forge/pull/128",
+     "functions": 20,
+     "pass_on_old": 9
+    },
+    {
+     "pr_url": "https://github.com/NevaMind-AI/memU/pull/829",
+     "functions": 20,
+     "pass_on_old": 6
+    },
+    {
+     "pr_url": "https://github.com/basetenlabs/truss/pull/2644",
+     "functions": 8,
+     "pass_on_old": 6
+    },
+    {
+     "pr_url": "https://github.com/Mai-with-u/MaiBot/pull/2114",
+     "functions": 25,
+     "pass_on_old": 5
+    }
+   ],
+   "share_of_pass_on_old_from_top5": 0.35,
+   "pooled_share_without_top5": 0.041,
+   "pooled_cluster_bootstrap95": [
+    0.03,
+    0.115
+   ]
+  },
+  "human": {
+   "functions": 1051,
+   "pass_on_old": 178,
+   "pooled_share": 0.169,
+   "pooled_wilson95_ignores_clustering": [
+    0.148,
+    0.193
+   ],
+   "prs": 132,
+   "prs_with_any_pass_on_old": 55,
+   "per_pr_share_median": 0.0,
+   "per_pr_share_mean": 0.184,
+   "functions_per_pr_median": 4.0,
+   "top5_prs_by_pass_on_old": [
+    {
+     "pr_url": "https://github.com/laramies/theHarvester/pull/2687",
+     "functions": 28,
+     "pass_on_old": 26
+    },
+    {
+     "pr_url": "https://github.com/HKUDS/AutoSwarm/pull/27",
+     "functions": 22,
+     "pass_on_old": 11
+    },
+    {
+     "pr_url": "https://github.com/Mai-with-u/MaiBot/pull/2120",
+     "functions": 23,
+     "pass_on_old": 11
+    },
+    {
+     "pr_url": "https://github.com/bpython/bpython/pull/1059",
+     "functions": 17,
+     "pass_on_old": 11
+    },
+    {
+     "pr_url": "https://github.com/pypa/pip-tools/pull/2505",
+     "functions": 10,
+     "pass_on_old": 10
+    }
+   ],
+   "share_of_pass_on_old_from_top5": 0.388,
+   "pooled_share_without_top5": 0.115,
+   "pooled_cluster_bootstrap95": [
+    0.11,
+    0.246
+   ]
+  },
+  "human_minus_agent_cluster_bootstrap95": [
+   0.027,
+   0.194
+  ],
+  "per_pr_mean_human_minus_agent_bootstrap95": [
+   -0.017,
+   0.103
+  ],
+  "prs_with_any_pass_on_old": {
+   "agent": [
+    48,
+    147
+   ],
+   "human": [
+    55,
+    132
+   ],
+   "agent_wilson95": [
+    0.256,
+    0.406
+   ],
+   "human_wilson95": [
+    0.336,
+    0.502
+   ],
+   "fisher_p": 0.136
+  }
+ }
+}

@@ -1,0 +1,7 @@
+1 failed, 7 passed in 0.05s
+8 passed in 0.04s
+pass old: fail head: pass 
+
+real	0m4.911s
+user	0m2.217s
+sys	0m0.421s
