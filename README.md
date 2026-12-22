@@ -303,7 +303,9 @@ jobs:
 ```
 
 Python and pytest only for now. The action runs the PR's code, so use it on a
-runner without secrets. A failure on the old code can have the wrong cause,
+runner without secrets. In a private repository, add `fetch-depth: 0` under
+`with:`. With `persist-credentials: false` the action cannot fetch the base
+commit otherwise. A failure on the old code can have the wrong cause,
 such as a missing fixture, so read it. [How it works](.github/actions/test-integrity/check_pr_tests.py)
 
 On [starlette#3628](https://github.com/Kludex/starlette/pull/3628) the PR's
