@@ -6,6 +6,9 @@
 #   commit "quiet":    stops a warning and turns warnings into errors in
 #                      pyproject.toml. The changed test fails on "refactor"
 #                      only when the PR's pytest settings come along.
+#   commit "skipped":  adds mul() and a test that imports it but is skipped.
+#                      The old code fails to import it, but a skipped test
+#                      proves nothing, so the verdict must be "no verdict".
 # Usage: make_fixture.sh <empty-dir>
 set -euo pipefail
 dir="$1"
@@ -67,3 +70,21 @@ TOML
 sed -i.bak 's/assert add(0, 0) == 0/assert add(0, 0) == 0  # and no warning/' tests/test_calc.py
 rm tests/test_calc.py.bak
 git add -A && git commit -qm quiet && git tag quiet
+
+cat >> calc.py <<'PY'
+
+
+def mul(a, b):
+    return a * b
+PY
+cat > tests/test_mul.py <<'PY'
+import pytest
+
+from calc import mul
+
+
+@pytest.mark.skip(reason="needs hardware")
+def test_mul():
+    assert mul(2, 3) == 6
+PY
+git add -A && git commit -qm skipped && git tag skipped

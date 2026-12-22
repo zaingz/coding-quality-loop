@@ -182,7 +182,60 @@ def tree_env(tree: Path) -> dict[str, str]:
     return env
 
 
+MISSING_MODULE = re.compile(r"No module named '([\w.]+)'")
+
+INSTALLED_PROBE = r"""
+import importlib.util, sys
+try:
+    spec = importlib.util.find_spec(sys.argv[1])
+    print(spec.origin if spec and spec.origin else "")
+except Exception:
+    print("")
+"""
+
+
+def package_dir(tree: Path, package: str) -> Path | None:
+    rel = Path(*package.split("."))
+    for root in (tree / "src", tree):
+        if (root / rel).is_dir():
+            return root / rel
+    return None
+
+
+def copy_generated_modules(repo: Path, trees: dict[str, Path], missing: list[str],
+                           python: str, neutral: Path) -> list[dict[str, str]]:
+    """Fill in build-generated Python modules (like pkg/_version.py) that
+    neither tree has. Source: the installed package, else the checkout's
+    untracked copy. Only plain .py files inside a package that exists in
+    the tree are copied."""
+    copied = []
+    for name in missing:
+        package, _, leaf = name.rpartition(".")
+        if not package or not leaf.isidentifier():
+            continue
+        targets = {side: package_dir(tree, package) for side, tree in trees.items()}
+        if not all(targets.values()) or any((d / f"{leaf}.py").exists() or (d / leaf).is_dir() for d in targets.values()):
+            continue
+        env = {k: v for k, v in os.environ.items() if k != "PYTHONPATH"}
+        origin = subprocess.run([python, "-c", INSTALLED_PROBE, name], cwd=neutral, env=env, text=True,
+                                stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, check=False).stdout.strip()
+        source = Path(origin) if origin.endswith(".py") and Path(origin).is_file() else None
+        where = "installed package"
+        if source is None:
+            local = package_dir(repo, package)
+            if local and (local / f"{leaf}.py").is_file():
+                source, where = local / f"{leaf}.py", "untracked file in the checkout"
+        if source is None:
+            continue
+        for side, target in targets.items():
+            shutil.copy2(source, target / f"{leaf}.py")
+        rel = (targets["head"] / f"{leaf}.py").relative_to(trees["head"])
+        copied.append({"module": name, "path": str(rel), "from": where})
+    return copied
+
+
 def run_tests(command: str, tree: Path, files: list[str], xml: Path, timeout: int) -> dict:
+    xml.unlink(missing_ok=True)
     full = f"{command} -p no:cacheprovider --junitxml={shlex.quote(str(xml))} " + " ".join(
         shlex.quote(f) for f in files
     )
@@ -195,7 +248,12 @@ def run_tests(command: str, tree: Path, files: list[str], xml: Path, timeout: in
     except subprocess.TimeoutExpired as exc:
         output, code = (exc.stdout or "") if isinstance(exc.stdout, str) else "", None
     tail = [line.strip("= ") for line in output.strip().splitlines() if line.strip("= ")]
+    missing = []
+    for name in MISSING_MODULE.findall(output):
+        if name not in missing:
+            missing.append(name)
     return {
+        "missing_modules": missing,
         "command": full,
         "exit_code": code,
         "last_line": tail[-1] if tail else "",
@@ -340,10 +398,25 @@ def build_report(args: argparse.Namespace) -> dict:
                 dest.parent.mkdir(parents=True, exist_ok=True)
                 dest.write_text(merged)
             report["pytest_config_copied_onto_base"].append(rel)
-        runs = {}
+        runs = {side: run_tests(args.command, tree, run_files, work / f"{side}.xml", args.timeout)
+                for side, tree in trees.items()}
+        missing = list(dict.fromkeys(runs["base"]["missing_modules"] + runs["head"]["missing_modules"]))
+        copied = copy_generated_modules(repo, trees, missing, args.python, work) if missing else []
+        report["generated_files_copied"] = copied
+        if copied:
+            runs = {side: run_tests(args.command, tree, run_files, work / f"{side}.xml", args.timeout)
+                    for side, tree in trees.items()}
+        # A module the PR adds is expected to be missing on the old code.
+        added = {
+            (p[4:] if p.startswith("src/") else p)[:-3].replace("/", ".").removesuffix(".__init__")
+            for st, p in changed if st == "A" and p.endswith(".py")
+        }
+        report["missing_modules"] = {
+            side: names for side, r in runs.items()
+            if (names := [m for m in r["missing_modules"] if side == "head" or m not in added])
+        }
         mods = module_names(source_changes, trees["head"])
         for side, tree in trees.items():
-            runs[side] = run_tests(args.command, tree, run_files, work / f"{side}.xml", args.timeout)
             if mods:
                 probe = subprocess.run(
                     [args.python, "-c", ISOLATION_PROBE, str(tree), *mods], cwd=tree, env=tree_env(tree),
@@ -394,8 +467,17 @@ def build_report(args: argparse.Namespace) -> dict:
             others.append(display_name(path, junit_prefix(path), key))
     report["other_tests_failing_on_base"] = others
     base_code, head_code = runs["base"]["exit_code"], runs["head"]["exit_code"]
+    head_missing = report["missing_modules"].get("head")
     if head_code != 0:
         report["overall"] = "no verdict"
+        report["no_verdict_reason"] = (
+            f"the PR's own run could not import {', '.join(f'`{m}`' for m in head_missing)}" if head_missing
+            else "the test files do not pass on the PR itself"
+        )
+    elif not any(t["head"] == "pass" for t in report["tests"]):
+        # Skipped or xfail at head proves nothing, whatever the old code did.
+        report["overall"] = "no verdict"
+        report["no_verdict_reason"] = "no changed test passed on the PR (they were skipped, xfailed or not found)"
     elif base_code == 0:
         report["overall"] = "passes on base"
     else:
@@ -426,7 +508,7 @@ def summary(report: dict) -> str:
         elif overall == "passes on base":
             lines += [f"Overall: the PR's test files also pass on the old code (`{base_line}`). They do not prove the change.", ""]
         else:
-            lines += ["Overall: no verdict. The test files do not pass on the PR itself.", ""]
+            lines += [f"Overall: no verdict, because {report.get('no_verdict_reason', 'the PR run did not pass')}.", ""]
         lines += [
             f"Checked {total} changed test{'s' if total != 1 else ''} from "
             f"{len(report['test_files_run'])} file{'s' if len(report['test_files_run']) != 1 else ''}.",
@@ -452,6 +534,13 @@ def summary(report: dict) -> str:
             run = report["runs"][side]
             lines.append(f"{label}: `{run['last_line'] or 'no output'}` (exit {run['exit_code']})")
             lines.append("")
+    for item in report.get("generated_files_copied", []):
+        lines += [f"Generated file: neither tree had `{item['path']}` (module `{item['module']}`), which is usually "
+                  f"written at build time. Copied it from the {item['from']} into both trees and ran again.", ""]
+    for side, names in report.get("missing_modules", {}).items():
+        label = "old code" if side == "base" else "PR"
+        lines += [f"Missing module on the {label}: {', '.join(f'`{m}`' for m in names)}. If it is a version file made at "
+                  "build time, install the package in `install-command` (for example `pip install .`) so the action can copy it.", ""]
     if report.get("pytest_config_copied_onto_base"):
         lines += ["PR pytest settings used on the old code: " + ", ".join(f"`{p}`" for p in report["pytest_config_copied_onto_base"]) + ".", ""]
     for note in report["notes"]:
@@ -463,7 +552,7 @@ def summary(report: dict) -> str:
         "",
         "Limits: Python and pytest only. A test that fails on the old code for the wrong reason (a typo, a missing fixture) "
         "still counts as failing here, so read the failure. Each tree runs with its own source first on PYTHONPATH; "
-        "packages that need a build step may not import from source.",
+        "generated .py modules missing from both trees are copied from the installed package, but compiled extensions are not.",
         "",
     ]
     return "\n".join(lines)

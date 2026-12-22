@@ -19,6 +19,7 @@ jobs:
       - name: Build the fixture repo (start, fix, refactor, quiet)
         run: |
           cql/.github/actions/test-integrity/make_fixture.sh "$RUNNER_TEMP/fixture"
+          cql/.github/actions/test-integrity/make_version_fixture.sh "$RUNNER_TEMP/version-fixture"
           # A shallow clone at "refactor", like the default actions/checkout.
           git clone -q --depth 1 --branch refactor "file://$RUNNER_TEMP/fixture" "$RUNNER_TEMP/shallow"
           echo "FIX_SHA=$(git -C "$RUNNER_TEMP/fixture" rev-parse fix)" >> "$GITHUB_ENV"
@@ -57,6 +58,21 @@ jobs:
           base: refactor
           head: quiet
           install-command: ""
+      - name: Skipped tests give no verdict
+        id: skipped
+        uses: ./cql/.github/actions/test-integrity
+        with:
+          working-directory: ${{ runner.temp }}/fixture
+          base: quiet
+          head: skipped
+          install-command: ""
+      - name: A generated version module is copied from the installed package
+        id: version
+        uses: ./cql/.github/actions/test-integrity
+        with:
+          working-directory: ${{ runner.temp }}/version-fixture
+          base: start
+          head: fix
       - name: Shallow checkout fetches the base
         id: shallow
         uses: ./cql/.github/actions/test-integrity
@@ -73,16 +89,26 @@ jobs:
           SHALLOW: ${{ steps.shallow.outputs.discriminating }}/${{ steps.shallow.outputs.non-discriminating }}
           CONFIG: ${{ steps.config.outputs.discriminating }}/${{ steps.config.outputs.non-discriminating }}/${{ steps.config.outputs.overall }}
           OVERALL: ${{ steps.good.outputs.overall }}/${{ steps.weak.outputs.overall }}
+          SKIPPED: ${{ steps.skipped.outputs.discriminating }}/${{ steps.skipped.outputs.non-discriminating }}/${{ steps.skipped.outputs.overall }}
+          VERSION: ${{ steps.version.outputs.discriminating }}/${{ steps.version.outputs.non-discriminating }}/${{ steps.version.outputs.overall }}
+          VERSION_REPORT: ${{ steps.version.outputs.report }}
           REPORT: ${{ steps.good.outputs.report }}
         run: |
           set -euo pipefail
-          echo "good=$GOOD weak=$WEAK strict=$STRICT shallow=$SHALLOW config=$CONFIG overall=$OVERALL"
+          echo "good=$GOOD weak=$WEAK strict=$STRICT shallow=$SHALLOW config=$CONFIG overall=$OVERALL skipped=$SKIPPED version=$VERSION"
           test "$GOOD" = "1/0"
           test "$WEAK" = "0/1"
           test "$STRICT" = "failure"
           test "$SHALLOW" = "0/1"
           test "$CONFIG" = "1/0/fails on base"
           test "$OVERALL" = "fails on base/passes on base"
+          test "$SKIPPED" = "0/0/no verdict"
+          test "$VERSION" = "1/0/fails on base"
+          python3 - "$VERSION_REPORT" <<'PY'
+          import json, sys
+          copied = json.load(open(sys.argv[1]))["generated_files_copied"]
+          assert [c["path"] for c in copied] == ["vpkg/_version.py"], copied
+          PY
           python3 - "$REPORT" <<'PY'
           import json, sys
           tests = json.load(open(sys.argv[1]))["tests"]
