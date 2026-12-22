@@ -388,6 +388,12 @@ def build_report(args: argparse.Namespace) -> dict:
                                       stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, check=False)
                 return proc.stdout if proc.returncode == 0 else None
             base_text, head_text = read(base), read(head)
+            name = Path(rel).name
+            if name in CONFIG_SECTIONS and (
+                pytest_sections(base_text or "", CONFIG_SECTIONS[name])[0]
+                == pytest_sections(head_text or "", CONFIG_SECTIONS[name])[0]
+            ):
+                continue  # the PR changed other parts of the file, not the pytest settings
             merged = carry_config(Path(rel).name, base_text, head_text)
             if merged == base_text:
                 continue
@@ -413,7 +419,10 @@ def build_report(args: argparse.Namespace) -> dict:
         }
         report["missing_modules"] = {
             side: names for side, r in runs.items()
-            if (names := [m for m in r["missing_modules"] if side == "head" or m not in added])
+            # On the old code a missing module is often the bug the test exposes,
+            # so only name modules that look like build-time version files there.
+            if (names := [m for m in r["missing_modules"]
+                          if side == "head" or (m not in added and "version" in m.rpartition(".")[2].lower())])
         }
         mods = module_names(source_changes, trees["head"])
         for side, tree in trees.items():
