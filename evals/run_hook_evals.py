@@ -65,7 +65,9 @@ def make_repo(tmp: Path, with_scripts: bool = False) -> Path:
     git(repo, "config", "user.name", "eval")
     (repo / "README.md").write_text("# eval\n")
     if with_scripts:
-        shutil.copytree(ROOT / "scripts", repo / "scripts")
+        # A cold import must not turn an empty diff into a change to review.
+        (repo / ".gitignore").write_text("__pycache__/\n")
+        shutil.copytree(ROOT / "scripts", repo / "scripts", ignore=shutil.ignore_patterns("__pycache__"))
     git(repo, "add", ".")
     git(repo, "commit", "-m", "base")
     return repo

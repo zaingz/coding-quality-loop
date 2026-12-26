@@ -38,7 +38,25 @@ jobs:
         with:
           node-version: ${{ matrix.node }}
           package-manager-cache: false
-      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+      # The Windows image has 3.14 and 3.15. Use the PSF's CI package for
+      # 3.10 to avoid the full installer and keep the python.exe-only layout.
+      - name: Set up Windows Python 3.10.11
+        if: runner.os == 'Windows' && matrix.python == '3.10'
+        shell: pwsh
+        run: |
+          $zip = Join-Path $env:RUNNER_TEMP 'python.zip'
+          $dest = Join-Path $env:RUNNER_TEMP 'python310'
+          Invoke-WebRequest 'https://api.nuget.org/v3-flatcontainer/python/3.10.11/python.3.10.11.nupkg' -OutFile $zip
+          if ((Get-FileHash $zip -Algorithm SHA256).Hash -ne '7c6f99b160a36a7e09492dfcff2b0a3a60bb5229ca44cdcc3ecb32871a6144d0') {
+            throw 'Unexpected Python package checksum'
+          }
+          [IO.Compression.ZipFile]::ExtractToDirectory($zip, $dest)
+          "$dest\tools" >> $env:GITHUB_PATH
+      - name: Check the interpreter the Windows CLI will find
+        if: runner.os == 'Windows' && matrix.python == '3.10'
+        run: python -c "import sys; assert sys.version_info[:3] == (3, 10, 11), sys.version"
+      - if: runner.os != 'Windows' || matrix.python != '3.10'
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: ${{ matrix.python }}
       - name: Test the CLI, installed hosts, Stop hook and package

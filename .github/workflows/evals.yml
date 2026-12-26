@@ -16,13 +16,10 @@ jobs:
         with:
           fetch-depth: 0
           persist-credentials: false
-      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+      - &python
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: "3.15"
-      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
-        with:
-          node-version: "26"
-          package-manager-cache: false
       - name: Audit the incoming change
         env:
           BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
@@ -35,23 +32,6 @@ jobs:
         run: python3 scripts/quality_loop.py check-config quality-loop.config.json
       - name: Run static eval cases
         run: python3 scripts/quality_loop.py eval-cases evals/cases --config assets/quality-loop.config.example.json
-      - name: Run behavioral eval harness
-        run: python3 evals/run_evals.py
-      - name: Run memory eval harness
-        run: python3 evals/run_memory_evals.py
-      - name: Run reality eval harness
-        run: python3 evals/run_reality_evals.py
-      - name: Run host hook eval harness
-        run: python3 evals/run_hook_evals.py
-      - name: Run model routing eval harness
-        run: python3 evals/run_routing_evals.py
-      - name: Run control plane eval harness
-        run: python3 evals/run_control_evals.py
-      - name: Exercise shadow comparisons, installed delivery and study tooling
-        run: |
-          python3 evals/run_compare_evals.py
-          python3 evals/run_delivery_evals.py
-          python3 evals/run_study_evals.py
       - name: Run benchmark fixture smoke
         run: python3 bench/runner.py --mode fixture --seeds 1 --out /tmp/quality-loop-fixture-smoke.json
       - name: Validate committed bench results (cost fields)
@@ -67,6 +47,26 @@ jobs:
             python3 scripts/quality_loop.py check-record "$rec"
             python3 scripts/quality_loop.py verify-gates "$rec"
           done
+
+  # Only the audit above needs the base commit. These suites build their own repos.
+  suites:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        batch: [behavior, reality, hooks, delivery]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - *python
+      - if: matrix.batch == 'delivery'
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: "26"
+          package-manager-cache: false
+      - name: Run both suites and their share of the comparison tests
+        run: python3 evals/ci.py ${{ matrix.batch }} ${{ strategy.job-index }} ${{ strategy.job-total }}
 
   action:
     runs-on: ubuntu-latest
