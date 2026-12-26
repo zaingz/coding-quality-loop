@@ -21,6 +21,12 @@ configured commands and composite shell bodies locally. It cannot establish
 live interactive host behavior or hosted CI. The study tests check arithmetic
 and routing on discarded fixtures. None count toward the legacy totals below.
 
+The test-integrity Action groups JUnit results by function name to avoid
+scanning every result for each changed function. The existing matcher still
+checks module and class names. Run
+`python3 evals/run_delivery_evals.py Delivery.test_integrity_action_case_matching`
+to check scan count, parameter order, missing tests and file-wide changes.
+
 The offline **gate** suites — the ones that can fail on a real regression — total
 **262 gate cases across 6 core suites**, plus **41 add-on cases** for the opt-in
 control plane:

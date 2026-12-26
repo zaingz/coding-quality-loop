@@ -191,6 +191,39 @@ class Delivery(unittest.TestCase):
         self.assertIn("empty diff", summary)
         self.assertEqual(report["comparisons"][0]["state"], "unknown")
 
+    def test_integrity_action_case_matching(self):
+        import runpy
+
+        action = runpy.run_path(str(ROOT / ".github/actions/test-integrity/check_pr_tests.py"))
+
+        class Cases(dict):
+            scans = 0
+
+            def __iter__(self):
+                self.scans += 1
+                return super().__iter__()
+
+        cases = Cases.fromkeys([
+            "test_cart.TestCart.test_price[usd.2]",
+            "test_other.TestOther.test_price",
+            "test_tax",
+            "app.tests.test_cart.TestCart.test_price[usd.1]",
+            "app.tests.test_other.test_tax",
+            "TestCart.test_price",
+        ], "pass")
+        cart, other = "app/tests/test_cart.py", "app/tests/test_other.py"
+        targets = [(cart, "test_tax"), (cart, "TestCart.test_price"), (cart, "test_absent"), (other, None)]
+        groups = list(action["target_cases"](targets, cases))
+        self.assertEqual([keys for _, _, keys in groups], [
+            ["test_tax"],
+            ["test_cart.TestCart.test_price[usd.2]", "app.tests.test_cart.TestCart.test_price[usd.1]",
+             "TestCart.test_price"],
+            ["app.tests.test_cart.test_absent"],
+            ["test_other.TestOther.test_price", "app.tests.test_other.test_tax"],
+        ])
+        # One index pass for all named targets, plus the file-wide change.
+        self.assertLessEqual(cases.scans, 2)
+
     def test_action_accepts_a_real_terminal_record(self):
         repo = self.root
         base = terminal_fixture(repo)
