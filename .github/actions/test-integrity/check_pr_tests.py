@@ -140,10 +140,19 @@ def test_ranges(source: str) -> list[tuple[str, int, int]]:
         first = min([node.lineno, *(d.lineno for d in getattr(node, "decorator_list", []))])
         return first, node.end_lineno or node.lineno
 
+    def is_testcase(node: ast.ClassDef) -> bool:
+        # pytest collects unittest.TestCase subclasses whatever their name,
+        # e.g. `class SequenceViewTests(TestCase)` in more-itertools.
+        for base in node.bases:
+            name = base.attr if isinstance(base, ast.Attribute) else getattr(base, "id", "")
+            if name.endswith("TestCase"):
+                return True
+        return False
+
     for node in tree.body:
         if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)) and node.name.startswith("test"):
             found.append((node.name, *span(node)))
-        elif isinstance(node, ast.ClassDef) and node.name.startswith("Test"):
+        elif isinstance(node, ast.ClassDef) and (node.name.startswith("Test") or is_testcase(node)):
             for item in node.body:
                 if isinstance(item, (ast.FunctionDef, ast.AsyncFunctionDef)) and item.name.startswith("test"):
                     found.append((f"{node.name}.{item.name}", *span(item)))
