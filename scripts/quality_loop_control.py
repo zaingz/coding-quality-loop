@@ -823,9 +823,12 @@ def _index_codex_file(
         meta = _codex_meta(first_line)
         cwd = str(meta["cwd"]) if isinstance(meta, dict) and meta.get("cwd") is not None else None
         if not all_projects and not _under_root(cwd, root):
-            # Skip this entire snapshot without reading its body. Changes to
-            # project scope invalidate this decision before any future replay.
-            _remember_file_state(conn, path, size, mtime)
+            # A previous --all-projects pass may have indexed this file.
+            # Keep its real offset and model until it comes back into scope.
+            if not offset or not conn.execute(
+                "SELECT 1 FROM sessions WHERE id=? AND transcript_path=?", (session_id, str(path))
+            ).fetchone():
+                _remember_file_state(conn, path, size, mtime)
             return stats
         if not meta:
             stats["skipped"] += 1
@@ -1252,11 +1255,13 @@ def index_all(root: Path, all_projects: bool = False) -> dict[str, Any]:
         prev_roots = conn.execute(
             "SELECT value FROM meta WHERE key='repo_roots'").fetchone()
         if prev_roots is None or prev_roots["value"] != roots_now:
-            # A missing row means the cache predates roots tracking (a v6.4
-            # schema-8 DB): its foreign-consume decisions are untrusted too,
-            # so reset codex offsets exactly as on a roots change. On a fresh
-            # DB file_state is empty and this deletes nothing.
-            conn.execute("DELETE FROM file_state WHERE path LIKE '%rollout-%.jsonl'")
+            # Only invalidate skipped rollouts, including on a legacy cache.
+            # Indexed ones still need their offsets and hashes to detect a
+            # removal or rewrite that coincides with the scope change.
+            conn.execute(
+                "DELETE FROM file_state WHERE path LIKE '%rollout-%.jsonl' AND path NOT IN "
+                "(SELECT transcript_path FROM sessions WHERE transcript_path IS NOT NULL)"
+            )
         conn.execute(
             "INSERT INTO meta(key, value) VALUES('repo_roots', ?) "
             "ON CONFLICT(key) DO UPDATE SET value=excluded.value", (roots_now,))

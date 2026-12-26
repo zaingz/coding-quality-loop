@@ -420,6 +420,7 @@ def case_codex_usage(tmp: Path) -> tuple[bool, str]:
     append("session_meta", {"id": sid, "timestamp": ts, "cwd": str(repo),
                             "agent_role": "quality-loop-reviewer", "parent_thread_id": "parent"})
     append("turn_context", {"model": "gpt-6.2-sol"})
+    append("response_item", {"type": "function_call", "call_id": "example", "name": "test"})
     ctl.index_all(repo)
     last = {"input_tokens": 12000, "cached_input_tokens": 4000,
             "cache_write_input_tokens": 7000, "output_tokens": 200, "total_tokens": 12200}
@@ -484,6 +485,25 @@ def case_codex_usage(tmp: Path) -> tuple[bool, str]:
     conn.close()
     if resumed["model_calls"] != 1 or resumed["lines"] != 1 or models != ["other-model"]:
         return False, f"missed unfinished Codex event after widening scope: {resumed}"
+    # Appending while narrowed must preserve the last real offset and model.
+    with other.open("a") as fh:
+        fh.write(body.replace("12200", "12201") + "\n")
+    if ctl.index_all(repo)["lines"]:
+        return False, "narrowed scope read an unrelated append"
+    widened = ctl.index_all(repo, all_projects=True)
+    if widened["model_calls"] != 1 or widened["lines"] != 1:
+        return False, f"lost an append or rescanned previously indexed files: {widened}"
+    # Changing scope cannot discard the evidence needed to purge old rows.
+    other.unlink()
+    ctl.index_all(repo)
+    path.write_bytes(b"{")
+    ctl.index_all(repo, all_projects=True)
+    conn = ctl.open_db(repo)
+    stale = [table for table in ("sessions", "model_calls", "tool_calls")
+             if conn.execute(f"SELECT 1 FROM {table}").fetchone()]
+    conn.close()
+    if stale:
+        return False, f"deleted or truncated rollouts survived a scope change: {stale}"
     ok = (usage_by_agent[0]["key"] == "quality-loop-reviewer"
           and exact["model_calls"] == 1 and exact["input_tokens"] == 1000
           and exact["cache_read_tokens"] == 4000 and exact["cache_creation_tokens"] == 7000
