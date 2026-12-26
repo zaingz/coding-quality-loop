@@ -759,6 +759,67 @@ class Probe(unittest.TestCase):
         self.assertEqual(states(approved), ["supported"])
         self.assertEqual(approved["comparisons"][0]["state"], "supported")
 
+    def test_shared_blobs_are_read_once_but_each_candidate_still_runs(self):
+        from unittest.mock import patch
+        repo = fixture(self.repo, "invoice")
+        original = (repo / "invoice.py").read_bytes()
+        (repo / "copy").write_bytes(original)
+        commit(repo, "start")
+        (repo / "copy").rename(repo / "renamed")
+        commit(repo, "reference")
+        invoice(repo)
+        (repo / "note").write_text("candidate only")
+        commit(repo, "fixed")
+        (repo / "invoice.py").write_bytes(original)
+        commit(repo, "reverted")
+        common = git(repo, "rev-parse", "start:invoice.py").encode()
+        candidate = git(repo, "rev-parse", "fixed:note").encode()
+
+        reader = runpy.run_path(str(READER))
+        self.addCleanup(os.chdir, Path.cwd())
+        os.chdir(repo)
+        with patch("subprocess.run", wraps=subprocess.run) as calls:
+            data = reader["compare"]("start", ["fixed", "reverted"], "reference", str(RECORD), 10)
+        self.assertEqual(states(data), ["supported", "supported"])
+        self.assertEqual(states(data, 1), ["contradicted", "supported"])
+        fetched = [oid for call in calls.call_args_list if call.args[0][:2] == ["git", "cat-file"]
+                   for oid in call.kwargs["input"].splitlines()]
+        self.assertEqual(fetched.count(common), 1)
+        self.assertEqual(fetched.count(candidate), 2)  # no cache growth across candidates
+
+    def test_snapshot_limits_count_every_path_even_when_cached(self):
+        from unittest.mock import patch
+        snapshot = runpy.run_path(str(READER))["snapshot"]
+        for limit, length in ((20000, 0), (64, 1024 * 1024)):
+            # Reuse one object without materializing an oversized project.
+            cache = {b"same": b"x" * length}
+            entries = b"".join(b"100644 blob same %d\t%d\0" % (length, n) for n in range(limit))
+            with patch.dict(snapshot.__globals__, git=lambda *args: entries):
+                self.assertEqual(len(snapshot("base", cache)), limit)
+                entries += b"100644 blob same %d\textra\0" % length
+                with self.assertRaisesRegex(ValueError, "snapshot limit"):
+                    snapshot("larger", cache)
+
+    def test_truncated_candidate_blob_is_unavailable(self):
+        from unittest.mock import patch
+        repo = fixture(self.repo, "invoice")
+        commit(repo, "start")
+        invoice(repo)
+        commit(repo, "fixed")
+        changed = git(repo, "rev-parse", "fixed:invoice.py").encode()
+        reader = runpy.run_path(str(READER))
+        self.addCleanup(os.chdir, Path.cwd())
+        os.chdir(repo)
+
+        def truncate(*args, data=b""):
+            raw = reader["git"](*args, data=data)
+            return raw[:-1] if args[0] == "cat-file" and changed in data else raw
+
+        with patch.dict(reader["compare"].__globals__, git=truncate):
+            report = reader["compare"]("start", ["fixed"], None, str(RECORD), 10)
+        self.assertEqual(report["comparisons"][0]["state"], "unknown")
+        self.assertFalse(report["runs"])
+
     def test_review_observer_replacements_and_same_tree(self):
         repo = fixture(self.repo, "invoice")
         record = json.loads((repo / RECORD).read_text())

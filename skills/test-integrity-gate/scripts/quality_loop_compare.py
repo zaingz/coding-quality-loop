@@ -9,6 +9,7 @@ import argparse
 from collections import Counter
 import hashlib
 import html
+from io import BytesIO
 import json
 import math
 import os
@@ -76,32 +77,34 @@ def safe_path(path):
             for part in path.lower().split("/")) and not re.search(r"[\\:\x00-\x1f]", path))
 
 
-def snapshot(revision):
-    """Read regular blobs without extracting an archive or accepting link targets."""
+def snapshot(revision, contents):
+    """Validate every path, then fetch each missing Git blob once."""
     entries = git("ls-tree", "-rlz", "--full-tree", revision)
-    blobs, size = {}, 0
+    paths, missing, size = {}, {}, 0
     for entry in entries.split(b"\0"):
         if not entry:
             continue
         meta, path = entry.split(b"\t", 1)
-        mode, _, oid, length = meta.split()
+        mode, kind, oid, length = meta.split()
         name = path.decode()
-        if mode not in (b"100644", b"100755") or not safe_path(name):
+        if mode not in (b"100644", b"100755") or kind != b"blob" or not safe_path(name):
             raise ValueError("unsupported tree entry")
         size += int(length)
-        if size > 64 * 1024 * 1024 or len(blobs) >= 20000:
+        if size > 64 * 1024 * 1024 or len(paths) >= 20000:
             raise ValueError("snapshot limit")
-        blobs[name] = oid
-    raw = git("cat-file", "--batch", data=b"".join(oid + b"\n" for oid in blobs.values()))
-    files, offset = {}, 0
-    for path, oid in blobs.items():
-        start = raw.index(b"\n", offset) + 1
-        actual, kind, length = raw[offset:start].split()
-        if actual != oid or kind != b"blob":
-            raise ValueError("invalid Git object")
-        offset = start + int(length) + 1
-        files[path] = raw[start:offset - 1]
-    return files
+        paths[name] = oid
+        if oid not in contents:
+            missing[oid] = length
+    if missing:
+        batch = BytesIO(git("cat-file", "--batch", data=b"".join(oid + b"\n" for oid in missing)))
+        for oid, length in missing.items():
+            if batch.readline() != oid + b" blob " + length + b"\n":
+                raise ValueError("invalid Git object")
+            data = batch.read(int(length))
+            if batch.read(1) != b"\n":
+                raise ValueError("incomplete Git object")
+            contents[oid] = data
+    return {name: contents[oid] for name, oid in paths.items()}
 
 
 def read_run(raw, interruption):
@@ -422,8 +425,10 @@ def compare(base, candidates, reference, record, timeout):
         raise ValueError("invalid record or timeout")
     base = resolve(base)
     ref = resolve(reference) if reference else base
-    trusted = snapshot(ref)
-    original = trusted if ref == base else snapshot(base)
+    # Share immutable contents of the trusted and base trees for this invocation.
+    shared = {}
+    trusted = snapshot(ref, shared)
+    original = trusted if ref == base else snapshot(base, shared)
     if record not in trusted:
         raise MissingInput("no agreement on the trusted revision; select --record or pin a decision")
     contract = parse(trusted[record])
@@ -496,7 +501,8 @@ def compare(base, candidates, reference, record, timeout):
             if revision in seen:
                 continue
             seen.add(revision)
-            files = snapshot(revision)
+            # A shallow copy keeps candidate-only blobs out of the shared set.
+            files = snapshot(revision, shared.copy())
         except (ValueError, OSError, subprocess.SubprocessError):
             output["comparisons"].append({"candidate": revision, "state": UNKNOWN, "claims": [],
                                           "reason": f"candidate {index + 1} unavailable or unsupported"})
@@ -530,6 +536,7 @@ def compare(base, candidates, reference, record, timeout):
                                       "changed_reference_files": sorted(differences),
                                       "incomplete_base_commands": base_issues,
                                       "incomplete_commands": issues})
+        del files, tree  # release candidate bytes before loading the next revision
     # Expose structured evidence under each observation. Omit unselected test
     # values and arbitrary diagnostics from the runner inventory.
     named = {o["case"] for item in output["comparisons"] for c in item["claims"]
