@@ -34,7 +34,7 @@ import time
 from datetime import datetime, timedelta, timezone
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
-from typing import Any
+from typing import Any, BinaryIO
 from urllib.parse import parse_qs, urlparse
 
 import quality_loop_core as qlcore
@@ -211,7 +211,7 @@ def open_db(root: Path) -> sqlite3.Connection:
             conn.execute("BEGIN IMMEDIATE")
             if conn.execute("PRAGMA user_version").fetchone()[0] == 8:
                 conn.execute("ALTER TABLE file_state ADD COLUMN model TEXT")
-                conn.execute("UPDATE file_state SET offset=0, head_hash='' WHERE path LIKE '%rollout-%.jsonl'")
+                conn.execute("UPDATE file_state SET mtime=-1 WHERE path LIKE '%rollout-%.jsonl'")
                 conn.execute("UPDATE file_state SET mtime=-1 WHERE path LIKE 'artifact:%'")
                 conn.execute(f"PRAGMA user_version={SCHEMA_VERSION:d}")
     elif version != SCHEMA_VERSION:
@@ -459,15 +459,8 @@ def _purge_transcript_rows(conn: sqlite3.Connection, path: Path) -> None:
     conn.execute("DELETE FROM sessions WHERE transcript_path=? AND source='transcript'", (str(path),))
 
 
-def _read_new_lines(conn: sqlite3.Connection, path: Path) -> tuple[int, list[bytes], int, float] | None:
-    """The ONE shared incremental reader for append-only JSONL sources (claude
-    transcripts and codex rollouts): a single offset/mtime/head-hash
-    implementation instead of one copy per adapter.
-
-    Returns ``(offset, raw_lines, new_offset, mtime)`` — the complete lines
-    appended since the stored offset — or ``None`` when there is nothing to do
-    (unchanged file, vanished file, or no complete new line yet; a partial
-    trailing line stays unread until the writer finishes it).
+def _pending_transcript(conn: sqlite3.Connection, path: Path) -> tuple[int, int, float] | None:
+    """Return (offset, size, mtime) without loading the pending JSONL body.
 
     A changed head or a shrunken file means the file was REWRITTEN, not
     appended: resuming from the old offset would index garbage and keep rows
@@ -489,19 +482,19 @@ def _read_new_lines(conn: sqlite3.Connection, path: Path) -> tuple[int, list[byt
     offset = row["offset"] if row else 0
     if row and st.st_mtime == row["mtime"] and st.st_size == offset:
         return None
-    with path.open("rb") as fh:
-        if row:
-            span = min(512, row["offset"])
+    if row:
+        span = min(512, offset)
+        with path.open("rb") as fh:
             head_hash = hashlib.sha256(fh.read(span)).hexdigest() if span else ""
-            if (row["head_hash"] and head_hash != row["head_hash"]) or st.st_size < offset:
-                _purge_transcript_rows(conn, path)
-                offset = 0
-        fh.seek(offset)
-        blob = fh.read()
-    end = blob.rfind(b"\n")
-    if end < 0:
-        return None
-    return offset, blob[: end + 1].splitlines(), offset + end + 1, st.st_mtime
+        if (row["head_hash"] and head_hash != row["head_hash"]) or st.st_size < offset:
+            _purge_transcript_rows(conn, path)
+            conn.execute("DELETE FROM file_state WHERE path=?", (str(path),))
+            offset = 0
+        elif row["mtime"] == -1:
+            # Re-read after a cache upgrade, but only after checking the old
+            # offset and prefix for truncation or replacement.
+            offset = 0
+    return (offset, st.st_size, st.st_mtime) if st.st_size > offset else None
 
 
 def _remember_file_state(conn: sqlite3.Connection, path: Path, new_offset: int, mtime: float,
@@ -517,9 +510,16 @@ def _remember_file_state(conn: sqlite3.Connection, path: Path, new_offset: int, 
     )
 
 
-def _parse_json_lines(raw_lines: list[bytes], stats: dict[str, int]):
-    """Yield each raw line parsed to a dict; garbage is counted, never fatal."""
-    for raw in raw_lines:
+def _parse_json_lines(fh: BinaryIO, offset: int, size: int, stats: dict[str, int]):
+    """Read complete lines up to the original file size. Leave the cursor
+    before any partial line so the next pass can finish it."""
+    fh.seek(offset)
+    while offset < size:
+        raw = fh.readline(size - offset)
+        if not raw.endswith(b"\n"):
+            fh.seek(offset)
+            break
+        offset += len(raw)
         if not raw.strip():
             continue
         stats["lines"] += 1
@@ -536,19 +536,21 @@ def _parse_json_lines(raw_lines: list[bytes], stats: dict[str, int]):
 
 def _index_transcript_file(conn: sqlite3.Connection, path: Path) -> dict[str, int]:
     stats = {"lines": 0, "skipped": 0, "model_calls": 0, "tool_calls": 0, "zero_usage": 0}
-    read = _read_new_lines(conn, path)
+    read = _pending_transcript(conn, path)
     if read is None:
         return stats
-    _offset, raw_lines, new_offset, mtime = read
+    offset, size, mtime = read
     fallback_session = path.stem
-    for line in _parse_json_lines(raw_lines, stats):
-        try:
-            _index_line(conn, line, fallback_session, str(path), stats)
-        except (sqlite3.Error, TypeError, ValueError, AttributeError):
-            # One hostile/unexpected line shape must degrade to "one fewer
-            # row", never to a dead index pass — the docs promise this.
-            stats["skipped"] += 1
-    _remember_file_state(conn, path, new_offset, mtime)
+    with path.open("rb") as fh:
+        for line in _parse_json_lines(fh, offset, size, stats):
+            try:
+                _index_line(conn, line, fallback_session, str(path), stats)
+            except (sqlite3.Error, TypeError, ValueError, AttributeError):
+                # One hostile line must not abort an entire indexing pass.
+                stats["skipped"] += 1
+        new_offset = fh.tell()
+    if new_offset > offset:
+        _remember_file_state(conn, path, new_offset, mtime)
     return stats
 
 
@@ -813,64 +815,66 @@ def _index_codex_file(
     conn: sqlite3.Connection, path: Path, root: Path, all_projects: bool
 ) -> dict[str, int]:
     stats = {"lines": 0, "skipped": 0, "model_calls": 0, "tool_calls": 0, "zero_usage": 0}
-    read = _read_new_lines(conn, path)
+    read = _pending_transcript(conn, path)
     if read is None:
         return stats
-    offset, raw_lines, new_offset, mtime = read
+    offset, size, mtime = read
     session_id = _codex_session_id(path)
-    try:
-        with path.open("rb") as fh:
-            first_line = fh.readline(1_000_000)
-    except OSError:
-        return stats
-
-    meta = _codex_meta(first_line)
-    cwd = str(meta["cwd"]) if isinstance(meta, dict) and meta.get("cwd") is not None else None
-    if not all_projects and not _under_root(cwd, root):
-        # Foreign project (or unreadable head): consume to the tail so the stat
-        # check short-circuits future passes without re-reading the file.
-        _remember_file_state(conn, path, new_offset, mtime)
-        return stats
-
-    if not meta:
-        stats["skipped"] += 1
-        return stats
-    git = meta.get("git")
-    parent_tid, agent_label = _codex_lineage(meta)
-    _touch_session(
-        conn, session_id,
-        meta.get("timestamp") if isinstance(meta.get("timestamp"), str) else None,
-        host="codex", source="transcript",
-        cwd=cwd,
-        git_branch=(git.get("branch") if isinstance(git, dict) else None),
-        app_version=meta.get("cli_version"),
-        agent_name=agent_label,
-        transcript_path=str(path),
-        # Full parent id (codex ids are time-ordered, so an 8-char prefix would
-        # collide across temporally-close sessions -- match the whole id).
-        team=("session-" + parent_tid) if parent_tid else None,
-    )
-
-    if offset:
-        # A turn can be indexed before its first usage event.
-        model = conn.execute("SELECT model FROM file_state WHERE path=?", (str(path),)).fetchone()[0]
-    else:
-        conn.execute("DELETE FROM model_calls WHERE session_id=?", (session_id,))
-        model = None
-
-    last_ts: str | None = None
-    for line in _parse_json_lines(raw_lines, stats):
-        lts = line.get("timestamp")
-        if isinstance(lts, str):
-            last_ts = lts
-        try:
-            model = _index_codex_line(conn, line, session_id, model, stats, agent_label, bool(parent_tid))
-        except (sqlite3.Error, TypeError, ValueError, AttributeError):
-            # One hostile line degrades to one fewer row, never a dead pass.
+    with path.open("rb") as fh:
+        first_line = fh.readline(min(size, 1_000_000))
+        if not first_line.endswith(b"\n") and len(first_line) == size:
+            return stats  # the first record is still being written
+        meta = _codex_meta(first_line)
+        cwd = str(meta["cwd"]) if isinstance(meta, dict) and meta.get("cwd") is not None else None
+        if not all_projects and not _under_root(cwd, root):
+            # A previous --all-projects pass may have indexed this file.
+            # Keep its real offset and model until it comes back into scope.
+            if not conn.execute(
+                "SELECT 1 FROM sessions WHERE id=? AND transcript_path=?", (session_id, str(path))
+            ).fetchone():
+                _remember_file_state(conn, path, size, mtime)
+            return stats
+        if not meta:
             stats["skipped"] += 1
-    if last_ts:
-        _touch_session(conn, session_id, last_ts, host="codex", source="transcript")
-    _remember_file_state(conn, path, new_offset, mtime, model)
+            return stats
+        git = meta.get("git")
+        parent_tid, agent_label = _codex_lineage(meta)
+        _touch_session(
+            conn, session_id,
+            meta.get("timestamp") if isinstance(meta.get("timestamp"), str) else None,
+            host="codex", source="transcript",
+            cwd=cwd,
+            git_branch=(git.get("branch") if isinstance(git, dict) else None),
+            app_version=meta.get("cli_version"),
+            agent_name=agent_label,
+            transcript_path=str(path),
+            # Full parent id (codex ids are time-ordered, so an 8-char prefix would
+            # collide across temporally-close sessions -- match the whole id).
+            team=("session-" + parent_tid) if parent_tid else None,
+        )
+
+        if offset:
+            # A turn can be indexed before its first usage event.
+            model = conn.execute("SELECT model FROM file_state WHERE path=?", (str(path),)).fetchone()[0]
+        else:
+            conn.execute("DELETE FROM model_calls WHERE session_id=?", (session_id,))
+            model = None
+
+        last_ts: str | None = None
+        for line in _parse_json_lines(fh, offset, size, stats):
+            lts = line.get("timestamp")
+            if isinstance(lts, str):
+                last_ts = lts
+            try:
+                model = _index_codex_line(conn, line, session_id, model, stats, agent_label, bool(parent_tid))
+            except (sqlite3.Error, TypeError, ValueError, AttributeError):
+                # One hostile line degrades to one fewer row, never a dead pass.
+                stats["skipped"] += 1
+        if last_ts:
+            _touch_session(conn, session_id, last_ts, host="codex", source="transcript")
+        new_offset = fh.tell()
+    if new_offset > offset:
+        _remember_file_state(conn, path, new_offset, mtime, model)
     return stats
 
 
@@ -1247,25 +1251,24 @@ def index_all(root: Path, all_projects: bool = False) -> dict[str, Any]:
         started = time.time()
         totals = {"files": 0, "lines": 0, "skipped": 0, "model_calls": 0, "tool_calls": 0,
                   "zero_usage": 0, "droid_runs": 0}
-        # Scope decisions must not outlive the worktree topology they were made
-        # under: refresh the roots for this pass, and when the set CHANGED,
-        # forget codex rollout offsets — a rollout consumed as "foreign" before
-        # a worktree was linked would otherwise stay skipped forever (its
-        # offset sits at the tail). Claude/droid adapters re-check scope per
-        # pass/record, so only the codex consume-on-foreign path needs this.
+        # A skipped rollout may enter scope via a worktree or --all-projects.
         _worktree_cache.pop(str(root), None)
-        roots_now = json.dumps(sorted(str(r) for r in repo_roots(root)))
-        prev_roots = conn.execute(
-            "SELECT value FROM meta WHERE key='repo_roots'").fetchone()
-        if prev_roots is None or prev_roots["value"] != roots_now:
-            # A missing row means the cache predates roots tracking (a v6.4
-            # schema-8 DB): its foreign-consume decisions are untrusted too,
-            # so reset codex offsets exactly as on a roots change. On a fresh
-            # DB file_state is empty and this deletes nothing.
-            conn.execute("DELETE FROM file_state WHERE path LIKE '%rollout-%.jsonl'")
-        conn.execute(
-            "INSERT INTO meta(key, value) VALUES('repo_roots', ?) "
-            "ON CONFLICT(key) DO UPDATE SET value=excluded.value", (roots_now,))
+        roots = None if all_projects else sorted(str(r) for r in repo_roots(root))
+        scope = json.dumps({"roots": roots})
+        previous = _meta_get(conn, "repo_roots")
+        if previous != scope:
+            # Preserve known offsets to detect removal or truncation even
+            # when it coincides with a change of scope.
+            conn.execute(
+                "DELETE FROM file_state WHERE path LIKE '%rollout-%.jsonl' AND path NOT IN "
+                "(SELECT transcript_path FROM sessions WHERE transcript_path IS NOT NULL)"
+            )
+            # Older indexes stored a bare list. A skipped foreign append
+            # could leave a gap even if a later turn restored the model.
+            # Mark surviving offsets for one reread when next in scope.
+            if previous is None or previous.startswith("["):
+                conn.execute("UPDATE file_state SET mtime=-1 WHERE path LIKE '%rollout-%.jsonl'")
+        _meta_set(conn, "repo_roots", scope)
         for tdir, cwd_check_roots in transcript_dirs(root, all_projects):
             for path in sorted(tdir.glob("*.jsonl")):
                 if cwd_check_roots is not None and not _file_in_roots(path, cwd_check_roots):

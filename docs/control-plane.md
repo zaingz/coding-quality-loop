@@ -92,6 +92,14 @@ settings manually. Check the session to see which model actually ran.
 
 The index reads Claude Code and Codex transcripts for this project, including
 linked worktrees. Droid wrapper runs are events with no token counts.
+To keep memory use down, the index processes one line at a time and leaves
+an unfinished line for the next refresh. For other projects' Codex files,
+it checks only the session header and a short prefix for changes. Linking
+a worktree or explicitly indexing all projects rechecks which files belong.
+Older indexes could skip messages added while another project was out of
+scope. On upgrade, the index rereads each previously indexed Codex file
+once when it next comes into scope.
+
 Synthetic messages and repeated Codex cumulative counts add no usage. Input
 excludes cache reads and writes. For example, 12,000 Codex input tokens with
 4,000 reads and 7,000 writes leave 1,000 ordinary input tokens.
