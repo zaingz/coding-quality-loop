@@ -224,8 +224,11 @@ Claim states are `supported`, `contradicted`, `unknown` and `decision needed`.
 An unavailable reference yields top-level `state: unknown` and a reason.
 Expect exit zero for an advisory finding, including unknown. Bad CLI usage
 can fail. Batch related PR and queue commits with repeated `--candidate`.
-Each command runs once per distinct revision in that invocation. No later
-call trusts a saved report or a passing local marker.
+Each command runs once per distinct revision in that invocation. The
+reader reuses file contents from the base and trusted reference when a
+candidate has the same Git object ID, even under a new name. Every path
+still counts toward both limits below. Each run gets its own temporary
+files. No later call trusts a saved report or a passing local marker.
 
 ## Trust and limits
 
