@@ -19,6 +19,7 @@ import ast
 import json
 import os
 import re
+import runpy
 import shlex
 import shutil
 import subprocess
@@ -27,6 +28,10 @@ import tempfile
 import xml.etree.ElementTree as ET
 from collections.abc import Iterator
 from pathlib import Path
+
+# Resolve relative to the Action, never the pull request's working tree.
+_OUTPUT = Path(__file__).resolve().parents[3] / "skills/test-integrity-gate/scripts/command_output.py"
+capture = runpy.run_path(str(_OUTPUT))["capture"]
 
 TEST_TOKENS = {"test", "tests", "spec", "specs", "testdata"}
 
@@ -235,30 +240,33 @@ def copy_generated_modules(repo: Path, trees: dict[str, Path], missing: list[str
     return copied
 
 
+def _read_output(stream):
+    # A missing import can be far outside the final report tail.
+    last_line, tail, missing = "", "", {}
+    for line in stream:
+        for name in MISSING_MODULE.findall(line):
+            missing[name] = None
+        if summary := line.rstrip("\n").strip("= "):
+            last_line = summary
+        tail += line
+        if len(tail) > 8192:
+            tail = tail[-4000:]
+    return last_line, tail[-4000:], list(missing)
+
+
 def run_tests(command: str, tree: Path, files: list[str], xml: Path, timeout: int) -> dict:
     xml.unlink(missing_ok=True)
     full = f"{command} -p no:cacheprovider --junitxml={shlex.quote(str(xml))} " + " ".join(
         shlex.quote(f) for f in files
     )
-    try:
-        proc = subprocess.run(
-            full, shell=True, cwd=tree, env=tree_env(tree), text=True, errors="replace",
-            stdout=subprocess.PIPE, stderr=subprocess.STDOUT, timeout=timeout, check=False,
-        )
-        output, code = proc.stdout, proc.returncode
-    except subprocess.TimeoutExpired as exc:
-        output, code = (exc.stdout or "") if isinstance(exc.stdout, str) else "", None
-    tail = [line.strip("= ") for line in output.strip().splitlines() if line.strip("= ")]
-    missing = []
-    for name in MISSING_MODULE.findall(output):
-        if name not in missing:
-            missing.append(name)
+    code, output, _ = capture(full, tree, timeout, _read_output, env=tree_env(tree), merge=True)
+    last_line, tail, missing = output or ("", "", [])
     return {
         "missing_modules": missing,
         "command": full,
         "exit_code": code,
-        "last_line": tail[-1] if tail else "",
-        "output_tail": output[-4000:],
+        "last_line": last_line,
+        "output_tail": tail,
         "cases": parse_junit(xml),
     }
 
