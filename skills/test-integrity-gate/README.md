@@ -47,6 +47,18 @@ output in `old_code_with_proposed_tests`. Look for the expected assertion
 and actual value. If you see a missing dependency or the output was truncated
 before the relevant lines, the repair is still unverified.
 
+The gate reads both streams as the test runs and keeps the last 2,000
+characters of each. The GitHub Action uses the same reader, retaining a
+4,000-character combined tail, the final summary line and missing imports
+even from early in the log. Keep the scripts directory together when copying
+the skill. The Action reads the helper from its own repository checkout.
+
+On macOS and Linux, the timeout stops the shell and its test process group.
+A process that starts its own session can escape that group. On Windows
+only the direct process is stopped. Run untrusted tests in a disposable
+environment. To check capture and cleanup from this repository, run
+`python3 evals/run_delivery_evals.py -k test_integrity`.
+
 ## Optional observed comparison
 
 This directory includes the same reader as the full skill. Copy it as a

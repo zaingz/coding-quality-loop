@@ -7,10 +7,14 @@ import argparse
 import json
 import os
 import re
+import runpy
 import shutil
 import subprocess
 import tempfile
 from pathlib import Path
+
+capture = runpy.run_path(str(Path(__file__).with_name("command_output.py")))["capture"]
+
 
 def is_test_path(path: str) -> bool:
     parts = path.replace("\\", "/").lower().split("/")
@@ -72,32 +76,23 @@ def overlay_tests(repo: Path, worktree: Path, paths: list[str]) -> None:
             destination.unlink(missing_ok=True)
 
 
+def _tail(stream) -> str:
+    tail = ""
+    while chunk := stream.read(64 * 1024):
+        tail = (tail + chunk)[-2000:]
+    return tail
+
+
 def run(command: str, cwd: Path, timeout: int) -> dict[str, object]:
-    try:
-        proc = subprocess.run(
-            command,
-            shell=True,
-            cwd=cwd,
-            text=True,
-            errors="replace",
-            stdout=subprocess.PIPE,
-            stderr=subprocess.PIPE,
-            timeout=timeout,
-            check=False,
-        )
-        return {
-            "state": "pass" if proc.returncode == 0 else "fail",
-            "exit_code": proc.returncode,
-            "stdout_tail": proc.stdout[-2000:],
-            "stderr_tail": proc.stderr[-2000:],
-        }
-    except subprocess.TimeoutExpired as exc:
-        return {
-            "state": "timeout",
-            "exit_code": None,
-            "stdout_tail": (exc.stdout or "")[-2000:] if isinstance(exc.stdout, str) else "",
-            "stderr_tail": (exc.stderr or "")[-2000:] if isinstance(exc.stderr, str) else "",
-        }
+    code, stdout, stderr = capture(command, cwd, timeout, _tail)
+    if code is None:
+        return {"state": "timeout", "exit_code": None, "stdout_tail": "", "stderr_tail": ""}
+    return {
+        "state": "pass" if code == 0 else "fail",
+        "exit_code": code,
+        "stdout_tail": stdout,
+        "stderr_tail": stderr,
+    }
 
 
 def report(

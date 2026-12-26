@@ -6,6 +6,7 @@ import json
 import os
 from pathlib import Path
 import re
+import runpy
 import shlex
 import shutil
 import subprocess
@@ -244,6 +245,58 @@ class Delivery(unittest.TestCase):
         output = invoke(repo, sys.executable, str(directory / "scripts/test_integrity.py"),
                         "--base", "shared", "--command", "python3 test_delay.py")
         self.assertEqual(json.loads(output)["status"], "pass")
+
+    def test_integrity_output(self):
+        skill = runpy.run_path(str(STANDALONE / "scripts/test_integrity.py"))
+        action = runpy.run_path(str(ROOT / ".github/actions/test-integrity/check_pr_tests.py"))
+        # Put the missing import outside the reported tail, with repeated
+        # diagnostics and a multibyte character on the truncation boundary.
+        start = "No module named 'pkg._version'\r\n" * 2
+        end = "π" * 4097 + "\r\n==== 1 failed ====\r\n"
+        script = (f"import sys; sys.stdout.buffer.write({(start + end)!r}.encode()); "
+                  r"sys.stdout.flush(); sys.stderr.buffer.write(b'bad \xff\r\n'); sys.exit(7)")
+        cmd = shlex.join([sys.executable, "-I", "-S", "-c", script])
+        result = skill["run"](cmd, self.root, 10)
+        self.assertEqual(result["exit_code"], 7)
+        self.assertEqual(result["stdout_tail"], end.replace("\r\n", "\n")[-2000:])
+        self.assertEqual(result["stderr_tail"], "bad �\n")
+        report = action["run_tests"](cmd, self.root, [], self.root / "out.xml", 10)
+        self.assertEqual(report["missing_modules"], ["pkg._version"])
+        self.assertEqual(report["output_tail"], (end.replace("\r\n", "\n") + "bad �\n")[-4000:])
+        self.assertEqual(report["last_line"], "bad �")
+        self.assertEqual(report["exit_code"], 7)
+
+    @unittest.skipUnless(os.name == "posix", "requires POSIX process groups")
+    def test_integrity_timeout_stops_children(self):
+        import fcntl
+        import time
+
+        skill = runpy.run_path(str(STANDALONE / "scripts/test_integrity.py"))
+        action = runpy.run_path(str(ROOT / ".github/actions/test-integrity/check_pr_tests.py"))
+        for name in ("skill", "action"):
+            with self.subTest(name=name):
+                # Exercise a waiting shell and one that exits before its child.
+                # A surviving child still holds the lock after the timeout.
+                script = (f"import fcntl, time; f = open('{name}', 'w'); "
+                          "fcntl.flock(f, fcntl.LOCK_EX); f.write('ready'); f.flush(); time.sleep(5)")
+                command = shlex.join([sys.executable, "-I", "-S", "-c", script])
+                if name == "skill":
+                    report = skill["run"](command + "; echo done", self.root, 1)
+                    self.assertEqual(report["state"], "timeout")
+                else:
+                    report = action["run_tests"](command + " & :", self.root, [], self.root / "out.xml", 1)
+                self.assertIsNone(report["exit_code"])
+                with (self.root / name).open() as marker:
+                    self.assertEqual(marker.read(), "ready")
+                    deadline = time.monotonic() + 0.5
+                    while True:
+                        try:
+                            fcntl.flock(marker, fcntl.LOCK_EX | fcntl.LOCK_NB)
+                            break
+                        except BlockingIOError:
+                            if time.monotonic() >= deadline:
+                                self.fail("test still running after the timeout")
+                            time.sleep(0.01)
 
     def test_exit_codes_do_not_establish_the_cause(self):
         from run_compare_evals import fixture, commit
