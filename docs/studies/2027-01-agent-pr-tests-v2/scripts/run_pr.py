@@ -21,7 +21,7 @@ def pkg_root(repo_dir,src):
         return ('src' if parts[0]=='src' else '.'), (parts[-1][:-3] if len(parts)==1 or (parts[0]=='src' and len(parts)==2) else None)
     while i>0 and os.path.exists(os.path.join(repo_dir,*parts[:i],'__init__.py')): i-=1
     return '/'.join(parts[:i+1][:-1]) or '.', parts[i] if i < len(parts) else None
-def main(url,rerun=int(os.environ.get('CHECKER_RUNS','2'))):
+def main(url,rerun=int(os.environ.get('CHECKER_RUNS','1'))):
     c=cache[url]; repo=c['repo']; n=c['n']; slug=repo.replace('/','__')
     rc=cfg.get(repo,{})
     rd=f'{WORK}/repos/{slug}'; venv=f'{WORK}/venvs/{slug}'

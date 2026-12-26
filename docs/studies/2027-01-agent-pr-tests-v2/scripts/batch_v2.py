@@ -9,9 +9,10 @@ STUDY=_os.environ.get('STUDY_DIR', _os.path.dirname(_os.path.dirname(_os.path.ab
 WORK=_os.environ.get('WORK_DIR', '/tmp')
 import subprocess,sys,json,os,shutil,time
 from concurrent.futures import ThreadPoolExecutor
-from collections import defaultdict
+from pathlib import Path
+from v2_repos import selected_repos
 C=json.load(open(os.environ.get('CAND_CACHE',STUDY+'/scripts/candidates_run.json')))
-sel=json.load(open(STUDY+'/scripts/run_v2.json'))
+sel=selected_repos(STUDY)
 TRIES=int(os.environ.get('HUMAN_TRIES','3'))
 def verdict(tag):
     p=f'{STUDY}/logs/{tag}/summary.json'
@@ -25,13 +26,13 @@ def verdict(tag):
     if n.get('state')=='pass' and n.get('exit_code')==0 and o.get('state') in ('pass','fail'): return 'clean'
     return 'fails at head'
 def tag(u): return C[u]['repo'].replace('/','__')+'__'+str(C[u]['n'])
-def runone(u):
-    disk_guard()
-    if not os.path.exists(f'{STUDY}/logs/{tag(u)}/summary.json') or '--force' in sys.argv:
-        try: p=subprocess.run(['python3',STUDY+'/scripts/run_pr.py',u],capture_output=True,text=True,timeout=3600); out=p.stdout+p.stderr[-300:]
-        except Exception as e: out='EXC '+str(e)
-        print(C[u]['group'],u,'|',out.strip().replace('\n',' || ')[:240],flush=True)
-    return verdict(tag(u))
+
+def write_if_changed(path, value, indent=None):
+    data = json.dumps(value, indent=indent).encode()
+    if not path.exists() or path.read_bytes() != data:
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_bytes(data)
+
 def disk_guard():
     for _ in range(120):
         free=shutil.disk_usage(WORK).free/2**30
@@ -39,13 +40,32 @@ def disk_guard():
         # the uv cache grows by several GB per hour here; clearing it is the only big lever
         subprocess.run('uv cache clean -q',shell=True,timeout=900)
         time.sleep(30)
+
 def work(repo):
-    disk_guard()
+    ran = False
+
+    def runone(u):
+        nonlocal ran
+        if '--force' in sys.argv or not Path(STUDY, 'logs', tag(u), 'summary.json').exists():
+            disk_guard()
+            ran = True
+            try:
+                p = subprocess.run(['python3', STUDY+'/scripts/run_pr.py', u],
+                                   capture_output=True, text=True, timeout=3600)
+                out = p.stdout + p.stderr[-300:]
+            except Exception as e:
+                out = 'EXC ' + str(e)
+            print(C[u]['group'], u, '|', out.strip().replace('\n', ' || ')[:240], flush=True)
+        return verdict(tag(u))
+
     s=sel[repo]; pairs=[]; used=set(); install_broken=False
     for u in s['agent']:
         if install_broken:
-            os.makedirs(f'{STUDY}/logs/{tag(u)}',exist_ok=True)
-            json.dump({'verdict':'could not run','reason':'skipped: install failed or tests timed out on an earlier PR in this repo'},open(f'{STUDY}/logs/{tag(u)}/summary.json','w')); continue
+            write_if_changed(Path(STUDY, 'logs', tag(u), 'summary.json'), {
+                'verdict': 'could not run',
+                'reason': 'skipped: install failed or tests timed out on an earlier PR in this repo',
+            })
+            continue
         v=runone(u)
         if v and v.startswith('could not run:') and ('install failed' in v or 'reinstall' in v or 'timed out' in v or 'too large' in v): install_broken=True
         if v!='clean': continue
@@ -56,9 +76,16 @@ def work(repo):
             used.add(h); hv=runone(h); tried.append([h,hv])
             if hv=='clean': match=h; break
         pairs.append({'agent':u,'human':match,'tried':tried})
-    json.dump(pairs,open(f'{STUDY}/logs/{repo.replace("/","__")}__pairs.json','w'),indent=1)
-    slug=repo.replace('/','__'); subprocess.run(f'rm -rf {WORK}/venvs/{slug} {WORK}/repos/{slug}',shell=True)
+    slug = repo.replace('/', '__')
+    write_if_changed(Path(STUDY, 'logs', f'{slug}__pairs.json'), pairs, indent=1)
+    if ran:
+        subprocess.run(['rm', '-rf', '--', f'{WORK}/venvs/{slug}', f'{WORK}/repos/{slug}'])
     print('repo done',repo,len(pairs),sum(1 for p in pairs if p['human']),flush=True)
-_only=os.environ.get('ONLY_REPOS')  # optional: JSON file with a list of repos to (re)run
-_todo=[r for r in sel if not _only or r in set(json.load(open(_only)))]
+
+_todo = sel.keys()
+_only = os.environ.get('ONLY_REPOS')
+if _only:
+    with open(_only) as f:
+        allowed = set(json.load(f))
+    _todo = [r for r in sel if r in allowed]
 with ThreadPoolExecutor(int(os.environ.get('JOBS','3'))) as ex: list(ex.map(work,_todo))
