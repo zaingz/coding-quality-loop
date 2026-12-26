@@ -30,12 +30,16 @@ printf '{invalid json' > "$target/.quality-loop/agent-record.json"
 QL_TARGET="$target" QL_PYTHON="$python_minor" node --input-type=module <<'EOF'
 import { readFileSync } from "node:fs";
 import { spawnSync } from "node:child_process";
+import { isAbsolute } from "node:path";
 const target = process.env.QL_TARGET;
 const settings = JSON.parse(readFileSync(target + "/.claude/settings.json", "utf8"));
 const hook = settings.hooks.Stop[0].hooks[0];
 const sub = (s) => s.replaceAll("${CLAUDE_PROJECT_DIR}", target);
 const cmd = sub(hook.command);
 const args = (hook.args || []).map(sub);
+if (process.platform === "win32" && process.env.QL_PYTHON === "3.10" && !isAbsolute(cmd)) {
+  throw new Error("Expected the installed hook to use the absolute path to python.exe");
+}
 const py = spawnSync(cmd, ["-c", "import sys; print('%d.%d' % sys.version_info[:2])"], { encoding: "utf8" });
 if (py.status !== 0 || py.stdout.trim() !== process.env.QL_PYTHON) {
   throw new Error(`Expected Python ${process.env.QL_PYTHON}, got ${py.stdout || py.stderr || py.error}`);

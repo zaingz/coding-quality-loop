@@ -52,9 +52,17 @@ jobs:
           }
           [IO.Compression.ZipFile]::ExtractToDirectory($zip, $dest)
           "$dest\tools" >> $env:GITHUB_PATH
-      - name: Check the interpreter the Windows CLI will find
+      - name: Exercise Windows with python.exe only
         if: runner.os == 'Windows' && matrix.python == '3.10'
-        run: python -c "import sys; assert sys.version_info[:3] == (3, 10, 11), sys.version"
+        shell: python
+        run: |
+          import os, shutil, sys
+          assert sys.version_info[:3] == (3, 10, 11), sys.version
+          # The runner can expose an unrelated Python as python3. Hide it for
+          # this job so the installer must record the absolute python.exe path.
+          path = os.pathsep.join(p for p in os.get_exec_path() if p and not shutil.which("python3", path=p))
+          with open(os.environ["GITHUB_ENV"], "a", encoding="utf-8") as env:
+              print(f"PATH={path}", file=env)
       - if: runner.os != 'Windows' || matrix.python != '3.10'
         uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
