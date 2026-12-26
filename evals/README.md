@@ -2,6 +2,15 @@
 
 The delivery suite checks the public prompt and examples. Other suites exercise the optional installed workflow. They run fully offline — no models, no network, no external services.
 
+## CI batches
+
+[CI](../.github/workflows/evals.yml) runs four batches in parallel. Each runner
+starts two harnesses in separate processes alongside one share of the comparison
+tests. This keeps the number of queued jobs down. Run a batch from the repository
+root with `python3 evals/ci.py delivery 3 4` (name, zero-based index, total).
+[The batch list](ci.py) must match the workflow in order and cover each harness
+once. The ordinary commands below still run each full suite locally.
+
 ## Gate suites and the canonical count
 
 Three separate regression runners cover the advisory work. Run

@@ -32,12 +32,6 @@ jobs:
         run: python3 scripts/quality_loop.py check-config quality-loop.config.json
       - name: Run static eval cases
         run: python3 scripts/quality_loop.py eval-cases evals/cases --config assets/quality-loop.config.example.json
-      - name: Run memory eval harness
-        run: python3 evals/run_memory_evals.py
-      - name: Run control plane eval harness
-        run: python3 evals/run_control_evals.py
-      - name: Run study eval harness
-        run: python3 evals/run_study_evals.py
       - name: Run benchmark fixture smoke
         run: python3 bench/runner.py --mode fixture --seeds 1 --out /tmp/quality-loop-fixture-smoke.json
       - name: Validate committed bench results (cost fields)
@@ -60,45 +54,19 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        suite: [run_evals, run_reality_evals, run_hook_evals, run_routing_evals, run_delivery_evals]
+        batch: [behavior, reality, hooks, delivery]
     steps:
-      - &checkout
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
       - *python
-      - if: matrix.suite == 'run_delivery_evals'
+      - if: matrix.batch == 'delivery'
         uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: "26"
           package-manager-cache: false
-      - run: python3 "evals/${{ matrix.suite }}.py"
-
-  compare:
-    runs-on: ubuntu-latest
-    strategy:
-      fail-fast: false
-      matrix:
-        part: [1, 2, 3]
-    steps:
-      - *checkout
-      - *python
-      - name: Split the discovered comparison tests across all jobs
-        working-directory: evals
-        run: |
-          python3 - <<'PY'
-          import unittest
-          import run_compare_evals
-
-          suite = unittest.defaultTestLoader.loadTestsFromModule(run_compare_evals)
-          cases = [case for group in suite for case in group]
-          # GitHub provides consecutive zero-based indexes, even if the matrix changes.
-          part = cases[${{ strategy.job-index }}::${{ strategy.job-total }}]
-          if not part:
-              raise SystemExit("Empty comparison shard")
-          result = unittest.TextTestRunner(verbosity=2).run(unittest.TestSuite(part))
-          raise SystemExit(not result.wasSuccessful())
-          PY
+      - name: Run both suites and their share of the comparison tests
+        run: python3 evals/ci.py ${{ matrix.batch }} ${{ strategy.job-index }} ${{ strategy.job-total }}
 
   action:
     runs-on: ubuntu-latest
