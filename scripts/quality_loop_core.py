@@ -191,6 +191,7 @@ def load_gate_config(cwd: Path | None = None) -> dict[str, Any]:
     return data if isinstance(data, dict) else {}
 
 
+DEFAULT_CONTROL_PORT = 4477
 CONTROL_KEYS = {
     "enabled", "port", "autostart", "prices", "retention_days", "note", "description",
 }

@@ -20,6 +20,11 @@ results across commits, [comparison](outcomes.md) also runs without hooks.
 
 The optional `scripts/quality_loop.py` CLI uses only the Python standard library. It checks records, diffs and commands. You still decide whether each example measures the right behavior.
 
+Core commands and edit hooks skip the optional dashboard import. To check,
+run `python3 -X importtime scripts/quality_loop.py scan-text --stdin </dev/null`
+in a full checkout. The import trace should omit `quality_loop_control`.
+Top-level `--help` still lists the installed dashboard commands.
+
 | Command | What it enforces |
 |---|---|
 | `verify-gates` | Reads the state record. Confirms every recorded field is present, well-formed, and non-empty. Rejects bare booleans, empty strings, and nonexistent paths. At medium+ risk, every acceptance criterion must be an object whose `proving_command` matches a pass-labeled recorded command; `blocked` command rows need a non-empty `reason`. Blocking findings print as `error:`, advisories as `note:`. |
