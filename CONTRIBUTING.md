@@ -36,6 +36,21 @@ python3 evals/run_delivery_evals.py
 npm test --prefix packages/npm
 ```
 
+While iterating, start with the case that would catch the mistake. Each
+command below runs one existing test from the repository root.
+
+| What changed | First check |
+| --- | --- |
+| Wording or wrapping of the shared prompt | `python3 evals/run_delivery_evals.py Delivery.test_same_prompt_everywhere` |
+| Offline package contents or installation | `python3 evals/run_delivery_evals.py Delivery.test_offline_package` |
+| Invoice comparison and reported amounts | `python3 evals/run_compare_evals.py Comparisons.test_invoice` |
+
+For example, a stale prompt in the npm README fails the first check without
+building a tarball. Run the affected suites once the edit settles. When
+several agents share the work, give the reviewer the revision, commands
+and results so they can independently challenge the important behavior
+without repeating unrelated checks. Recheck after relevant changes.
+
 The [evaluation index](evals/) explains the other checks. Before release,
 run [the full suite](.github/workflows/evals.yml) and [npm smoke tests](.github/workflows/npm-smoke.yml)
 on the exact revision. Review changes to release workflows and hook templates carefully.
