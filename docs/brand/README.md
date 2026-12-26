@@ -216,7 +216,15 @@ found from the script's own folder, so the repo can live anywhere.
 ## Verify
 
 `python3 docs/brand/src/build.py --check` builds nothing. It reruns the demo, rebuilds each page
-in memory, measures it in Chrome and reads every pixel of the committed PNGs. It fails when:
+in memory, measures it in Chrome and reads every pixel of the committed PNGs.
+Chrome measures the layouts in one run, loading one fresh frame at a time
+with the original viewport size. Every page must report its measurements.
+Pixel scans and screenshots still run separately so Chrome can release each
+decoded image. After changing layout measurement, rebuild in a clean checkout
+and check that `git diff -- docs/images/brand docs/brand` shows no generated
+file changes.
+
+The checks fail when
 
 - a picture is stale: its page now hashes differently from `manifest.json`, the PNG was changed
   by hand, a font changed, an SVG file differs from what the source writes, or `wordmark.json`
