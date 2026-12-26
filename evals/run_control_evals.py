@@ -493,9 +493,28 @@ def case_codex_usage(tmp: Path) -> tuple[bool, str]:
     widened = ctl.index_all(repo, all_projects=True)
     if widened["model_calls"] != 1 or widened["lines"] != 1:
         return False, f"lost an append or rescanned previously indexed files: {widened}"
+    # The previous indexer advanced past a foreign append, dropping the
+    # model even when the file had been indexed by --all-projects before.
+    with other.open("a") as fh:
+        fh.write(body.replace("12200", "12202") + "\n")
+    conn = ctl.open_db(repo)
+    with conn:
+        ctl._meta_set(conn, "repo_roots", json.dumps([str(repo)]))
+        ctl._remember_file_state(conn, other, other.stat().st_size, other.stat().st_mtime)
+    ctl.index_all(repo)
+    ctl.index_all(repo, all_projects=True)
+    models = [r[0] for r in conn.execute("SELECT model FROM model_calls WHERE session_id='rollout-other'")]
+    if models != ["other-model"] * 3 or ctl.index_all(repo, all_projects=True)["lines"]:
+        conn.close()
+        return False, f"legacy offset skipped or replayed a Codex append: {models}"
     # Changing scope cannot discard the evidence needed to purge old rows.
     other.unlink()
     ctl.index_all(repo)
+    # An old ambiguous offset still proves that the source shrank.
+    with conn:
+        ctl._meta_set(conn, "repo_roots", json.dumps([str(repo)]))
+        ctl._remember_file_state(conn, path, path.stat().st_size, path.stat().st_mtime)
+    conn.close()
     path.write_bytes(b"{")
     ctl.index_all(repo, all_projects=True)
     conn = ctl.open_db(repo)

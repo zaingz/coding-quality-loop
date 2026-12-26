@@ -211,7 +211,7 @@ def open_db(root: Path) -> sqlite3.Connection:
             conn.execute("BEGIN IMMEDIATE")
             if conn.execute("PRAGMA user_version").fetchone()[0] == 8:
                 conn.execute("ALTER TABLE file_state ADD COLUMN model TEXT")
-                conn.execute("UPDATE file_state SET offset=0, head_hash='' WHERE path LIKE '%rollout-%.jsonl'")
+                conn.execute("UPDATE file_state SET mtime=-1 WHERE path LIKE '%rollout-%.jsonl'")
                 conn.execute("UPDATE file_state SET mtime=-1 WHERE path LIKE 'artifact:%'")
                 conn.execute(f"PRAGMA user_version={SCHEMA_VERSION:d}")
     elif version != SCHEMA_VERSION:
@@ -489,6 +489,10 @@ def _pending_transcript(conn: sqlite3.Connection, path: Path) -> tuple[int, int,
         if (row["head_hash"] and head_hash != row["head_hash"]) or st.st_size < offset:
             _purge_transcript_rows(conn, path)
             conn.execute("DELETE FROM file_state WHERE path=?", (str(path),))
+            offset = 0
+        elif row["mtime"] == -1:
+            # Re-read after a cache upgrade, but only after checking the old
+            # offset and prefix for truncation or replacement.
             offset = 0
     return (offset, st.st_size, st.st_mtime) if st.st_size > offset else None
 
@@ -825,7 +829,7 @@ def _index_codex_file(
         if not all_projects and not _under_root(cwd, root):
             # A previous --all-projects pass may have indexed this file.
             # Keep its real offset and model until it comes back into scope.
-            if not offset or not conn.execute(
+            if not conn.execute(
                 "SELECT 1 FROM sessions WHERE id=? AND transcript_path=?", (session_id, str(path))
             ).fetchone():
                 _remember_file_state(conn, path, size, mtime)
@@ -1247,24 +1251,27 @@ def index_all(root: Path, all_projects: bool = False) -> dict[str, Any]:
         started = time.time()
         totals = {"files": 0, "lines": 0, "skipped": 0, "model_calls": 0, "tool_calls": 0,
                   "zero_usage": 0, "droid_runs": 0}
-        # A previously skipped rollout can enter scope via a linked worktree
-        # or --all-projects. Use JSON null for the unscoped pass so its cache
-        # cannot inherit the previous project's skip decisions.
+        # A skipped rollout may enter scope via a worktree or --all-projects.
         _worktree_cache.pop(str(root), None)
-        roots_now = json.dumps(None if all_projects else sorted(str(r) for r in repo_roots(root)))
-        prev_roots = conn.execute(
-            "SELECT value FROM meta WHERE key='repo_roots'").fetchone()
-        if prev_roots is None or prev_roots["value"] != roots_now:
-            # Only invalidate skipped rollouts, including on a legacy cache.
-            # Indexed ones still need their offsets and hashes to detect a
-            # removal or rewrite that coincides with the scope change.
+        roots = None if all_projects else sorted(str(r) for r in repo_roots(root))
+        scope = json.dumps({"roots": roots})
+        previous = _meta_get(conn, "repo_roots")
+        if previous != scope:
+            # Old indexes stored a bare list of roots. Skipping a foreign
+            # append advanced even a previously indexed file and cleared its
+            # model. Rebuild those ambiguous offsets once, when in scope.
+            if previous is None or previous.startswith("["):
+                conn.execute(
+                    "UPDATE file_state SET mtime=-1 "
+                    "WHERE path LIKE '%rollout-%.jsonl' AND model IS NULL"
+                )
+            # Preserve known offsets to detect removal or truncation even
+            # when it coincides with a change of scope.
             conn.execute(
                 "DELETE FROM file_state WHERE path LIKE '%rollout-%.jsonl' AND path NOT IN "
                 "(SELECT transcript_path FROM sessions WHERE transcript_path IS NOT NULL)"
             )
-        conn.execute(
-            "INSERT INTO meta(key, value) VALUES('repo_roots', ?) "
-            "ON CONFLICT(key) DO UPDATE SET value=excluded.value", (roots_now,))
+        _meta_set(conn, "repo_roots", scope)
         for tdir, cwd_check_roots in transcript_dirs(root, all_projects):
             for path in sorted(tdir.glob("*.jsonl")):
                 if cwd_check_roots is not None and not _file_in_roots(path, cwd_check_roots):

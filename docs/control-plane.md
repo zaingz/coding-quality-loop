@@ -92,6 +92,9 @@ To keep memory use down, the index processes one line at a time and leaves
 an unfinished line for the next refresh. For other projects' Codex files,
 it checks only the session header and a short prefix for changes. Linking
 a worktree or explicitly indexing all projects rechecks which files belong.
+Older indexes could skip messages added while another project was out of
+scope. The first refresh after upgrading marks uncertain positions for
+rereading when those files next come into scope.
 
 Synthetic messages and repeated Codex cumulative counts add no usage. Input
 excludes cache reads and writes. For example, 12,000 Codex input tokens with
