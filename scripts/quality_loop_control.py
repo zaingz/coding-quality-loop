@@ -40,7 +40,6 @@ from urllib.parse import parse_qs, urlparse
 import quality_loop_core as qlcore
 import quality_loop_routing as qlroute
 
-DEFAULT_PORT = 4477
 DEFAULT_RETENTION_DAYS = 90
 # Seconds between automatic reindex passes triggered by API requests.
 INDEX_DEBOUNCE_SECS = 3.0
@@ -2094,7 +2093,7 @@ def resolve_port(root: Path, cli_port: int | None) -> int:
     port = block.get("port")
     if isinstance(port, int) and not isinstance(port, bool) and 1024 <= port <= 65535:
         return port
-    return DEFAULT_PORT
+    return qlcore.DEFAULT_CONTROL_PORT
 
 
 def serve(root: Path, port: int) -> int:

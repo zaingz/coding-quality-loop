@@ -1792,11 +1792,20 @@ def case_check_config_core_control_plane_shape(tmp: Path) -> tuple[bool, str]:
     code_v, out_v = check(None)  # the example's own valid disabled block
     valid_passes = code_v == 0 and "config ok" in out_v
 
-    ok = bad_port_fails and range_fails and non_dict_fails and valid_passes
+    code_e, out_e = check({"enabled": True})
+    missing_rejected = code_e == 1 and "--with-control-plane" in out_e
+
+    # A regular gate should not start the dashboard just because it is bundled.
+    (partial / "quality_loop_control.py").write_text("raise AssertionError('dashboard imported')\n")
+    code_d, out_d = check(None)
+    stayed_lazy = code_d == 0 and "config ok" in out_d
+    ok = (bad_port_fails and range_fails and non_dict_fails and valid_passes
+          and missing_rejected and stayed_lazy)
     return ok, (
         f"bad_port(exit={code_p},flagged={bad_port_fails}); "
         f"range(exit={code_r},flagged={range_fails}); "
-        f"non_dict(exit={code_n},flagged={non_dict_fails}); valid(exit={code_v})"
+        f"non_dict(exit={code_n},flagged={non_dict_fails}); valid(exit={code_v}); "
+        f"missing_rejected={missing_rejected}; stayed_lazy={stayed_lazy}"
     )
 
 
