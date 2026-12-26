@@ -361,6 +361,42 @@ class Delivery(unittest.TestCase):
                 self.assertEqual(result.returncode == 0, ok, result.stderr)
                 self.assertNotIn(message, result.stdout + result.stderr)
 
+    def test_npm_smoke_scope(self):
+        repo = self.root
+        git(repo, "init", "-q")
+        script = ROOT / ".github/scripts/npm-smoke-needed.mjs"
+
+        def commit():
+            git(repo, "add", "-A")
+            git(repo, "commit", "-qm", "change")
+            return git(repo, "rev-parse", "HEAD")
+
+        def decision(base):
+            return invoke(repo, "node", script, env=dict(os.environ, BASE=base),
+                          stderr=subprocess.DEVNULL).strip()
+
+        (repo / "scripts").mkdir()
+        runtime = repo / "scripts/helper.py"
+        runtime.write_text("original")
+        base = commit()
+        (repo / "docs").mkdir()
+        (repo / "README.md").write_text("docs")
+        (repo / "docs/note.md").write_text("docs")
+        docs = commit()
+        self.assertEqual(decision(base), "needed=false")
+        self.assertEqual(decision("0" * 40), "needed=true")
+        self.assertEqual(decision(""), "needed=true")
+
+        # A rename into docs still deletes package code.
+        runtime.rename(repo / "docs/helper.py")
+        moved = commit()
+        self.assertEqual(decision(docs), "needed=true")
+        (repo / "packages/npm").mkdir(parents=True)
+        (repo / "packages/npm/README.md").write_text("shipped")
+        (repo / "README.md").write_text("updated")
+        commit()
+        self.assertEqual(decision(moved), "needed=true")
+
     def test_offline_package(self):
         source = self.root / "source"
         # Only tracked distribution roots, no current git metadata or user files.
