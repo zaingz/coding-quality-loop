@@ -26,6 +26,7 @@ import math
 import os
 import re
 import signal
+import socketserver
 import sqlite3
 import sys
 import threading
@@ -1869,6 +1870,14 @@ def _dashboard_path() -> Path:
     return Path(__file__).resolve().parent.parent / "assets" / "control-plane" / "dashboard.html"
 
 
+class _LoopbackServer(ThreadingHTTPServer):
+    def server_bind(self) -> None:
+        # HTTPServer normally reverse-resolves the host. The dashboard only
+        # binds a numeric loopback address, so DNS must not delay /healthz.
+        socketserver.TCPServer.server_bind(self)
+        self.server_name, self.server_port = self.server_address[:2]
+
+
 class _Handler(BaseHTTPRequestHandler):
     server_version = "CQLControlPlane"
     root: Path  # set by serve()
@@ -2100,7 +2109,7 @@ def serve(root: Path, port: int) -> int:
     # concurrent SessionStart autostarts cannot both index the same DB — the
     # loser dies here on EADDRINUSE before touching anything.
     try:
-        httpd = ThreadingHTTPServer(("127.0.0.1", port), handler)
+        httpd = _LoopbackServer(("127.0.0.1", port), handler)
     except OSError as exc:
         print(
             f"control plane: cannot bind 127.0.0.1:{port} ({exc.strerror or exc}). "

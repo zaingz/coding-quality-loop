@@ -11,6 +11,10 @@ change it. Ctrl+C stops the foreground server. Starting the dashboard explicitly
 indexes this project even when background hooks are off. It never changes
 a verdict or approves a release.
 
+The server uses the numeric loopback address directly, so a slow hostname
+lookup cannot delay startup. `python3 evals/run_control_evals.py` checks
+the bind with name resolution disabled and verifies the health endpoint.
+
 ![Project activity, daily tokens and each model’s share of output](images/control-plane.jpg)
 
 The screenshots use synthetic activity. The comparison comes from the

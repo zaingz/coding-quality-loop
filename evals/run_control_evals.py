@@ -492,10 +492,9 @@ def case_spend_math_and_prices(tmp: Path) -> tuple[bool, str]:
 
 def _start_server(repo: Path):
     """In-process server on an ephemeral 127.0.0.1 port."""
-    from http.server import ThreadingHTTPServer
     import threading
     handler = type("H", (ctl._Handler,), {"root": repo})
-    httpd = ThreadingHTTPServer(("127.0.0.1", 0), handler)
+    httpd = ctl._LoopbackServer(("127.0.0.1", 0), handler)
     thread = threading.Thread(target=httpd.serve_forever, daemon=True)
     thread.start()
     return httpd, httpd.server_address[1]
@@ -541,9 +540,12 @@ def case_server_read_only_and_local(tmp: Path) -> tuple[bool, str]:
     repo = make_repo(tmp)
     claude_dir(tmp, repo)
     ctl.index_all(repo)
-    httpd, port = _start_server(repo)
+    from unittest.mock import patch
+    with patch("socket.getfqdn", side_effect=AssertionError("unexpected hostname lookup")):
+        httpd, port = _start_server(repo)
     try:
         bind_host = httpd.server_address[0]
+        assert (httpd.server_name, httpd.server_port) == (bind_host, port)
         req = urllib.request.Request(f"http://127.0.0.1:{port}/api/overview",
                                      data=b"{}", method="POST")
         try:
@@ -568,7 +570,7 @@ def case_server_read_only_and_local(tmp: Path) -> tuple[bool, str]:
     # The fixture binds its own server, so also pin PRODUCTION serve(): the
     # bind host must be the 127.0.0.1 literal (not configurable anywhere).
     src = (ROOT / "scripts" / "quality_loop_control.py").read_text(encoding="utf-8")
-    prod_bind = 'ThreadingHTTPServer(("127.0.0.1", port)' in src
+    prod_bind = '_LoopbackServer(("127.0.0.1", port)' in src
     ok = (bind_host == "127.0.0.1" and post_code == 405 and unknown == 404
           and root_code == 200 and rebind_code == 403 and prod_bind)
     return ok, f"bind={bind_host}; post={post_code}; unknown={unknown}; rebind={rebind_code}; prod_bind_literal={prod_bind}"
