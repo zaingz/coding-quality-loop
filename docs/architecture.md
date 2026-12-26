@@ -31,7 +31,7 @@ Top-level `--help` still lists the installed dashboard commands.
 | `verify-gates --against-diff` | Adds diff-grounded checks against the real `git diff`: phantom completion, scope integrity, diff-derived risk floor, bugfix-test co-presence, net test-declaration/assertion loss, and stale review hashes. |
 | `verify` | Checks record, diff, command results and criterion coverage. A named `--base` must resolve. [Automatic selection](../references/tool-contracts.md) keeps committed work visible. An invalid base stops replay. |
 | `diff-audit` | Scans the diff (or `--staged` for pre-commit) for possible secrets, dependency edits, migrations, oversized changes, and test weakening. Flags untracked files too. |
-| `run-evidence` | Re-executes recorded pass commands from the record's allowlist. `--red-green` replays a red_green command in a worktree at base and HEAD. |
+| `run-evidence` | Re-executes recorded pass commands from the record's allowlist. `--red-green` replays a red_green command in a worktree at base and HEAD. Replay drains both pipes within the command deadline, discards stdout and reports status, timeout and a redacted tail from the last 2,000 characters of stderr. A timeout stops the process group on macOS and Linux and the direct process on Windows. A deliberately detached process can survive. Check with `python3 evals/run_reality_evals.py`. |
 | `attest-review` | Embeds a recomputed diff hash so a review verdict cannot silently outlast the diff it approved. |
 | `render-prompt` | Renders `assets/prompts/reviewer.md` or `security-reviewer.md` with `{contract}`/`{diff}`/`{evidence}` substituted from a record — pipe its stdout to the reviewing CLI. |
 | `scan-text --stdin` | Secret-scan-as-a-service, for hook shims and paste boxes. |

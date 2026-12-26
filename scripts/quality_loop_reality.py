@@ -576,33 +576,59 @@ def _command_allowed(cmd: str, patterns: list[str]) -> bool:
 
 
 def _run_command(cmd: str, cwd: Path, timeout: int) -> dict[str, Any]:
+    import signal
+    import threading
+    import time
+
+    # Commands may leave a child holding a pipe even after the shell exits.
+    # Drain both streams concurrently under the same deadline as the command.
+    stderr = ""
+    errors = []
+
+    def drain(stream, keep_tail):
+        nonlocal stderr
+        try:
+            with stream:
+                source = stream if keep_tail else stream.buffer
+                while chunk := source.read(64 * 1024):
+                    if keep_tail:
+                        stderr = (stderr + chunk)[-2000:]
+        except Exception as exc:
+            errors.append(exc)
+
     try:
-        proc = subprocess.run(
-            cmd,
-            shell=True,
-            text=True,
-            errors="replace",
-            stdout=subprocess.PIPE,
-            stderr=subprocess.PIPE,
-            cwd=str(cwd),
-            timeout=timeout,
-            check=False,
-        )
-        return {
-            "exit_code": proc.returncode,
-            "stdout": proc.stdout[-2000:],
-            "stderr": proc.stderr[-2000:],
-            "timed_out": False,
-        }
-    except subprocess.TimeoutExpired as exc:
-        return {
-            "exit_code": None,
-            "stdout": (exc.stdout or "")[-2000:] if isinstance(exc.stdout, str) else "",
-            "stderr": (exc.stderr or "")[-2000:] if isinstance(exc.stderr, str) else "",
-            "timed_out": True,
-        }
+        proc = subprocess.Popen(cmd, shell=True, cwd=cwd, text=True, errors="replace",
+                                stdout=subprocess.PIPE, stderr=subprocess.PIPE,
+                                start_new_session=os.name == "posix")
+        deadline = time.monotonic() + timeout
+        code = None
+        try:
+            readers = [threading.Thread(target=drain, args=(stream, keep), daemon=True)
+                       for stream, keep in ((proc.stdout, False), (proc.stderr, True))]
+            for reader in readers:
+                reader.start()
+            for reader in readers:
+                reader.join(max(0, deadline - time.monotonic()))
+                if reader.is_alive():
+                    raise subprocess.TimeoutExpired(cmd, timeout)
+            if errors:
+                raise errors[0]
+            code = proc.wait(timeout=deadline - time.monotonic())
+            return {"exit_code": code, "stderr": stderr, "timed_out": False}
+        finally:
+            if code is None:
+                if os.name == "posix":
+                    try:
+                        os.killpg(proc.pid, signal.SIGKILL)
+                    except (ProcessLookupError, PermissionError):
+                        proc.kill()
+                else:
+                    proc.kill()
+                proc.wait()
+    except subprocess.TimeoutExpired:
+        return {"exit_code": None, "stderr": "", "timed_out": True}
     except OSError as exc:
-        return {"exit_code": None, "stdout": "", "stderr": str(exc), "timed_out": False}
+        return {"exit_code": None, "stderr": str(exc), "timed_out": False}
 
 
 def _acceptance_proving_commands(record: dict[str, Any]) -> list[str]:

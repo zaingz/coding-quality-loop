@@ -318,7 +318,12 @@ def case_stale_review_hash(tmp: Path) -> tuple[bool, str]:
 
 def case_lying_evidence(tmp: Path) -> tuple[bool, str]:
     repo = make_repo(tmp)
-    (repo / "fail.py").write_text("import sys; sys.exit(1)\n")
+    (repo / "fail.py").write_text(
+        "import sys\n"
+        "sys.stdout.write('noise' * 60000)\n"
+        "sys.stderr.write('!' * 70000 + 'diagnostic')\n"
+        "sys.exit(7)\n"
+    )
     write_allowlist(repo, [f"{sys.executable}*"])
     cmd = f"{sys.executable} fail.py"
     record = passing_record(
@@ -327,8 +332,17 @@ def case_lying_evidence(tmp: Path) -> tuple[bool, str]:
     )
     path = write_record(repo, record)
     code, out, err = run_cli("run-evidence", str(path), cwd=str(repo))
-    ok = code == 1 and "did not pass on rerun" in (out + err).lower()
-    return ok, f"exit={code}; output={ (out + err).strip()[:200]!r}"
+    sidecar = repo / ".quality-loop" / "rerun-t-reality.json"
+    replay = json.loads(sidecar.read_text())["commands"][0]
+    diagnostic = replay["exit_code"] == 7 and replay["stderr_tail"] == "!" * 1990 + "diagnostic"
+    # Discarding stdout at the OS level makes this shell report success
+    # immediately even though a test is still holding its output pipe.
+    timeout_ok = True
+    if os.name == "posix":
+        pending = qlreal._run_command("sleep 3 2>/dev/null & :", repo, 0.3)
+        timeout_ok = pending["timed_out"] and pending["exit_code"] is None
+    ok = code == 1 and "did not pass on rerun" in (out + err).lower() and diagnostic and timeout_ok
+    return ok, f"exit={code}; diagnostic={diagnostic}; background timeout={timeout_ok}"
 
 
 def case_red_green_catch(tmp: Path) -> tuple[bool, str]:
