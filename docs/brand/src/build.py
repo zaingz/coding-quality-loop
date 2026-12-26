@@ -59,12 +59,38 @@ def _chrome(args: list[str]) -> str:
     return subprocess.run(base + args, check=True, capture_output=True, text=True).stdout
 
 
-def measure(page: Path, w: int, h: int) -> dict:
-    dom = _chrome([f"--window-size={w},{h}", "--dump-dom", page.as_uri()])
-    found = re.search(r'data-measure="([^"]*)"', dom)
-    if not found:
-        raise SystemExit(f"{page.name}: the page did not report its measurements")
-    return json.loads(html.unescape(found.group(1)))
+def measure_pages(work: Path, sizes: dict[str, tuple[int, int]]) -> dict:
+    """Load one page at a time, with its own viewport, in a single Chrome run."""
+    loader = work / "read-reports.html"
+    loader.write_text("""<!doctype html><body><script>
+(async () => {
+  const reports = {};
+  for (const [name, [width, height]] of Object.entries(%s)) {
+    const frame = document.createElement("iframe");
+    frame.width = width;
+    frame.height = height;
+    await new Promise(done => {
+      frame.onload = done;
+      frame.src = name + ".html";
+      document.body.append(frame);
+    });
+    const doc = frame.contentDocument;
+    await doc.fonts.ready;
+    const value = doc.body.getAttribute("data-measure");
+    if (!value) break;
+    reports[name] = JSON.parse(value);
+    frame.remove();
+  }
+  document.body.dataset.reports = JSON.stringify(reports);
+})();
+</script>""" % json.dumps(sizes))
+    dom = _chrome(["--window-size=200,200", "--dump-dom", loader.as_uri()])
+    found = re.search(r'data-reports="([^"]*)"', dom)
+    reports = json.loads(html.unescape(found.group(1))) if found else {}
+    for name in sizes:
+        if name not in reports:
+            raise SystemExit(f"{name}.html: the page did not report its measurements")
+    return reports
 
 
 def screenshot(page: Path, w: int, h: int, png: Path) -> None:
@@ -909,15 +935,15 @@ def build(report: str, work: Path, shoot: bool) -> tuple[dict, dict, dict]:
     if shoot:
         for path, text in svg_files().items():
             path.write_text(text)
-    results, pages, logos = {}, html_pages(rep, chart_data(report, work)), logo_pages()
+    pages, logos = html_pages(rep, chart_data(report, work)), logo_pages()
+    sizes = {}
     for name, (doc, w, h) in pages.items():
-        f = work / f"{name}.html"
-        f.write_text(doc)
-        m = measure(f, w, h or 4000)
-        results[name] = m
-        if shoot:
-            screenshot(f, w, h or m["height"], IMAGES / f"{name}.png")
+        (work / f"{name}.html").write_text(doc)
+        sizes[name] = (w, h or 4000)
+    results = measure_pages(work, sizes)
     if shoot:
+        for name, (_, w, h) in pages.items():
+            screenshot(work / f"{name}.html", w, h or results[name]["height"], IMAGES / f"{name}.png")
         for png, (doc, w, h) in logos.items():
             f = work / f"{png.name}.html"
             f.write_text(doc)
