@@ -4,7 +4,9 @@ is CQL's GitHub Action script (check_pr_tests.py), which also gives the per-test
 import os as _os
 STUDY=_os.environ.get('STUDY_DIR', _os.path.dirname(_os.path.dirname(_os.path.abspath(__file__))))
 import json,os,csv,glob,collections,re
-C=json.load(open(os.environ.get('CAND_CACHE',STUDY+'/scripts/candidates_run.json'))); sel=json.load(open(STUDY+'/scripts/run_v2.json'))
+from v2_repos import selected_repos
+C=json.load(open(os.environ.get('CAND_CACHE',STUDY+'/scripts/candidates_run.json')))
+sel=selected_repos(STUDY)
 LOGS=STUDY+'/logs'
 def tag(u): return C[u]['repo'].replace('/','__')+'__'+str(C[u]['n'])
 def last(t):
@@ -44,9 +46,6 @@ for f in glob.glob(LOGS+'/*__pairs.json'):
         pairs[p['agent']]=p
         if p['human']: pairs[p['human']]={'paired_with':p['agent']}
 rows=[]; pertest=[]
-# Old names of renamed repos: the same PRs also appear under the new name, so they are counted once.
-RENAMED={'567-labs/instructor':'instructor-ai/instructor','jazzband/pip-tools':'pypa/pip-tools'}
-sel={r:v for r,v in sel.items() if r not in RENAMED}
 order=[u for r in sel for u in sel[r]['agent']]+[u for r in sel for u in sel[r]['human']]
 for u in order:
     lg=os.path.join(LOGS,tag(u)); sp=os.path.join(lg,'summary.json')
