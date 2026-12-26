@@ -13,21 +13,25 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-latest, macos-latest, windows-latest]
+        os: [ubuntu-latest, windows-latest]
         node: [22, 24, 26]
         include:
-          - node: 22
+          - &node22
+            node: 22
             python: "3.10"
-          - node: 24
+          - &node24
+            node: 24
             python: "3.14"
-          - node: 26
+          - &node26
+            node: 26
             python: "3.15"
     runs-on: ${{ matrix.os }}
     defaults:
       run:
         working-directory: packages/npm
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - &checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
@@ -48,64 +52,69 @@ jobs:
           }
           [IO.Compression.ZipFile]::ExtractToDirectory($zip, $dest)
           "$dest\tools" >> $env:GITHUB_PATH
-      - name: Check the interpreter the Windows CLI will find
+      - name: Exercise Windows with python.exe only
         if: runner.os == 'Windows' && matrix.python == '3.10'
-        run: python -c "import sys; assert sys.version_info[:3] == (3, 10, 11), sys.version"
+        shell: python
+        run: |
+          import os, shutil, sys
+          assert sys.version_info[:3] == (3, 10, 11), sys.version
+          # The runner can expose an unrelated Python as python3. Hide it for
+          # this job so the installer must record the absolute python.exe path.
+          path = os.pathsep.join(p for p in os.get_exec_path() if p and not shutil.which("python3", path=p))
+          with open(os.environ["GITHUB_ENV"], "a", encoding="utf-8") as env:
+              print(f"PATH={path}", file=env)
       - if: runner.os != 'Windows' || matrix.python != '3.10'
         uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: ${{ matrix.python }}
-      - name: Prepack (vendors skill into dist/skill)
-        run: node scripts/prepack.mjs
-      - name: Unit + integration tests (node --test)
+      - name: Test the CLI, installed hosts, Stop hook and package
         shell: bash
-        run: npm test
-      - name: cql --version
-        run: node bin/cql.mjs --version
-      - name: cql --help
-        run: node bin/cql.mjs --help
-      - name: Exercise installed hosts
+        run: bash ../../.github/scripts/npm-smoke.sh "${{ matrix.node }}" "${{ matrix.python }}"
+
+  # Request one Mac instead of waiting for three separate allocations.
+  macos:
+    runs-on: macos-latest
+    steps:
+      - *checkout
+      - id: minimum
+        uses: ./.github/actions/macos-runtime
+        with: *node22
+      - id: lts
+        uses: ./.github/actions/macos-runtime
+        with: *node24
+      - id: current
+        uses: ./.github/actions/macos-runtime
+        with: *node26
+      - name: Smoke all three pairs in independent worktrees
         shell: bash
+        env:
+          PAIRS: |-
+            ${{ steps.minimum.outputs.runtime }}
+            ${{ steps.lts.outputs.runtime }}
+            ${{ steps.current.outputs.runtime }}
         run: |
           set -euo pipefail
-          target="$(mktemp -d)"
-          git init -q "$target"
-          node bin/cql.mjs init --yes --host all --target "$target"
-          node bin/cql.mjs check --target "$target"
-          node bin/cql.mjs dashboard --help
-          node bin/cql.mjs remove --target "$target"
-          test -z "$(git -C "$target" status --porcelain)"
-      - name: Stop hook actually fires (guards the bare-python3 Windows class)
-        shell: bash
-        run: |
-          set -euo pipefail
-          target="$(mktemp -d)"
-          node bin/cql.mjs init --yes --host claude-code --target "$target"
-          # Force a deterministic JSON response: an unreadable record makes the
-          # stop gate emit {"decision":"block", ...} regardless of git state.
-          mkdir -p "$target/.quality-loop"
-          printf '{invalid json' > "$target/.quality-loop/agent-record.json"
-          # Run the EXACT command+args written into settings.json. This is what
-          # catches the Windows bare-"python3" class: if install wrote a launcher
-          # this host cannot exec, spawnSync fails and the step goes red.
-          QL_TARGET="$target" node --input-type=module <<'EOF'
-          import { readFileSync } from "node:fs";
-          import { spawnSync } from "node:child_process";
-          const target = process.env.QL_TARGET;
-          const settings = JSON.parse(readFileSync(target + "/.claude/settings.json", "utf8"));
-          const hook = settings.hooks.Stop[0].hooks[0];
-          const sub = (s) => s.replaceAll("${CLAUDE_PROJECT_DIR}", target);
-          const cmd = sub(hook.command);
-          const args = (hook.args || []).map(sub);
-          const payload = JSON.stringify({ cwd: target, hook_event_name: "Stop", stop_hook_active: false });
-          const r = spawnSync(cmd, args, { input: payload, encoding: "utf8" });
-          if (r.error) { console.error("spawn failed:", r.error); process.exit(1); }
-          if (r.status !== 0) { console.error("hook exited", r.status, "stderr:", r.stderr); process.exit(1); }
-          let parsed;
-          try { parsed = JSON.parse(r.stdout); }
-          catch { console.error("stop hook stdout is not valid JSON:", JSON.stringify(r.stdout)); process.exit(1); }
-          if (parsed.decision !== "block") { console.error("expected a block decision, got:", r.stdout); process.exit(1); }
-          console.log("Stop hook fired and returned valid JSON:", JSON.stringify(parsed.decision));
-          EOF
-      - name: npm pack (verify tarball builds cleanly)
-        run: npm pack --dry-run
+          pids=()
+          while read -r node python bins; do
+            test -n "$bins"
+            dir="$RUNNER_TEMP/node-$node"
+            git worktree add --quiet --detach "$dir" HEAD
+            (
+              cd "$dir/packages/npm"
+              PATH="$bins:$PATH" bash ../../.github/scripts/npm-smoke.sh "$node" "$python"
+            ) > "$dir.log" 2>&1 &
+            pids+=("$!")
+          done <<< "$PAIRS"
+
+          # A bare wait would lose failures from earlier pairs.
+          result=0
+          for pid in "${pids[@]}"; do
+            wait "$pid" || result=1
+          done
+          for log in "$RUNNER_TEMP"/node-*.log; do
+            echo "::group::${log##*/}"
+            cat "$log"
+            echo "::endgroup::"
+          done
+          test "${#pids[@]}" -eq 3
+          exit "$result"
