@@ -18,7 +18,22 @@ runs:
       with:
         node-version: ${{ inputs.node }}
         package-manager-cache: false
-    - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+    # 3.10 is missing from the image. Avoid a system-wide installer and pip
+    # upgrade for a standard-library-only test. The smoke script checks the
+    # version used by the installed hook after all three runtimes are ready.
+    - name: Unpack CPython 3.10.22 for Apple silicon
+      if: inputs.python == '3.10' && runner.arch == 'ARM64'
+      shell: bash
+      run: |
+        cd "$(mktemp -d "$RUNNER_TEMP/python.XXXXXX")"
+        curl -fsSL --retry 2 --max-time 60 -o python.tar.gz \
+          'https://github.com/astral-sh/python-build-standalone/releases/download/20261003/cpython-3.10.22%2B20261003-aarch64-apple-darwin-install_only_stripped.tar.gz'
+        echo 'eec1d9f412bde4e5ee750dc75f9c446846313ecf66aa33d0e1b6f1dc3054ee1c  python.tar.gz' | shasum -a 256 -c -
+        tar -xzf python.tar.gz
+        python/bin/python3 --version
+        echo "$PWD/python/bin" >> "$GITHUB_PATH"
+    - if: inputs.python != '3.10' || runner.arch != 'ARM64'
+      uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
       with:
         python-version: ${{ inputs.python }}
     - id: select
