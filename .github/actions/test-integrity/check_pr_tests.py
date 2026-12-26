@@ -25,6 +25,7 @@ import subprocess
 import sys
 import tempfile
 import xml.etree.ElementTree as ET
+from collections.abc import Iterator
 from pathlib import Path
 
 TEST_TOKENS = {"test", "tests", "spec", "specs", "testdata"}
@@ -296,6 +297,27 @@ def matches(key: str, file_prefix: str, qualname: str | None) -> bool:
     return any(bare.startswith(s + ".") or bare == s for s in suffixes)
 
 
+def target_cases(targets: list[tuple[str, str | None]],
+                 cases: dict[str, str]) -> Iterator[tuple[str, str, list[str]]]:
+    """Group matching JUnit keys in changed-target order, then test-run order."""
+    # Class and module prefixes vary with pytest's rootdir. Only the final
+    # name before any [parameters] must agree. Keep matches() authoritative.
+    by_name = {name.rpartition(".")[2]: [] for _, name in targets if name}
+    if by_name:
+        for key in cases:
+            name = key.partition("[")[0].rpartition(".")[2]
+            if name in by_name:
+                by_name[name].append(key)
+
+    for path, qualname in targets:
+        prefix = junit_prefix(path)
+        candidates = by_name[qualname.rpartition(".")[2]] if qualname else cases
+        keys = [k for k in candidates if matches(k, prefix, qualname)]
+        if not keys and qualname:
+            keys = [f"{prefix}.{qualname}"]
+        yield path, prefix, keys
+
+
 def display_name(path: str, prefix: str, key: str) -> str:
     bare, bracket, params = key.partition("[")
     rest = bare.split(".")
@@ -448,11 +470,7 @@ def build_report(args: argparse.Namespace) -> dict:
 
     report["runs"] = {side: {k: v for k, v in r.items() if k != "cases"} for side, r in runs.items()}
     seen = set()
-    for path, qualname in targets:
-        prefix = junit_prefix(path)
-        keys = [k for k in runs["head"]["cases"] if matches(k, prefix, qualname)]
-        if not keys and qualname:
-            keys = [f"{prefix}.{qualname}"]
+    for path, prefix, keys in target_cases(targets, runs["head"]["cases"]):
         for key in keys:
             if key in seen:
                 continue
