@@ -582,7 +582,9 @@ def _run_command(cmd: str, cwd: Path, timeout: int) -> dict[str, Any]:
             shell=True,
             text=True,
             errors="replace",
-            stdout=subprocess.PIPE,
+            # Replay reports only the exit status and the redacted stderr
+            # tail. Never buffer a full test log just to throw it away.
+            stdout=subprocess.DEVNULL,
             stderr=subprocess.PIPE,
             cwd=str(cwd),
             timeout=timeout,
@@ -590,19 +592,17 @@ def _run_command(cmd: str, cwd: Path, timeout: int) -> dict[str, Any]:
         )
         return {
             "exit_code": proc.returncode,
-            "stdout": proc.stdout[-2000:],
             "stderr": proc.stderr[-2000:],
             "timed_out": False,
         }
     except subprocess.TimeoutExpired as exc:
         return {
             "exit_code": None,
-            "stdout": (exc.stdout or "")[-2000:] if isinstance(exc.stdout, str) else "",
             "stderr": (exc.stderr or "")[-2000:] if isinstance(exc.stderr, str) else "",
             "timed_out": True,
         }
     except OSError as exc:
-        return {"exit_code": None, "stdout": "", "stderr": str(exc), "timed_out": False}
+        return {"exit_code": None, "stderr": str(exc), "timed_out": False}
 
 
 def _acceptance_proving_commands(record: dict[str, Any]) -> list[str]:
