@@ -40,6 +40,17 @@ The [evaluation index](evals/) explains the other checks. Before release,
 run [the full suite](.github/workflows/evals.yml) and [npm smoke tests](.github/workflows/npm-smoke.yml)
 on the exact revision. Review changes to release workflows and hook templates carefully.
 
+[Package CI](.github/workflows/npm-changes.yml) checks the full Git diff.
+It skips the platform jobs only for known unrelated paths, such as the root
+README and study files. Changes to the npm README or a vendored file still
+run every combination. Missing base commits also run the full set.
+A new push to a PR cancels its older checks. Main runs stay independent.
+
+Before publishing, confirm all combinations ran on the release commit. If
+the automatic run skipped them, dispatch `gh workflow run npm-smoke.yml --ref main`
+and check that its commit matches the intended release. The manual workflow
+always runs the full matrix and cannot publish.
+
 ## Publishing to npm
 
 Pack from a clean Git checkout. The prepack script copies only tracked paths

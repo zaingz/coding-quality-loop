@@ -1,0 +1,36 @@
+name: npm changes
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+permissions:
+  contents: read
+
+jobs:
+  scope:
+    runs-on: ubuntu-latest
+    outputs:
+      needed: ${{ steps.diff.outputs.needed }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+          sparse-checkout: |
+            .github/scripts
+            packages/npm/scripts
+      - id: diff
+        env:
+          BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
+        run: node .github/scripts/npm-smoke-needed.mjs >> "$GITHUB_OUTPUT"
+
+  smoke:
+    needs: scope
+    if: ${{ !cancelled() && needs.scope.outputs.needed != 'false' }}
+    uses: ./.github/workflows/npm-smoke.yml
