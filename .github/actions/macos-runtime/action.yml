@@ -1,0 +1,31 @@
+name: Prepare macOS smoke runtime
+description: Select a Node and Python pair and save its executables for the parallel smoke checks.
+inputs:
+  node:
+    description: Node major
+    required: true
+  python:
+    description: Python major and minor
+    required: true
+outputs:
+  runtime:
+    description: Node major, Python minor and the search path for this pair
+    value: ${{ steps.select.outputs.runtime }}
+runs:
+  using: composite
+  steps:
+    - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+      with:
+        node-version: ${{ inputs.node }}
+        package-manager-cache: false
+    - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+      with:
+        python-version: ${{ inputs.python }}
+    - id: select
+      shell: bash
+      env:
+        NODE: ${{ inputs.node }}
+        PYTHON: ${{ inputs.python }}
+      run: |
+        bins="$(dirname "$(command -v node)"):$(dirname "$(command -v python3)")"
+        echo "runtime=$NODE $PYTHON $bins" >> "$GITHUB_OUTPUT"
