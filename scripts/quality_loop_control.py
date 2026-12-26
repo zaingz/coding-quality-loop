@@ -1257,20 +1257,17 @@ def index_all(root: Path, all_projects: bool = False) -> dict[str, Any]:
         scope = json.dumps({"roots": roots})
         previous = _meta_get(conn, "repo_roots")
         if previous != scope:
-            # Old indexes stored a bare list of roots. Skipping a foreign
-            # append advanced even a previously indexed file and cleared its
-            # model. Rebuild those ambiguous offsets once, when in scope.
-            if previous is None or previous.startswith("["):
-                conn.execute(
-                    "UPDATE file_state SET mtime=-1 "
-                    "WHERE path LIKE '%rollout-%.jsonl' AND model IS NULL"
-                )
             # Preserve known offsets to detect removal or truncation even
             # when it coincides with a change of scope.
             conn.execute(
                 "DELETE FROM file_state WHERE path LIKE '%rollout-%.jsonl' AND path NOT IN "
                 "(SELECT transcript_path FROM sessions WHERE transcript_path IS NOT NULL)"
             )
+            # Older indexes stored a bare list. A skipped foreign append
+            # could leave a gap even if a later turn restored the model.
+            # Mark surviving offsets for one reread when next in scope.
+            if previous is None or previous.startswith("["):
+                conn.execute("UPDATE file_state SET mtime=-1 WHERE path LIKE '%rollout-%.jsonl'")
         _meta_set(conn, "repo_roots", scope)
         for tdir, cwd_check_roots in transcript_dirs(root, all_projects):
             for path in sorted(tdir.glob("*.jsonl")):

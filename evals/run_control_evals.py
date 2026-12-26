@@ -493,14 +493,15 @@ def case_codex_usage(tmp: Path) -> tuple[bool, str]:
     widened = ctl.index_all(repo, all_projects=True)
     if widened["model_calls"] != 1 or widened["lines"] != 1:
         return False, f"lost an append or rescanned previously indexed files: {widened}"
-    # The previous indexer advanced past a foreign append, dropping the
-    # model even when the file had been indexed by --all-projects before.
+    # The old indexer advanced past a foreign append. A later turn could
+    # restore the model in file_state without recovering the missed usage.
     with other.open("a") as fh:
         fh.write(body.replace("12200", "12202") + "\n")
+        fh.write(turn.replace("other-model", "later-model") + "\n")
     conn = ctl.open_db(repo)
     with conn:
         ctl._meta_set(conn, "repo_roots", json.dumps([str(repo)]))
-        ctl._remember_file_state(conn, other, other.stat().st_size, other.stat().st_mtime)
+        ctl._remember_file_state(conn, other, other.stat().st_size, other.stat().st_mtime, "later-model")
     ctl.index_all(repo)
     ctl.index_all(repo, all_projects=True)
     models = [r[0] for r in conn.execute("SELECT model FROM model_calls WHERE session_id='rollout-other'")]
