@@ -9,6 +9,7 @@ case that starts a real server does so on an ephemeral port bound to
 
 from __future__ import annotations
 
+import io
 import json
 import os
 import re
@@ -20,6 +21,7 @@ import urllib.error
 import urllib.request
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
+from unittest.mock import patch
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "scripts"))
@@ -218,7 +220,11 @@ def case_incremental_no_duplicates(tmp: Path) -> tuple[bool, str]:
     path = write_transcript(proj, "s1", [assistant_line("s1", "u1", "2026-01-01T10:00:00Z")])
     ctl.index_all(repo)
     with path.open("a", encoding="utf-8") as fh:
-        fh.write(assistant_line("s1", "u2", "2026-01-01T10:05:00Z") + "\n")
+        fh.write(assistant_line("s1", "u2", "2026-01-01T10:05:00Z") + "\r")
+    if ctl.index_all(repo)["lines"]:
+        return False, "consumed an unfinished Claude line before its newline"
+    with path.open("ab") as fh:
+        fh.write(b"\n")
     stats2 = ctl.index_all(repo)
     # Force a full rescan (as after a truncation/reset): dedupe must hold.
     conn = ctl.open_db(repo)
@@ -445,6 +451,39 @@ def case_codex_usage(tmp: Path) -> tuple[bool, str]:
     events = conn.execute("SELECT COUNT(*) FROM events WHERE session_id=?", (sid,)).fetchone()[0]
     usage_by_agent = ctl.spend(conn, "agent", {"gpt-6.2-sol": rates})
     conn.close()
+    # A default scan needs only metadata and a short prefix hash from this
+    # unrelated rollout. An explicit all-projects scan must still see it.
+    other = day / "rollout-other.jsonl"
+    header = json.dumps({"type": "session_meta", "payload": {"cwd": str(tmp / "other")}})
+    turn = json.dumps({"type": "turn_context", "payload": {"model": "other-model"}})
+    body = json.dumps({"type": "event_msg", "payload": usage})
+    data = (header + "\n" + "{}\n" * 5000 + turn + "\n" + body).encode()
+    other.write_bytes(data)
+    opens = []
+    original_open = Path.open
+
+    class Probe(io.BytesIO):
+        def close(self):
+            if not self.closed:
+                opens.append(self.tell())
+            super().close()
+
+    def observe(p, *args, **kwargs):
+        return Probe(data) if p == other else original_open(p, *args, **kwargs)
+
+    with patch.object(Path, "open", observe):
+        scoped = ctl.index_all(repo)
+    if scoped["lines"] or not opens or max(opens) > max(512, len(header) + 1):
+        return False, f"read beyond foreign rollout header and prefix: {opens}"
+    ctl.index_all(repo, all_projects=True)
+    with other.open("ab") as fh:
+        fh.write(b"\n")
+    resumed = ctl.index_all(repo, all_projects=True)
+    conn = ctl.open_db(repo)
+    models = [r[0] for r in conn.execute("SELECT model FROM model_calls WHERE session_id='rollout-other'")]
+    conn.close()
+    if resumed["model_calls"] != 1 or resumed["lines"] != 1 or models != ["other-model"]:
+        return False, f"missed unfinished Codex event after widening scope: {resumed}"
     ok = (usage_by_agent[0]["key"] == "quality-loop-reviewer"
           and exact["model_calls"] == 1 and exact["input_tokens"] == 1000
           and exact["cache_read_tokens"] == 4000 and exact["cache_creation_tokens"] == 7000
